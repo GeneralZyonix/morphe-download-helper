@@ -26,6 +26,8 @@ release notes until the migration is complete.
 - **Morphe helper protocol v3 support**: reads the requested form factor,
   device-specific build code, minimum Android SDK, app accent color, and
   Morphe's build-specific web search URL. Older protocol versions still work.
+  Requested by [@StarDust-rs](https://github.com/StarDust-rs) in
+  [#74](https://github.com/GeneralZyonix/morphe-download-helper/issues/74).
 - Prefer the device build code for source searches and validation, reject a
   build that needs a newer Android before downloading it, and try Morphe's
   build-specific web search before the generic fallback. Non-phone builds use
