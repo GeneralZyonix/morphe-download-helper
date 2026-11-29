@@ -842,9 +842,20 @@
     <string name="preview_guide_body">Step-by-step instructions</string>
     <string name="preview_log_body">View helper activity and logs</string>
     <string name="preview_log_sanitized_note">Exports are sanitized before they leave the device.</string>
-    <string name="preview_downloads_subtitle">Recent hand-offs and kept APKs</string>
-    <string name="preview_downloads_recent">Recent hand-offs</string>
+    <string name="preview_downloads_subtitle">Kept APKs and download history</string>
+    <string name="preview_downloads_recent">Download history</string>
     <string name="preview_downloads_local">On this device</string>
+    <string name="preview_downloads_section_count">%1$s (%2$d)</string>
+    <string name="preview_downloads_actions">Download actions</string>
+    <string name="preview_downloads_remove_missing">Remove missing entries</string>
+    <string name="preview_downloads_remove_missing_none">No missing history entries.</string>
+    <string name="preview_downloads_remove_missing_done">Removed %1$d missing history entries.</string>
+    <string name="preview_downloads_clear_history">Clear download history</string>
+    <string name="preview_downloads_clear_history_title">Clear download history?</string>
+    <string name="preview_downloads_clear_history_message">Remove all %1$d history entries? APKs still on this device will stay.</string>
+    <string name="preview_downloads_clear_history_done">Download history cleared.</string>
+    <string name="preview_downloads_history_empty">No download history yet.</string>
+    <string name="preview_downloads_on_device_empty">No downloaded APKs are kept on this device.</string>
     <string name="preview_downloads_empty_title">Nothing here yet</string>
     <string name="preview_downloads_empty_body">Downloaded APKs appear here while they are kept on this device.</string>
     <string name="preview_downloads_refresh">Refresh downloads</string>
@@ -859,7 +870,11 @@
     <string name="preview_history_remove_title">Remove from history?</string>
     <string name="preview_history_remove_message">%1$s is no longer on this device. Remove this entry?</string>
     <string name="preview_history_remove">Remove</string>
+    <string name="preview_history_remove_action">Remove from history</string>
     <string name="preview_history_removed">Removed %1$s from history.</string>
+    <string name="preview_history_details">History details</string>
+    <string name="preview_history_date">Date</string>
+    <string name="preview_history_file">File</string>
     <string name="preview_developer">Developed by</string>
     <string name="preview_log_empty">No log entries yet.</string>
 

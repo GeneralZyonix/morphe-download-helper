@@ -175,6 +175,29 @@ final class DownloadHistory {
         prefs(context).edit().putString(KEY_ENTRIES, next.toString()).apply();
     }
 
+    /**
+     * Removes history entries whose filename is not in {@code keepNames}, which
+     * is the set of APKs still present on the device. Returns the number removed.
+     */
+    static synchronized int removeMissing(Context context, java.util.Set<String> keepNames) {
+        JSONArray previous = read(context);
+        JSONArray next = new JSONArray();
+        int removed = 0;
+        for (int i = 0; i < previous.length(); i++) {
+            Entry entry = Entry.fromJson(previous.optJSONObject(i));
+            if (entry == null) {
+                continue;
+            }
+            if (keepNames != null && keepNames.contains(entry.fileName)) {
+                next.put(previous.optJSONObject(i));
+            } else {
+                removed++;
+            }
+        }
+        prefs(context).edit().putString(KEY_ENTRIES, next.toString()).apply();
+        return removed;
+    }
+
     static synchronized void clear(Context context) {
         prefs(context).edit().remove(KEY_ENTRIES).apply();
     }

@@ -821,9 +821,20 @@
     <string name="preview_guide_body">Instrucciones paso a paso</string>
     <string name="preview_log_body">Ver actividad y registros del ayudante</string>
     <string name="preview_log_sanitized_note">Las exportaciones se sanean antes de salir del dispositivo.</string>
-    <string name="preview_downloads_subtitle">Entregas recientes y APK conservados</string>
-    <string name="preview_downloads_recent">Entregas recientes</string>
+    <string name="preview_downloads_subtitle">APK conservados e historial de descargas</string>
+    <string name="preview_downloads_recent">Historial de descargas</string>
     <string name="preview_downloads_local">En este dispositivo</string>
+    <string name="preview_downloads_section_count">%1$s (%2$d)</string>
+    <string name="preview_downloads_actions">Acciones de descarga</string>
+    <string name="preview_downloads_remove_missing">Eliminar entradas faltantes</string>
+    <string name="preview_downloads_remove_missing_none">No hay entradas faltantes en el historial.</string>
+    <string name="preview_downloads_remove_missing_done">Se eliminaron %1$d entradas faltantes del historial.</string>
+    <string name="preview_downloads_clear_history">Borrar historial de descargas</string>
+    <string name="preview_downloads_clear_history_title">¿Borrar el historial de descargas?</string>
+    <string name="preview_downloads_clear_history_message">¿Eliminar las %1$d entradas del historial? Los APK que siguen en este dispositivo se conservarán.</string>
+    <string name="preview_downloads_clear_history_done">Historial de descargas borrado.</string>
+    <string name="preview_downloads_history_empty">Aún no hay historial de descargas.</string>
+    <string name="preview_downloads_on_device_empty">No hay APK descargados guardados en este dispositivo.</string>
     <string name="preview_downloads_empty_title">Aún no hay nada aquí</string>
     <string name="preview_downloads_empty_body">Los APK descargados aparecen aquí mientras se conservan en este dispositivo.</string>
     <string name="preview_downloads_refresh">Actualizar descargas</string>
@@ -838,7 +849,11 @@
     <string name="preview_history_remove_title">¿Eliminar del historial?</string>
     <string name="preview_history_remove_message">%1$s ya no está en este dispositivo. ¿Eliminar esta entrada?</string>
     <string name="preview_history_remove">Eliminar</string>
+    <string name="preview_history_remove_action">Eliminar del historial</string>
     <string name="preview_history_removed">Se eliminó %1$s del historial.</string>
+    <string name="preview_history_details">Detalles del historial</string>
+    <string name="preview_history_date">Fecha</string>
+    <string name="preview_history_file">Archivo</string>
     <string name="preview_developer">Desarrollado por</string>
     <string name="preview_log_empty">Aún no hay entradas en el registro.</string>
 

@@ -13,6 +13,7 @@ import org.junit.Test;
 import org.junit.runner.RunWith;
 
 import java.io.File;
+import java.util.Collections;
 import java.util.List;
 
 /** Instrumentation tests for the persisted download history. */
@@ -44,5 +45,30 @@ public class DownloadHistoryTest {
         assertEquals(1, entries.size());
         assertEquals("https://example.com/app.apk", entries.get(0).sourceUrl);
         assertEquals("com.example.app", entries.get(0).packageName);
+    }
+
+    @Test
+    public void removeMissingKeepsPresentEntries() throws Exception {
+        File present = File.createTempFile("history-present-", ".apk", app.getCacheDir());
+        File missing = File.createTempFile("history-missing-", ".apk", app.getCacheDir());
+        try {
+            DownloadHistory.record(app, "Present", "com.example.present", "1.0",
+                    "apk", "APKMirror", present);
+            DownloadHistory.record(app, "Missing", "com.example.missing", "1.0",
+                    "apk", "APKMirror", missing);
+
+            int removed = DownloadHistory.removeMissing(app,
+                    Collections.singleton(present.getName()));
+
+            assertEquals(1, removed);
+            List<DownloadHistory.Entry> entries = DownloadHistory.list(app);
+            assertEquals(1, entries.size());
+            assertEquals("com.example.present", entries.get(0).packageName);
+        } finally {
+            //noinspection ResultOfMethodCallIgnored
+            present.delete();
+            //noinspection ResultOfMethodCallIgnored
+            missing.delete();
+        }
     }
 }

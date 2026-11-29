@@ -821,9 +821,20 @@
     <string name="preview_guide_body">Adım adım talimatlar</string>
     <string name="preview_log_body">Yardımcı etkinliğini ve günlükleri görüntüle</string>
     <string name="preview_log_sanitized_note">Dışa aktarımlar cihazdan ayrılmadan önce temizlenir.</string>
-    <string name="preview_downloads_subtitle">Son teslimler ve saklanan APK\'lar</string>
-    <string name="preview_downloads_recent">Son teslimler</string>
+    <string name="preview_downloads_subtitle">Saklanan APK\'lar ve indirme geçmişi</string>
+    <string name="preview_downloads_recent">İndirme geçmişi</string>
     <string name="preview_downloads_local">Bu cihazda</string>
+    <string name="preview_downloads_section_count">%1$s (%2$d)</string>
+    <string name="preview_downloads_actions">İndirme işlemleri</string>
+    <string name="preview_downloads_remove_missing">Eksik girdileri kaldır</string>
+    <string name="preview_downloads_remove_missing_none">Eksik geçmiş girdisi yok.</string>
+    <string name="preview_downloads_remove_missing_done">%1$d eksik geçmiş girdisi kaldırıldı.</string>
+    <string name="preview_downloads_clear_history">İndirme geçmişini temizle</string>
+    <string name="preview_downloads_clear_history_title">İndirme geçmişi temizlensin mi?</string>
+    <string name="preview_downloads_clear_history_message">Tüm %1$d geçmiş girdisi kaldırılsın mı? Bu cihazda kalan APK\'lar korunur.</string>
+    <string name="preview_downloads_clear_history_done">İndirme geçmişi temizlendi.</string>
+    <string name="preview_downloads_history_empty">Henüz indirme geçmişi yok.</string>
+    <string name="preview_downloads_on_device_empty">Bu cihazda saklanan indirilmiş APK yok.</string>
     <string name="preview_downloads_empty_title">Henüz burada bir şey yok</string>
     <string name="preview_downloads_empty_body">İndirilen APK\'lar bu cihazda saklandığı sürece burada görünür.</string>
     <string name="preview_downloads_refresh">İndirilenleri yenile</string>
@@ -838,7 +849,11 @@
     <string name="preview_history_remove_title">Geçmişten kaldırılsın mı?</string>
     <string name="preview_history_remove_message">%1$s artık bu cihazda değil. Bu girdi kaldırılsın mı?</string>
     <string name="preview_history_remove">Kaldır</string>
+    <string name="preview_history_remove_action">Geçmişten kaldır</string>
     <string name="preview_history_removed">%1$s geçmişten kaldırıldı.</string>
+    <string name="preview_history_details">Geçmiş ayrıntıları</string>
+    <string name="preview_history_date">Tarih</string>
+    <string name="preview_history_file">Dosya</string>
     <string name="preview_developer">Geliştirici</string>
     <string name="preview_log_empty">Henüz günlük girdisi yok.</string>
 

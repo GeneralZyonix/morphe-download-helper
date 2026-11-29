@@ -920,12 +920,14 @@ public class MorphePreviewActivity extends Activity {
         titles.addView(subtitle);
         header.addView(titles, new LinearLayout.LayoutParams(
                 0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
-        ImageView deleteAll = iconButton(R.drawable.ic_delete,
-                R.string.main_delete_all_downloads, this::confirmDeleteAllDownloads);
-        LinearLayout.LayoutParams deleteAllParams = new LinearLayout.LayoutParams(
+        ImageView actions = iconButton(R.drawable.ic_more_vert,
+                R.string.preview_downloads_actions, () -> {
+                });
+        actions.setOnClickListener(this::showDownloadsActions);
+        LinearLayout.LayoutParams actionsParams = new LinearLayout.LayoutParams(
                 dp(42), dp(42));
-        deleteAllParams.setMarginEnd(dp(6));
-        header.addView(deleteAll, deleteAllParams);
+        actionsParams.setMarginEnd(dp(6));
+        header.addView(actions, actionsParams);
         ImageView refresh = iconButton(R.drawable.ic_refresh,
                 R.string.preview_downloads_refresh,
                 () -> selectTab(TAB_DOWNLOADS, true));
@@ -936,41 +938,32 @@ public class MorphePreviewActivity extends Activity {
         for (DownloadEntry file : files) {
             byName.put(file.name, file);
         }
-
         List<DownloadHistory.Entry> history = DownloadHistory.list(this);
-        java.util.Set<String> rendered = new java.util.HashSet<>();
-        int shown = 0;
-        if (!history.isEmpty()) {
-            root.addView(sectionLabel(getString(R.string.preview_downloads_recent)));
-            for (DownloadHistory.Entry entry : history) {
-                if (!rendered.add(entry.fileName)) {
-                    continue;
-                }
-                root.addView(historyRow(entry, byName.get(entry.fileName)));
-                shown++;
-            }
-        }
 
-        List<DownloadEntry> remaining = new ArrayList<>();
-        for (DownloadEntry file : files) {
-            if (!rendered.contains(file.name)) {
-                remaining.add(file);
-            }
-        }
-        if (!remaining.isEmpty()) {
-            if (shown > 0) {
-                root.addView(sectionLabel(getString(R.string.preview_downloads_local)));
-            }
-            for (DownloadEntry entry : remaining) {
-                root.addView(downloadRow(entry));
-                shown++;
-            }
-        }
-
-        if (shown == 0) {
+        if (files.isEmpty() && history.isEmpty()) {
             root.addView(emptyCard(R.drawable.ic_downloads,
                     getString(R.string.preview_downloads_empty_title),
                     getString(R.string.preview_downloads_empty_body)));
+        } else {
+            root.addView(sectionLabel(getString(R.string.preview_downloads_local),
+                    files.size()));
+            if (files.isEmpty()) {
+                root.addView(sectionEmpty(R.string.preview_downloads_on_device_empty));
+            } else {
+                for (DownloadEntry entry : files) {
+                    root.addView(downloadRow(entry));
+                }
+            }
+
+            root.addView(sectionLabel(getString(R.string.preview_downloads_recent),
+                    history.size()));
+            if (history.isEmpty()) {
+                root.addView(sectionEmpty(R.string.preview_downloads_history_empty));
+            } else {
+                for (DownloadHistory.Entry entry : history) {
+                    root.addView(historyRow(entry, byName.get(entry.fileName)));
+                }
+            }
         }
         addBottomSpacer(root);
         return stickyTab(header, scroll);
@@ -980,6 +973,121 @@ public class MorphePreviewActivity extends Activity {
      * Collects APKs from the helper cache and, when the public folder is
      * selected, from MediaStore's Downloads/Morphe Helper directory.
      */
+    private void showDownloadsActions(View anchor) {
+        PopupMenu menu = new PopupMenu(this, anchor);
+        menu.getMenu().add(0, 1, 0, getString(R.string.main_delete_all_downloads));
+        menu.getMenu().add(0, 2, 1, getString(R.string.preview_downloads_remove_missing));
+        menu.getMenu().add(0, 3, 2, getString(R.string.preview_downloads_clear_history));
+        menu.setOnMenuItemClickListener(item -> {
+            if (item.getItemId() == 1) {
+                confirmDeleteAllDownloads();
+                return true;
+            }
+            if (item.getItemId() == 2) {
+                removeMissingHistory();
+                return true;
+            }
+            if (item.getItemId() == 3) {
+                confirmClearHistory();
+                return true;
+            }
+            return false;
+        });
+        menu.show();
+    }
+
+    private void confirmClearHistory() {
+        int count = DownloadHistory.list(this).size();
+        if (count == 0) {
+            Toast.makeText(this, R.string.preview_downloads_history_empty,
+                    Toast.LENGTH_SHORT).show();
+            return;
+        }
+        ThemeManager.dialog(this)
+                .setTitle(R.string.preview_downloads_clear_history_title)
+                .setMessage(getString(
+                        R.string.preview_downloads_clear_history_message, count))
+                .setNegativeButton(R.string.common_cancel, null)
+                .setPositiveButton(R.string.common_delete, (dialog, which) -> {
+                    DownloadHistory.clear(this);
+                    Toast.makeText(this, R.string.preview_downloads_clear_history_done,
+                            Toast.LENGTH_SHORT).show();
+                    if (selectedTab == TAB_DOWNLOADS) {
+                        selectTab(TAB_DOWNLOADS, false);
+                    }
+                })
+                .show();
+    }
+
+    private void removeMissingHistory() {
+        List<DownloadEntry> files = listDownloads();
+        java.util.Set<String> names = new java.util.HashSet<>();
+        for (DownloadEntry file : files) {
+            names.add(file.name);
+        }
+        int removed = DownloadHistory.removeMissing(this, names);
+        if (removed == 0) {
+            Toast.makeText(this, R.string.preview_downloads_remove_missing_none,
+                    Toast.LENGTH_SHORT).show();
+            return;
+        }
+        Toast.makeText(this,
+                getString(R.string.preview_downloads_remove_missing_done, removed),
+                Toast.LENGTH_SHORT).show();
+        if (selectedTab == TAB_DOWNLOADS) {
+            selectTab(TAB_DOWNLOADS, false);
+        }
+    }
+
+    private void showHistoryDetails(DownloadHistory.Entry entry) {
+        LinearLayout content = new LinearLayout(this);
+        content.setOrientation(LinearLayout.VERTICAL);
+        content.setPadding(dp(20), dp(8), dp(20), dp(4));
+        addHistoryDetail(content, getString(R.string.file_details_package),
+                entry.packageName);
+        addHistoryDetail(content, getString(R.string.file_details_version),
+                entry.version);
+        addHistoryDetail(content, getString(R.string.file_details_source),
+                entry.source);
+        addHistoryDetail(content, getString(R.string.preview_history_file),
+                entry.fileName);
+        addHistoryDetail(content, getString(R.string.file_details_size),
+                formatSize(entry.size));
+        addHistoryDetail(content, getString(R.string.preview_history_date),
+                formatDate(entry.timestamp));
+        addHistoryDetail(content, getString(R.string.file_details_source_url),
+                entry.sourceUrl);
+
+        ScrollView scroll = new ScrollView(this);
+        scroll.addView(content);
+        AlertDialog.Builder builder = ThemeManager.dialog(this)
+                .setTitle(R.string.preview_history_details)
+                .setView(scroll)
+                .setPositiveButton(R.string.common_close, null);
+        if (!TextUtils.isEmpty(entry.sourceUrl)) {
+            builder.setNeutralButton(R.string.file_details_copy_url,
+                    (dialog, which) -> {
+                        if (copyText(entry.sourceUrl)) {
+                            Toast.makeText(this, R.string.preview_source_copied,
+                                    Toast.LENGTH_SHORT).show();
+                        }
+                    });
+        }
+        builder.show();
+    }
+
+    private void addHistoryDetail(LinearLayout parent, String label, String value) {
+        if (TextUtils.isEmpty(value)) {
+            return;
+        }
+        TextView labelView = M3Ui.text(this, label, 11, MUTED, 400);
+        labelView.setPadding(0, dp(10), 0, 0);
+        parent.addView(labelView);
+        TextView valueView = M3Ui.text(this, value, 13, TEXT, 400);
+        valueView.setTextIsSelectable(true);
+        parent.addView(valueView);
+    }
+
     private List<DownloadEntry> listDownloads() {
         Map<String, DownloadEntry> entries = new LinkedHashMap<>();
         addFileEntries(entries, AppSettings.downloadDir(this));
@@ -1109,8 +1217,7 @@ public class MorphePreviewActivity extends Activity {
             if (file != null) {
                 openEntry(file);
             } else {
-                Toast.makeText(this, R.string.preview_download_missing,
-                        Toast.LENGTH_SHORT).show();
+                showHistoryDetails(entry);
             }
         });
 
@@ -1132,7 +1239,7 @@ public class MorphePreviewActivity extends Activity {
         LinearLayout labels = new LinearLayout(this);
         labels.setOrientation(LinearLayout.VERTICAL);
         String title = TextUtils.isEmpty(entry.appName) ? entry.fileName : entry.appName;
-        TextView name = M3Ui.title(this, title, 13, TEXT);
+        TextView name = M3Ui.title(this, title, 13, file != null ? TEXT : MUTED);
         name.setMaxLines(1);
         name.setEllipsize(TextUtils.TruncateAt.END);
         labels.addView(name);
@@ -1148,26 +1255,50 @@ public class MorphePreviewActivity extends Activity {
         }
 
         String detail = entry.fileName + "  \u00b7  " + formatSize(entry.size);
-        if (file == null) {
-            detail += "  \u00b7  " + getString(R.string.preview_download_removed);
-        }
         TextView detailView = M3Ui.text(this, detail, 10,
                 file != null ? MUTED : palette.footer, 400);
         detailView.setPadding(0, dp(2), 0, 0);
         labels.addView(detailView);
+
+        if (file == null) {
+            LinearLayout badges = new LinearLayout(this);
+            badges.setOrientation(LinearLayout.HORIZONTAL);
+            badges.setPadding(0, dp(6), 0, 0);
+            badges.addView(removedBadge());
+            labels.addView(badges);
+        }
         row.addView(labels, new LinearLayout.LayoutParams(
                 0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
 
         ImageView details = iconButton(R.drawable.ic_log_doc,
-                R.string.preview_file_details,
-                () -> showFileDetails(entry, file));
+                file != null ? R.string.preview_file_details : R.string.preview_history_details,
+                () -> {
+                    if (file != null) {
+                        showFileDetails(entry, file);
+                    } else {
+                        showHistoryDetails(entry);
+                    }
+                });
         row.addView(details, new LinearLayout.LayoutParams(dp(38), dp(38)));
 
         ImageView delete = iconButton(R.drawable.ic_delete,
-                R.string.preview_download_delete,
+                file != null
+                        ? R.string.preview_download_delete
+                        : R.string.preview_history_remove_action,
                 () -> confirmRemoveHistory(entry, file));
         row.addView(delete, new LinearLayout.LayoutParams(dp(38), dp(38)));
         return row;
+    }
+
+    private TextView removedBadge() {
+        TextView badge = M3Ui.text(this,
+                getString(R.string.preview_download_removed), 9,
+                M3Ui.error(palette), 700);
+        badge.setLetterSpacing(0.04f);
+        badge.setPadding(dp(7), dp(3), dp(7), dp(3));
+        badge.setBackground(M3Ui.filled(this,
+                M3Ui.errorContainer(palette), 999, 0, 0));
+        return badge;
     }
 
     private void showFileDetails(DownloadHistory.Entry entry, DownloadEntry file) {
@@ -1396,9 +1527,18 @@ public class MorphePreviewActivity extends Activity {
         }
     }
 
-    private View sectionLabel(String label) {
-        TextView view = M3Ui.overline(this, label, ACCENT);
+    private View sectionLabel(String label, int count) {
+        TextView view = M3Ui.overline(this,
+                getString(R.string.preview_downloads_section_count, label, count),
+                ACCENT);
         view.setPadding(0, dp(16), 0, 0);
+        return view;
+    }
+
+    private TextView sectionEmpty(int textRes) {
+        TextView view = M3Ui.text(this, getString(textRes), 12, MUTED, 400);
+        view.setLineSpacing(dp(2), 1f);
+        view.setPadding(dp(4), dp(8), dp(4), 0);
         return view;
     }
 

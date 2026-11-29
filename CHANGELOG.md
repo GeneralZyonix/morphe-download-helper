@@ -19,6 +19,15 @@ and your patches are not affected.
 The full steps are in [SIGNING.md](SIGNING.md). Include this notice in stable
 release notes until the migration is complete.
 
+## [Unreleased]
+
+### Changed
+
+- **Downloads tab redesign**: separated APKs still on the device from the
+  download history, added explicit actions for deleting files, removing missing
+  history entries, and clearing history, and added a **Removed** badge plus
+  history details for entries whose APK is gone.
+
 ## [3.3.2] - 2026-11-29
 
 Patch release adding the Spanish translation to the stable channel. 3.3.1 remains
