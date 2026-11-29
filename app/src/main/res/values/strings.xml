@@ -491,6 +491,7 @@
     <string name="download_trying_next_source">Trying the next download source.</string>
     <string name="download_resume">Resume</string>
     <string name="download_error_no_package">Morphe did not send a package name.</string>
+    <string name="download_error_min_sdk">This build requires Android API %1$d or newer (device is API %2$d).</string>
     <string name="download_opening_uptodown">Opening Uptodown…</string>
     <string name="download_preparing">Preparing %1$s…</string>
     <string name="download_retrying">Retrying failed sources…</string>
@@ -544,6 +545,7 @@
     <string name="download_resolver_found">Resolver found %1$s…</string>
     <string name="download_checking_github_release">Checking GitHub release…</string>
     <string name="download_trying_fallback">Trying fallback URL…</string>
+    <string name="download_trying_web_search">Trying Morphe web search…</string>
     <string name="download_searching_apkmirror">Searching APKMirror…</string>
     <string name="download_searching_apkcube">Searching APKCube…</string>
     <string name="download_opening_apkcube">Opening APKCube…</string>
@@ -582,6 +584,7 @@
     <string name="source_detail_resolver_no_file">Resolver did not produce a file</string>
     <string name="source_detail_no_resolver_result">No resolver result</string>
     <string name="source_detail_fallback_link">fallback link</string>
+    <string name="source_detail_web_search">Morphe web search</string>
     <string name="source_detail_search">search</string>
     <string name="source_detail_xapk_fallback">XAPK fallback</string>
     <string name="source_detail_direct_xapk">direct XAPK</string>

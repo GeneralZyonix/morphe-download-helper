@@ -472,6 +472,7 @@
     <string name="download_trying_next_source">Probeer de volgende downloadbron.</string>
     <string name="download_resume">Hervatten</string>
     <string name="download_error_no_package">Morphe heeft geen pakketnaam verzonden.</string>
+    <string name="download_error_min_sdk">Deze build vereist Android API %1$d of nieuwer (apparaat is API %2$d).</string>
     <string name="download_opening_uptodown">Uptodown openen…</string>
     <string name="download_preparing">%1$s voorbereiden…</string>
     <string name="download_retrying">Mislukte bronnen opnieuw proberen…</string>
@@ -525,6 +526,7 @@
     <string name="download_resolver_found">Resolver gevonden %1$s…</string>
     <string name="download_checking_github_release">GitHub-release controleren...</string>
     <string name="download_trying_fallback">Reserve-URL proberen...</string>
+    <string name="download_trying_web_search">Morphe-webzoekopdracht proberen…</string>
     <string name="download_searching_apkmirror">Zoeken naar APKMirror…</string>
     <string name="download_searching_apkcube">Zoeken naar APKCube...</string>
     <string name="download_opening_apkcube">APKCube openen…</string>
@@ -557,6 +559,7 @@
     <string name="source_detail_resolver_no_file">De Resolver heeft geen bestand geproduceerd</string>
     <string name="source_detail_no_resolver_result">Geen oplossingsresultaat</string>
     <string name="source_detail_fallback_link">terugval link</string>
+    <string name="source_detail_web_search">Morphe-webzoekopdracht</string>
     <string name="source_detail_search">zoeken</string>
     <string name="source_detail_xapk_fallback">XAPK terugval</string>
     <string name="source_detail_direct_xapk">rechtstreeks XAPK</string>

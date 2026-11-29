@@ -8,6 +8,7 @@ import android.content.Intent;
 import android.content.res.ColorStateList;
 import android.database.Cursor;
 import android.graphics.Canvas;
+import android.graphics.Color;
 import android.graphics.Paint;
 import android.graphics.RectF;
 import android.graphics.SweepGradient;
@@ -581,6 +582,11 @@ public class DownloadActivity extends Activity {
     private long[] requestVersionCodes;
     private long[] resolvedVersionCodes;
     private String[] requestAbis;
+    private long requestDeviceVersionCode = -1;
+    private int requestMinSdk = -1;
+    private int requestAppColor;
+    private String requestFormFactor = "mobile";
+    private String webSearchUrl;
 
 
     @Override
@@ -612,6 +618,13 @@ public class DownloadActivity extends Activity {
         int protocolVersion = intent.getIntExtra(EXTRA_PROTOCOL_VERSION, 0);
         fallbackUrl = intent.getStringExtra(EXTRA_FALLBACK_WEB_URL);
         allowSplitArchive = intent.getBooleanExtra(EXTRA_ALLOW_SPLIT_ARCHIVE, false);
+        String formFactor = intent.getStringExtra(MorpheHelperProtocol.EXTRA_FORM_FACTOR);
+        requestFormFactor = MorpheHelperProtocol.normalizeFormFactor(formFactor);
+        requestDeviceVersionCode = intent.getLongExtra(
+                MorpheHelperProtocol.EXTRA_DEVICE_VERSION_CODE, -1);
+        requestMinSdk = intent.getIntExtra(MorpheHelperProtocol.EXTRA_MIN_SDK, -1);
+        requestAppColor = intent.getIntExtra(MorpheHelperProtocol.EXTRA_APP_COLOR, 0);
+        webSearchUrl = intent.getStringExtra(MorpheHelperProtocol.EXTRA_WEB_SEARCH_URL);
         requestedAppName = appName;
         requestPkg = pkg;
         requestVersion = version;
@@ -628,7 +641,12 @@ public class DownloadActivity extends Activity {
                 + " fileType=" + fileType
                 + " abis=" + java.util.Arrays.toString(abis)
                 + " protocol=" + protocolVersion
-                + " fallback=" + fallbackUrl);
+                + " formFactor=" + requestFormFactor
+                + " deviceVersionCode=" + requestDeviceVersionCode
+                + " minSdk=" + requestMinSdk
+                + " appColor=" + Integer.toHexString(requestAppColor)
+                + " fallback=" + fallbackUrl
+                + " webSearch=" + webSearchUrl);
         HelperLog.info("Enabled sources"
                 + " fallback=" + sourceAllowed(SourceSettings.FALLBACK)
                 + " apkmirror=" + sourceAllowed(SourceSettings.APKMIRROR)
@@ -1084,8 +1102,8 @@ public class DownloadActivity extends Activity {
             result.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);
 
             if (report != null) {
-                report.setBuildCheck(requestVersionCodes != null
-                        && requestVersionCodes.length > 0);
+                report.setBuildCheck(validationCodes() != null
+                        && validationCodes().length > 0);
                 report.finishSuccess(file);
                 HelperLog.info(report.resultBlock());
             }
@@ -3819,6 +3837,8 @@ public class DownloadActivity extends Activity {
                         appIcon.setVisibility(View.GONE);
                         if (appIconFallback != null) {
                             appIconFallback.setText(appInitial(app));
+                            appIconFallback.setTextColor(appFallbackTextColor());
+                            appIconFallback.setBackground(rounded(appFallbackColor(), 14));
                             appIconFallback.setVisibility(View.VISIBLE);
                         }
                     }
@@ -3879,6 +3899,20 @@ public class DownloadActivity extends Activity {
                 getString(R.string.download_metric_source) + ": "
                         + shortSourceName(activeSourceName));
         metricSourceBadge.setVisibility(View.VISIBLE);
+    }
+
+    private int appFallbackColor() {
+        return requestAppColor != 0 ? requestAppColor : PRIMARY_START;
+    }
+
+    private int appFallbackTextColor() {
+        if (requestAppColor == 0) {
+            return ON_PRIMARY;
+        }
+        double luminance = 0.299 * Color.red(requestAppColor)
+                + 0.587 * Color.green(requestAppColor)
+                + 0.114 * Color.blue(requestAppColor);
+        return luminance > 160 ? 0xFF000000 : 0xFFFFFFFF;
     }
 
     private static String appInitial(String app) {
@@ -4834,7 +4868,7 @@ public class DownloadActivity extends Activity {
                     throw new IOException(getString(R.string.download_import_empty));
                 }
                 long[] codes = resolvedVersionCodes != null
-                        ? resolvedVersionCodes : requestVersionCodes;
+                        ? resolvedVersionCodes : validationCodes();
                 DownloadedFileValidator.validate(this, file, requestPkg,
                         requestVersion, codes);
                 historySourceOverride = getString(R.string.download_import_source);
@@ -5219,10 +5253,25 @@ public class DownloadActivity extends Activity {
         }
     }
 
+    /** Codes the downloaded file must match; the device-specific build wins when supplied. */
+    private long[] validationCodes() {
+        return MorpheHelperProtocol.preferredVersionCodes(
+                requestVersionCodes, requestDeviceVersionCode);
+    }
+
     private File resolve(String pkg, String version, long[] versionCodes,
                          String fileType, String[] abis) throws IOException {
+        if (!MorpheHelperProtocol.supportsDevice(
+                requestMinSdk, Build.VERSION.SDK_INT)) {
+            throw new IOException(getString(R.string.download_error_min_sdk,
+                    requestMinSdk, Build.VERSION.SDK_INT));
+        }
         long[] codes = versionCodes;
-        if (codes == null || codes.length == 0) {
+        if (requestDeviceVersionCode > 0) {
+            codes = new long[]{requestDeviceVersionCode};
+            HelperLog.info("Using deviceVersionCode=" + requestDeviceVersionCode
+                    + " for " + pkg + " (" + requestFormFactor + ")");
+        } else if (codes == null || codes.length == 0) {
             setStatus(R.string.download_checking_version);
             String installedName = installedVersionName(pkg);
             long installed = installedVersionCode(pkg);
@@ -5896,8 +5945,45 @@ public class DownloadActivity extends Activity {
         return file;
     }
 
+    private File tryMorpheWebSearch(String pkg, String version, String fileType,
+                                    String[] abis) throws IOException {
+        if (TextUtils.isEmpty(webSearchUrl) || webSearchUrl.equals(fallbackUrl)) {
+            return null;
+        }
+        setStatus(R.string.download_trying_web_search);
+        try {
+            String target = resolveWebSearchTarget(webSearchUrl);
+            String host = hostOf(target);
+            if (isHost(host, "apkpure.com") && apkPureCanServe(fileType)) {
+                File file = downloadFromApkPure(pkg, version, validationCodes(), fileType);
+                markSource(SourceSettings.FALLBACK, true,
+                        getString(R.string.source_detail_web_search));
+                return file;
+            }
+            File file = downloadFromFallback(target, pkg, version, fileType, abis);
+            markSource(SourceSettings.FALLBACK, true,
+                    getString(R.string.source_detail_web_search));
+            return file;
+        } catch (UptodownHandoffException handoff) {
+            throw handoff;
+        } catch (Exception failed) {
+            HelperLog.error("Morphe web search failed", failed);
+            return null;
+        }
+    }
+
     private File customMorphe(String pkg, String version, long[] codes,
                               String fileType, String[] abis) throws IOException {
+        // A non-phone build must use Morphe's form-factor-aware search before a
+        // package/version/ABI resolver that knows nothing about form factors.
+        boolean webSearchTried = false;
+        if (!MorpheHelperProtocol.FORM_FACTOR_MOBILE.equals(requestFormFactor)) {
+            webSearchTried = true;
+            File web = tryMorpheWebSearch(pkg, version, fileType, abis);
+            if (web != null) {
+                return web;
+            }
+        }
         String abi = (abis != null && abis.length > 0) ? abis[0] : "arm64-v8a";
         String key = pkg + "|" + version + "|" + abi;
         String url = ResolverCache.get(this, key);
@@ -5975,6 +6061,13 @@ public class DownloadActivity extends Activity {
             markSource(SourceSettings.FALLBACK, false, getString(R.string.source_detail_resolver_no_file));
         } else {
             markSource(SourceSettings.FALLBACK, false, getString(R.string.source_detail_no_resolver_result));
+        }
+
+        if (!webSearchTried) {
+            File web = tryMorpheWebSearch(pkg, version, fileType, abis);
+            if (web != null) {
+                return web;
+            }
         }
 
         if (!TextUtils.isEmpty(fallbackUrl)) {
@@ -6510,6 +6603,45 @@ public class DownloadActivity extends Activity {
      *   <li>Uptodown page (handled by the WebView flow)</li>
      * </ul>
      */
+    /**
+     * Follows Morphe's build-specific web search redirects without downloading the
+     * final page, then lets the normal fallback parser handle the resulting
+     * APKMirror, Uptodown, or direct-file URL.
+     */
+    private String resolveWebSearchTarget(String url) throws IOException {
+        OkHttpClient client = HTTP.newBuilder()
+                .followRedirects(false)
+                .followSslRedirects(false)
+                .build();
+        String current = url;
+        for (int i = 0; i < 6; i++) {
+            Request request = new Request.Builder()
+                    .url(current)
+                    .header("User-Agent", USER_AGENT)
+                    .header("Accept",
+                            "text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8")
+                    .header("Accept-Language", "en-US,en;q=0.9")
+                    .build();
+            try (Response response = client.newCall(request).execute()) {
+                int code = response.code();
+                if (code >= 300 && code < 400) {
+                    String location = response.header("Location");
+                    if (TextUtils.isEmpty(location)) {
+                        throw new IOException("Web search redirect has no Location");
+                    }
+                    current = new URL(new URL(current), location).toString();
+                    HelperLog.info("Web search redirect -> " + hostOf(current));
+                    continue;
+                }
+                if (!response.isSuccessful()) {
+                    throw new IOException("HTTP " + code + " for Morphe web search");
+                }
+                return current;
+            }
+        }
+        throw new IOException("Too many Morphe web search redirects");
+    }
+
     private File downloadFromFallback(String fallback, String pkg, String version,
                                       String fileType, String[] abis) throws IOException {
         String url = decodeHtml(fallback.trim());
@@ -7295,7 +7427,7 @@ public class DownloadActivity extends Activity {
     private String chooseVariant(String versionHtml, String fileType, String[] abis)
             throws IOException {
         return ApkMirrorSearch.chooseVariant(versionHtml, fileType, abis,
-                requestVersionCodes, Build.VERSION.SDK_INT);
+                validationCodes(), Build.VERSION.SDK_INT);
     }
 
     // ---------------------------------------------------------------------
@@ -8331,7 +8463,7 @@ public class DownloadActivity extends Activity {
         file = ArchiveTypeDetector.normalizeExtension(file);
         try {
             DownloadedFileValidator.validate(this, file, pkg, versionName,
-                    requestVersionCodes);
+                    validationCodes());
         } catch (IOException invalid) {
             //noinspection ResultOfMethodCallIgnored
             file.delete();

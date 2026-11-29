@@ -483,6 +483,7 @@
     <string name="download_trying_next_source">Probando la siguiente fuente de descarga.</string>
     <string name="download_resume">Reanudar</string>
     <string name="download_error_no_package">Morphe no envió un nombre de paquete.</string>
+    <string name="download_error_min_sdk">Esta compilación requiere Android API %1$d o posterior (el dispositivo tiene API %2$d).</string>
     <string name="download_opening_uptodown">Abriendo Uptodown…</string>
     <string name="download_preparing">Preparando %1$s…</string>
     <string name="download_retrying">Reintentando fuentes fallidas…</string>
@@ -536,6 +537,7 @@
     <string name="download_resolver_found">El resolvedor encontró %1$s…</string>
     <string name="download_checking_github_release">Comprobando la versión de GitHub…</string>
     <string name="download_trying_fallback">Probando URL alternativa…</string>
+    <string name="download_trying_web_search">Probando la búsqueda web de Morphe…</string>
     <string name="download_searching_apkmirror">Buscando en APKMirror…</string>
     <string name="download_searching_apkcube">Buscando en APKCube…</string>
     <string name="download_opening_apkcube">Abriendo APKCube…</string>
@@ -573,6 +575,7 @@
     <string name="source_detail_resolver_no_file">El resolvedor no produjo un archivo</string>
     <string name="source_detail_no_resolver_result">Sin resultado del resolvedor</string>
     <string name="source_detail_fallback_link">enlace alternativo</string>
+    <string name="source_detail_web_search">Búsqueda web de Morphe</string>
     <string name="source_detail_search">búsqueda</string>
     <string name="source_detail_xapk_fallback">alternativa XAPK</string>
     <string name="source_detail_direct_xapk">XAPK directo</string>

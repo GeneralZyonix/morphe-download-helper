@@ -19,6 +19,19 @@ and your patches are not affected.
 The full steps are in [SIGNING.md](SIGNING.md). Include this notice in stable
 release notes until the migration is complete.
 
+## [Unreleased]
+
+### Added
+
+- **Morphe helper protocol v3 support**: reads the requested form factor,
+  device-specific build code, minimum Android SDK, app accent color, and
+  Morphe's build-specific web search URL. Older protocol versions still work.
+- Prefer the device build code for source searches and validation, reject a
+  build that needs a newer Android before downloading it, and try Morphe's
+  build-specific web search before the generic fallback. Non-phone builds use
+  that search first.
+- Use the patch bundle's accent color for the app icon fallback.
+
 ## [3.3.3] - 2026-11-29
 
 Fix release for the Downloads tab. 3.3.2 remains the previous stable release.
