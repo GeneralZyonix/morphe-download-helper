@@ -44,19 +44,18 @@ It is a downloader, not a patcher. It never installs, modifies, or uploads an ap
 Grab one of the two current builds from the
 [Releases page](https://github.com/GeneralZyonix/morphe-download-helper/releases):
 
-> **3.3.1 is the latest stable release.** It adds manual links for apps the
-> normal sources cannot provide, Turkish, and selectable live DNS providers.
+> **3.3.2 is the latest stable release.** It adds Spanish to the stable channel.
 
 > **Important: one-time reinstall for older builds.** Builds before 3.3.0-rc.3
 > were signed with temporary CI debug keys. Users on 3.2.1, 3.3.0-rc.1, or
-> 3.3.0-rc.2 must export settings, uninstall the helper once, install 3.3.1, then
-> restore the backup. Users on 3.3.0 or a later pre-release can update in place.
+> 3.3.0-rc.2 must export settings, uninstall the helper once, install 3.3.2, then
+> restore the backup. Users on 3.3.0 or later can update in place.
 > Full instructions: [SIGNING.md](SIGNING.md).
 
 | Build | Launcher icon | Best for |
 | --- | --- | --- |
-| **Icon** - `MorpheDownloadHelper-v3.3.1-universal.apk` | Always shown | Normal use. The icon appears immediately after installation. There is no hide toggle. |
-| **No-icon** - `MorpheDownloadHelper-v3.3.1-universal-noicon.apk` | Never shown | A clean app drawer. Open the helper from Morphe or Android Settings → Apps → Morphe Download Helper → Open. |
+| **Icon** - `MorpheDownloadHelper-v3.3.2-universal.apk` | Always shown | Normal use. The icon appears immediately after installation. There is no hide toggle. |
+| **No-icon** - `MorpheDownloadHelper-v3.3.2-universal-noicon.apk` | Never shown | A clean app drawer. Open the helper from Morphe or Android Settings → Apps → Morphe Download Helper → Open. |
 
 Both builds have the same package name, version, signing key, and features. Install one or
 the other, not both. The in-app updater stays on the build you installed. When switching
