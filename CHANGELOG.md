@@ -19,7 +19,9 @@ and your patches are not affected.
 The full steps are in [SIGNING.md](SIGNING.md). Include this notice in stable
 release notes until the migration is complete.
 
-## [Unreleased]
+## [3.3.3] - 2026-11-29
+
+Fix release for the Downloads tab. 3.3.2 remains the previous stable release.
 
 ### Changed
 
@@ -27,6 +29,13 @@ release notes until the migration is complete.
   download history, added explicit actions for deleting files, removing missing
   history entries, and clearing history, and added a **Removed** badge plus
   history details for entries whose APK is gone.
+
+### Notes
+
+- Users on 3.3.0 or later can update in place.
+- Users on 3.2.1, 3.3.0-rc.1, or 3.3.0-rc.2 must export settings, uninstall the
+  helper once, install this build, then restore the backup. Full guide:
+  [SIGNING.md](SIGNING.md).
 
 ## [3.3.2] - 2026-11-29
 
