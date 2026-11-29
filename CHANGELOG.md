@@ -19,6 +19,15 @@ and your patches are not affected.
 The full steps are in [SIGNING.md](SIGNING.md). Include this notice in stable
 release notes until the migration is complete.
 
+## [Unreleased]
+
+### Added
+
+- **Spanish translation** (`es`), covering the full interface. Requested by
+  [@JhthnR](https://github.com/JhthnR) in
+  [#73](https://github.com/GeneralZyonix/morphe-download-helper/issues/73). This is a
+  first pass and is still being reviewed for correct Spanish.
+
 ## [3.3.1] - 2026-11-26
 
 First stable 3.3.1 release. This includes all changes from 3.3.1-rc.1 and

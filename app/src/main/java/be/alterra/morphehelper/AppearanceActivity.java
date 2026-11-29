@@ -630,6 +630,7 @@ public class AppearanceActivity extends Activity {
             tags.add("fr");
             tags.add("nl");
             tags.add("tr");
+            tags.add("es");
         }
         return tags;
     }
