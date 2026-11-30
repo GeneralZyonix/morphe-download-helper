@@ -133,36 +133,10 @@ import okhttp3.ResponseBody;
 public class DownloadActivity extends Activity {
 
     // ---------------------------------------------------------------------
-    // Morphe intent contract keys
+    // Morphe intent contract
+    //
+    // Parsed by MorpheRequest, which documents the protocol 1/2/3 fields.
     // ---------------------------------------------------------------------
-
-    /** Package name of the app Morphe wants to patch (for example, com.google.android.youtube). */
-    private static final String EXTRA_PACKAGE_NAME = "app.morphe.manager.extra.PACKAGE_NAME";
-
-    /** Human-readable app name shown in the UI. */
-    private static final String EXTRA_APP_NAME = "app.morphe.manager.extra.APP_NAME";
-
-    /** Version string requested by the patch bundle. */
-    private static final String EXTRA_VERSION_NAME = "app.morphe.manager.extra.VERSION_NAME";
-
-    /** One or more compatible Android version codes. */
-    private static final String EXTRA_VERSION_CODES = "app.morphe.manager.extra.VERSION_CODES";
-
-    /** Expected archive type: APK, APKM, APKS, or XAPK. */
-    private static final String EXTRA_FILE_TYPE = "app.morphe.manager.extra.FILE_TYPE";
-
-    /** True when Morphe accepts XAPK/APKS archives as well as plain APKs. */
-    private static final String EXTRA_ALLOW_SPLIT_ARCHIVE = "app.morphe.manager.extra.ALLOW_SPLIT_ARCHIVE";
-
-
-    /** Web page to try first when the patch bundle provides one. */
-    private static final String EXTRA_FALLBACK_WEB_URL = "app.morphe.manager.extra.FALLBACK_WEB_URL";
-
-    /** Contract version, logged for easier debugging of future Morphe releases. */
-    private static final String EXTRA_PROTOCOL_VERSION = "app.morphe.manager.extra.PROTOCOL_VERSION";
-
-    /** Device ABIs that the downloaded file should support. */
-    private static final String EXTRA_SUPPORTED_ABIS = "app.morphe.manager.extra.SUPPORTED_ABIS";
 
     // ---------------------------------------------------------------------
     // Network configuration
@@ -582,6 +556,7 @@ public class DownloadActivity extends Activity {
     private long[] requestVersionCodes;
     private long[] resolvedVersionCodes;
     private String[] requestAbis;
+    private MorpheRequest request;
     private long requestDeviceVersionCode = -1;
     private int requestMinSdk = -1;
     private int requestAppColor;
@@ -609,22 +584,22 @@ public class DownloadActivity extends Activity {
         // 1. Read the request sent by Morphe
         // -----------------------------------------------------------------
         Intent intent = getIntent();
-        String pkg = intent.getStringExtra(EXTRA_PACKAGE_NAME);
-        String appName = intent.getStringExtra(EXTRA_APP_NAME);
-        String version = intent.getStringExtra(EXTRA_VERSION_NAME);
-        long[] versionCodes = intent.getLongArrayExtra(EXTRA_VERSION_CODES);
-        String fileType = intent.getStringExtra(EXTRA_FILE_TYPE);
-        String[] abis = intent.getStringArrayExtra(EXTRA_SUPPORTED_ABIS);
-        int protocolVersion = intent.getIntExtra(EXTRA_PROTOCOL_VERSION, 0);
-        fallbackUrl = intent.getStringExtra(EXTRA_FALLBACK_WEB_URL);
-        allowSplitArchive = intent.getBooleanExtra(EXTRA_ALLOW_SPLIT_ARCHIVE, false);
-        String formFactor = intent.getStringExtra(MorpheHelperProtocol.EXTRA_FORM_FACTOR);
-        requestFormFactor = MorpheHelperProtocol.normalizeFormFactor(formFactor);
-        requestDeviceVersionCode = intent.getLongExtra(
-                MorpheHelperProtocol.EXTRA_DEVICE_VERSION_CODE, -1);
-        requestMinSdk = intent.getIntExtra(MorpheHelperProtocol.EXTRA_MIN_SDK, -1);
-        requestAppColor = intent.getIntExtra(MorpheHelperProtocol.EXTRA_APP_COLOR, 0);
-        webSearchUrl = intent.getStringExtra(MorpheHelperProtocol.EXTRA_WEB_SEARCH_URL);
+        MorpheRequest request = MorpheRequest.from(intent);
+        this.request = request;
+        String pkg = request.packageName;
+        String appName = request.appName;
+        String version = request.version;
+        long[] versionCodes = request.versionCodes;
+        String fileType = request.fileType;
+        String[] abis = request.abis;
+        int protocolVersion = request.protocolVersion;
+        fallbackUrl = request.fallbackUrl;
+        allowSplitArchive = request.allowSplitArchive;
+        requestFormFactor = request.formFactor;
+        requestDeviceVersionCode = request.deviceVersionCode;
+        requestMinSdk = request.minSdk;
+        requestAppColor = request.appColor;
+        webSearchUrl = request.webSearchUrl;
         requestedAppName = appName;
         requestPkg = pkg;
         requestVersion = version;
@@ -5255,14 +5230,23 @@ public class DownloadActivity extends Activity {
 
     /** Codes the downloaded file must match; the device-specific build wins when supplied. */
     private long[] validationCodes() {
-        return MorpheHelperProtocol.preferredVersionCodes(
-                requestVersionCodes, requestDeviceVersionCode);
+        return request != null
+                ? request.validationCodes()
+                : MorpheHelperProtocol.preferredVersionCodes(
+                        requestVersionCodes, requestDeviceVersionCode);
+    }
+
+    /** True when the requested build can run on this device. */
+    private boolean requestSupportsDevice() {
+        return request != null
+                ? request.supportsDevice(Build.VERSION.SDK_INT)
+                : MorpheHelperProtocol.supportsDevice(
+                        requestMinSdk, Build.VERSION.SDK_INT);
     }
 
     private File resolve(String pkg, String version, long[] versionCodes,
                          String fileType, String[] abis) throws IOException {
-        if (!MorpheHelperProtocol.supportsDevice(
-                requestMinSdk, Build.VERSION.SDK_INT)) {
+        if (!requestSupportsDevice()) {
             throw new IOException(getString(R.string.download_error_min_sdk,
                     requestMinSdk, Build.VERSION.SDK_INT));
         }
