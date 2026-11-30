@@ -773,8 +773,8 @@
     <string name="download_resolving_uptodown">Résolution via l’API Uptodown…</string>
     <string name="download_searching_apkcube">Recherche sur APKCube…</string>
     <string name="download_opening_apkcube">Ouverture d’APKCube…</string>
-    <string name="download_apkcube_title">Vérification APKCube</string>
-    <string name="download_apkcube_explanation">Appuyez sur Download sur la page APKCube. Le helper continue automatiquement dès que le lien du fichier apparaît.</string>
+    <string name="download_apkcube_title">Téléchargement APKCube</string>
+    <string name="download_apkcube_explanation">Le helper ouvre le téléchargement automatiquement. Si APKCube demande une vérification, maintenez le bouton jusqu’à ce que l’anneau soit plein.</string>
     <string name="source_detail_direct_xapk">XAPK direct</string>
     <string name="source_apkcube">APKCube</string>
     <string name="report_sha256">SHA-256&#160;: %1$s (vérifié)</string>

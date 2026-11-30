@@ -563,8 +563,8 @@
     <string name="download_searching_apkmirror">Searching APKMirror…</string>
     <string name="download_searching_apkcube">Searching APKCube…</string>
     <string name="download_opening_apkcube">Opening APKCube…</string>
-    <string name="download_apkcube_title">APKCube verification</string>
-    <string name="download_apkcube_explanation">Tap Download on the APKCube page. The helper continues automatically when the file link appears.</string>
+    <string name="download_apkcube_title">APKCube download</string>
+    <string name="download_apkcube_explanation">The helper opens the download automatically. If APKCube asks for verification, hold the button until the ring is full.</string>
     <string name="download_trying_xapk">Trying APKPure XAPK fallback…</string>
     <string name="download_checking_fdroid">Checking F-Droid…</string>
     <string name="download_searching_aptoide">Searching Aptoide…</string>
