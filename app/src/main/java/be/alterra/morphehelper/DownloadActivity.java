@@ -4507,6 +4507,8 @@ public class DownloadActivity extends Activity {
             pauseButton.setText(pauseLabel(false));
         }
         setStatus(R.string.download_switching_source);
+        boolean nativeActive = activeCall != null || !activeCalls.isEmpty();
+        boolean webFlowActive = webFlowView != null || uptodownWebView != null;
         Call call = activeCall;
         if (call != null) {
             call.cancel();
@@ -4515,9 +4517,6 @@ public class DownloadActivity extends Activity {
             running.cancel();
         }
         cancelWebFlowTimeout();
-        boolean webFlow = uptodownWebView != null
-                || (uptodownSection != null
-                && uptodownSection.getVisibility() == View.VISIBLE);
         // A WebView source can still be loading even when its section is
         // hidden, so close it unconditionally rather than only for Uptodown.
         closeWebFlow();
@@ -4539,10 +4538,17 @@ public class DownloadActivity extends Activity {
             fallbackRejected = false;
         }
         boolean workerActive = report != null && !report.isFinished();
-        if (webFlow || !workerActive) {
-            // Nothing is left to unwind: start the selected source now.
+        if (SwitchPolicy.canRestartImmediately(workerActive, webFlowActive, nativeActive)) {
+            // Either the resolver is already gone, or it only had a WebView
+            // open. In both cases there is no native transfer left to stop.
             restartAfterSwitch();
+            return;
         }
+        // A native transfer is still unwinding. Wait for its catch (or
+        // deliverFile) to call restartAfterSwitch, so it cannot keep updating
+        // the UI or hand off while the new source runs. The visible Uptodown
+        // section alone is not proof of a WebView: it stays visible after a
+        // previous fallback while a native download is using the same row.
     }
 
     /** Restarts resolution with the source picked while the previous attempt ran. */
