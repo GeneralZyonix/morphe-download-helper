@@ -551,6 +551,8 @@ public class DownloadActivity extends Activity {
     private volatile boolean paused = false;
     /** True when the source picker paused an active download. */
     private boolean pickerPausedDownload = false;
+    /** True when the source picker paused an active WebView flow. */
+    private boolean pickerPausedWebFlow = false;
 
     /** Set while a downloaded file is being checked by VirusTotal. */
     private volatile boolean scanInProgress = false;
@@ -4301,16 +4303,22 @@ public class DownloadActivity extends Activity {
             return;
         }
 
-        boolean canPause = pauseButton != null
-                && pauseButton.getVisibility() == View.VISIBLE
-                && !paused;
+        boolean canPause = !resultStage && !cancelled;
         pickerPausedDownload = canPause;
         if (canPause) {
             paused = true;
-            pauseButton.setText(pauseLabel(true));
+            if (pauseButton != null
+                    && pauseButton.getVisibility() == View.VISIBLE) {
+                pauseButton.setText(pauseLabel(true));
+            }
             setStatus(R.string.download_paused);
             updateDownloadService(getString(R.string.download_paused),
                     progress.getProgress(), false);
+        }
+        if (uptodownWebView != null) {
+            pickerPausedWebFlow = true;
+            uptodownWebView.onPause();
+            uptodownWebView.stopLoading();
         }
 
         boolean[] selected = {false};
@@ -4326,12 +4334,23 @@ public class DownloadActivity extends Activity {
                 .setOnDismissListener(dialog -> {
                     if (!selected[0] && pickerPausedDownload) {
                         paused = false;
-                        pauseButton.setText(pauseLabel(false));
+                        if (pauseButton != null) {
+                            pauseButton.setText(pauseLabel(false));
+                        }
                         setStatus(R.string.download_resuming);
-                        updateDownloadService(getString(R.string.download_resuming),
+                        updateDownloadService(
+                                getString(R.string.download_resuming),
                                 progress.getProgress(), false);
                     }
                     pickerPausedDownload = false;
+                    if (pickerPausedWebFlow) {
+                        pickerPausedWebFlow = false;
+                        if (!selected[0] && uptodownWebView != null
+                                && !switchingSource) {
+                            uptodownWebView.onResume();
+                            uptodownWebView.loadUrl(webOriginalUrl);
+                        }
+                    }
                 })
                 .show();
     }
@@ -4339,6 +4358,7 @@ public class DownloadActivity extends Activity {
     private void switchToSource(String key) {
         retrySources = null;
         switchingSource = true;
+        pickerPausedWebFlow = false;
         paused = false;
         if (pauseButton != null) {
             pauseButton.setText(pauseLabel(false));
@@ -5715,18 +5735,19 @@ public class DownloadActivity extends Activity {
             sequence.add(ManualLinkStore.SOURCE_KEY);
         }
 
-        boolean forcedOnly = false;
         String wanted = forcedSource;
         forcedSource = null;
+        final String explicitSource = wanted;
         if (wanted != null) {
-            sequence.clear();
-            sequence.add(wanted);
-            forcedOnly = true;
+            // Switching source starts with the chosen source, then continues
+            // through the rest of the configured order if it fails.
+            sequence.remove(wanted);
+            sequence.add(0, wanted);
         }
 
         // APKCube is often last. Start its HTML preflight now so its network
         // latency overlaps the other sources instead of extending the chain.
-        if (!forcedOnly && sequence.indexOf(SourceSettings.APKCUBE) > 0) {
+        if (sequence.indexOf(SourceSettings.APKCUBE) > 0) {
             startApkCubePreflight(pkg, codes, abis);
         }
         if (cacheAllowed) {
@@ -5744,12 +5765,10 @@ public class DownloadActivity extends Activity {
                 startApiSourceProbes(pkg, version, codes, fileType, true);
             }
             if (!sourceAllowed(source)) {
-                if (forcedOnly) {
-                    break;
-                }
                 continue;
             }
-            if (!forcedOnly && SourceHealth.isPaused(this, source)) {
+            boolean explicit = source.equals(explicitSource);
+            if (!explicit && SourceHealth.isPaused(this, source)) {
                 markSourceSkipped(source,
                         getString(R.string.source_paused_skip));
                 continue;
@@ -5801,10 +5820,6 @@ public class DownloadActivity extends Activity {
             if (file != null) {
                 return file;
             }
-            if (forcedOnly) {
-                switchingSource = false;
-                break;
-            }
         }
 
         // A package/version/signature rejection is not a network problem. Opening
@@ -5817,7 +5832,7 @@ public class DownloadActivity extends Activity {
         if (pendingSwitchKey != null) {
             throw new IOException("Switched source");
         }
-        if (!forcedOnly && allowSplitArchive && sourceAllowed(SourceSettings.APKPURE)
+        if (allowSplitArchive && sourceAllowed(SourceSettings.APKPURE)
                 && (apkPureCanServe(fileType) || isSplitType(fileType))) {
             main.post(() -> {
                 setStatus(R.string.download_opening_apkpure_last_resort);
