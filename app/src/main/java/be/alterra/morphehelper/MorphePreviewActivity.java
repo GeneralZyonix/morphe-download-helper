@@ -167,10 +167,6 @@ public class MorphePreviewActivity extends Activity {
     private LinearLayout downloadsFilterRow;
     private final List<DownloadEntry> downloadsFiles = new ArrayList<>();
     private final List<DownloadHistory.Entry> downloadsHistory = new ArrayList<>();
-    private String settingsTabQuery = "";
-    private EditText settingsTabSearch;
-    private TextView settingsTabEmpty;
-    private final List<LinearLayout> settingsTabCards = new ArrayList<>();
     private int patchSortMode = PATCH_SORT_RECOMMENDED;
     private boolean patchOfficialOnly;
     private final Map<String, LinearLayout> patchHeaders = new LinkedHashMap<>();
@@ -3993,56 +3989,28 @@ public class MorphePreviewActivity extends Activity {
         hint.setPadding(0, dp(8), 0, dp(2));
         header.addView(hint);
 
-        settingsTabCards.clear();
-        settingsTabSearch = new EditText(this);
-        settingsTabSearch.setSingleLine(true);
-        settingsTabSearch.setHint(R.string.settings_search_hint);
-        settingsTabSearch.setTextSize(14);
-        settingsTabSearch.setTextColor(TEXT);
-        settingsTabSearch.setHintTextColor(MUTED);
-        final GradientDrawable searchIdle = M3Ui.filled(this,
+        TextView search = M3Ui.text(this,
+                getString(R.string.settings_search_hint), 14, MUTED, 400);
+        search.setPadding(dp(18), dp(11), dp(18), dp(11));
+        search.setBackground(M3Ui.filled(this,
                 M3Ui.surfaceContainerHigh(palette), M3Ui.SHAPE_FULL,
-                Math.max(1, dp(1)), M3Ui.outlineVariant(palette));
-        final GradientDrawable searchFocused = M3Ui.filled(this,
-                M3Ui.surfaceContainerHigh(palette), M3Ui.SHAPE_FULL,
-                Math.max(1, dp(1)), ACCENT);
-        settingsTabSearch.setBackground(searchIdle);
-        settingsTabSearch.setPadding(dp(18), dp(11), dp(18), dp(11));
-        settingsTabSearch.setImeOptions(
-                android.view.inputmethod.EditorInfo.IME_ACTION_SEARCH);
-        settingsTabSearch.setInputType(InputType.TYPE_CLASS_TEXT);
-        settingsTabSearch.setOnFocusChangeListener((view, hasFocus) ->
-                view.setBackground(hasFocus ? searchFocused : searchIdle));
-        settingsTabSearch.setText(settingsTabQuery);
-        settingsTabSearch.setSelection(settingsTabSearch.getText().length());
-        settingsTabSearch.addTextChangedListener(new TextWatcher() {
-            @Override
-            public void beforeTextChanged(CharSequence s, int start,
-                                          int count, int after) {
-            }
-
-            @Override
-            public void onTextChanged(CharSequence s, int start,
-                                      int before, int count) {
-                settingsTabQuery = s == null ? "" : s.toString();
-                filterSettingsTab(settingsTabQuery);
-            }
-
-            @Override
-            public void afterTextChanged(Editable s) {
-            }
-        });
+                Math.max(1, dp(1)), M3Ui.outlineVariant(palette)));
+        Drawable searchIcon = getDrawable(R.drawable.ic_search);
+        if (searchIcon != null) {
+            searchIcon.setTint(MUTED);
+            search.setCompoundDrawablesRelativeWithIntrinsicBounds(
+                    searchIcon, null, null, null);
+            search.setCompoundDrawablePadding(dp(8));
+        }
+        search.setClickable(true);
+        search.setFocusable(true);
+        search.setOnClickListener(v -> startActivity(
+                new Intent(this, SettingsSearchActivity.class)));
         LinearLayout.LayoutParams searchParams = new LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT,
                 ViewGroup.LayoutParams.WRAP_CONTENT);
         searchParams.topMargin = dp(12);
-        root.addView(settingsTabSearch, searchParams);
-
-        settingsTabEmpty = M3Ui.text(this,
-                getString(R.string.settings_search_empty), 12, MUTED, 400);
-        settingsTabEmpty.setVisibility(View.GONE);
-        settingsTabEmpty.setPadding(0, dp(14), 0, 0);
-        root.addView(settingsTabEmpty);
+        root.addView(search, searchParams);
 
         addSettingsActionCard(root, R.drawable.ic_section_general,
                 R.string.preview_settings_appearance,
@@ -4074,47 +4042,6 @@ public class MorphePreviewActivity extends Activity {
         return stickyTab(header, scroll);
     }
 
-    private void filterSettingsTab(String rawQuery) {
-        String query = rawQuery == null
-                ? "" : rawQuery.trim().toLowerCase(Locale.US);
-        int matches = 0;
-        for (LinearLayout card : settingsTabCards) {
-            if (query.isEmpty()) {
-                card.setVisibility(View.VISIBLE);
-                matches++;
-                continue;
-            }
-            StringBuilder text = new StringBuilder();
-            collectSettingsText(card, text);
-            boolean show = text.toString().toLowerCase(Locale.US)
-                    .contains(query);
-            card.setVisibility(show ? View.VISIBLE : View.GONE);
-            if (show) {
-                matches++;
-            }
-        }
-        if (settingsTabEmpty != null) {
-            settingsTabEmpty.setVisibility(
-                    !query.isEmpty() && matches == 0
-                            ? View.VISIBLE : View.GONE);
-        }
-    }
-
-    private void collectSettingsText(View view, StringBuilder out) {
-        if (view instanceof TextView) {
-            CharSequence value = ((TextView) view).getText();
-            if (value != null) {
-                out.append(value).append(' ');
-            }
-        }
-        if (view instanceof ViewGroup) {
-            ViewGroup group = (ViewGroup) view;
-            for (int i = 0; i < group.getChildCount(); i++) {
-                collectSettingsText(group.getChildAt(i), out);
-            }
-        }
-    }
-
     private void addSettingsCard(LinearLayout root, int iconRes, int titleRes,
                                  int summaryRes, String section) {
         addSettingsActionCard(root, iconRes, titleRes, summaryRes,
@@ -4130,7 +4057,6 @@ public class MorphePreviewActivity extends Activity {
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
         cardParams.topMargin = dp(12);
         root.addView(card, cardParams);
-        settingsTabCards.add(card);
         card.addView(settingsCardHeader(iconRes, getString(titleRes),
                 getString(summaryRes), action));
     }

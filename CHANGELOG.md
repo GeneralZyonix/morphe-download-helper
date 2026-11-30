@@ -19,6 +19,14 @@ and your patches are not affected.
 The full steps are in [SIGNING.md](SIGNING.md). Include this notice in stable
 release notes until the migration is complete.
 
+## [Unreleased]
+
+### Added
+
+- **Settings search now finds individual settings**, not only section cards.
+  Action rows open their dialog directly, and switch rows open their section
+  with the matching row highlighted.
+
 ## [3.3.4-rc.2] - 2026-11-30
 
 <!-- prerelease -->

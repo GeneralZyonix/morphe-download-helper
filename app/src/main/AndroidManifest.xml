@@ -87,6 +87,12 @@
             android:label="@string/common_settings"
             android:theme="@style/SettingsSheetOnlyTheme" />
 
+        <!-- Full-screen search over individual settings rows. -->
+        <activity
+            android:name=".SettingsSearchActivity"
+            android:exported="false"
+            android:label="@string/common_settings" />
+
         <!-- Appearance settings: theme mode, accent presets, and custom HEX. -->
         <activity
             android:name=".AppearanceActivity"

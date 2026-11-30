@@ -186,6 +186,7 @@
     <!-- Settings screen. -->
     <string name="settings_subtitle">Appearance and download settings</string>
 <string name="settings_search_hint">Search settings</string>
+<string name="settings_search_title">Search settings</string>
 <string name="settings_search_empty">No settings match that search.</string>
 <string name="settings_source_health">Source health</string>
 <string name="settings_source_health_reset">Reset</string>

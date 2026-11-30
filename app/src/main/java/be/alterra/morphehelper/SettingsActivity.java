@@ -10,6 +10,7 @@ import android.content.Intent;
 import android.content.pm.PackageManager;
 import android.content.res.ColorStateList;
 import android.graphics.drawable.ColorDrawable;
+import android.graphics.drawable.Drawable;
 import android.net.Uri;
 import android.os.Build;
 import android.graphics.Color;
@@ -51,9 +52,11 @@ import java.io.OutputStream;
 import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
 import java.util.HashMap;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
+import java.util.Set;
 
 
 import androidx.core.view.ViewCompat;
@@ -101,6 +104,12 @@ public class SettingsActivity extends Activity {
     static final String EXTRA_SHARE_TEXT = "share_text";
     /** Shows only the requested section sheet, over the caller's screen. */
     static final String EXTRA_SHEET_ONLY = "sheet_only";
+
+    /** Shows the row-level search screen instead of the section list. */
+    static final String EXTRA_SEARCH_ONLY = "search_only";
+
+    /** Row title to scroll to and highlight after opening a section sheet. */
+    static final String EXTRA_HIGHLIGHT_TITLE = "highlight_title";
     private static final String SECTION_UPDATES = "updates";
     private static final String SECTION_WEB = "web";
     private static final String SECTION_SOURCES = "sources";
@@ -112,6 +121,8 @@ public class SettingsActivity extends Activity {
     private String pendingLocation;
     private boolean exportIncludeSecrets;
     private boolean sheetOnly;
+    private boolean searchOnly;
+    private String pendingHighlightTitle;
     private ScrollView settingsScroll;
     private TextView updateChannelValue;
     private TextView updateStatusView;
@@ -120,6 +131,7 @@ public class SettingsActivity extends Activity {
     private TextView maxConnectionsValue;
     private final Map<String, LinearLayout> sectionBodies = new HashMap<>();
     private final Map<String, LinearLayout> sectionCards = new HashMap<>();
+    private final List<String> sectionOrder = new ArrayList<>();
     private final Map<String, Integer> sectionTitles = new HashMap<>();
     private final Map<String, Integer> sectionSummaries = new HashMap<>();
     private EditText settingsSearch;
@@ -159,6 +171,9 @@ public class SettingsActivity extends Activity {
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         sheetOnly = getIntent().getBooleanExtra(EXTRA_SHEET_ONLY, false);
+        searchOnly = getIntent().getBooleanExtra(EXTRA_SEARCH_ONLY, false);
+        pendingHighlightTitle = getIntent().getStringExtra(
+                EXTRA_HIGHLIGHT_TITLE);
         if (sheetOnly) {
             setTheme(R.style.SettingsSheetOnlyTheme);
         }
@@ -283,6 +298,11 @@ public class SettingsActivity extends Activity {
                 R.drawable.ic_section_backup);
         addBackupCard(backup);
 
+        if (searchOnly) {
+            buildSearchScreen();
+            return;
+        }
+
         setContentView(scroll);
         ThemeManager.applySystemBars(this);
         if (sheetOnly) {
@@ -403,6 +423,7 @@ public class SettingsActivity extends Activity {
         params.topMargin = dp(12);
         root.addView(card, params);
         sectionCards.put(key, card);
+        sectionOrder.add(key);
         sectionTitles.put(key, titleRes);
         sectionSummaries.put(key, summaryRes);
         sectionIcons.put(key, iconRes);
@@ -463,6 +484,10 @@ public class SettingsActivity extends Activity {
      * without duplicating the settings UI.
      */
     private void openSectionSheet(String key) {
+        openSectionSheet(key, null);
+    }
+
+    private void openSectionSheet(String key, String highlightTitle) {
         if (TextUtils.isEmpty(key)) {
             return;
         }
@@ -574,7 +599,8 @@ public class SettingsActivity extends Activity {
         bodyScroll.setClipToPadding(false);
         bodyScroll.setVerticalScrollBarEnabled(false);
         sectionSheetScroll = bodyScroll;
-        int restoreScrollY = pendingSheetScrollY;
+        int restoreScrollY = TextUtils.isEmpty(highlightTitle)
+                ? pendingSheetScrollY : 0;
         pendingSheetScrollY = 0;
         bodyScroll.addView(body, new ScrollView.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT,
@@ -647,6 +673,12 @@ public class SettingsActivity extends Activity {
                 .setDuration(260L)
                 .setInterpolator(new DecelerateInterpolator(1.6f))
                 .start());
+
+        if (!TextUtils.isEmpty(highlightTitle)) {
+            final String highlight = highlightTitle;
+            bodyScroll.postDelayed(() ->
+                    highlightSettingRow(body, bodyScroll, highlight), 350L);
+        }
     }
 
     /** Drag the handle down to dismiss the section sheet. */
@@ -3251,6 +3283,241 @@ public class SettingsActivity extends Activity {
                 collectText(group.getChildAt(i), out);
             }
         }
+    }
+
+    /** Full-screen row search used by the Settings tab. */
+    private void buildSearchScreen() {
+        LinearLayout root = new LinearLayout(this);
+        root.setOrientation(LinearLayout.VERTICAL);
+        root.setBackgroundColor(M3Ui.surface(palette));
+        applyContentPadding(root);
+
+        root.addView(M3Ui.overline(this,
+                getString(R.string.settings_overline), ACCENT_TEXT));
+        TextView title = M3Ui.display(this,
+                getString(R.string.settings_search_title), 30, TEXT);
+        title.setPadding(0, dp(8), 0, 0);
+        root.addView(title);
+
+        EditText input = new EditText(this);
+        input.setSingleLine(true);
+        input.setHint(R.string.settings_search_hint);
+        input.setTextSize(14);
+        input.setTextColor(TEXT);
+        input.setHintTextColor(MUTED);
+        final GradientDrawable idle = M3Ui.filled(this,
+                M3Ui.surfaceContainerHigh(palette), M3Ui.SHAPE_FULL,
+                Math.max(1, dp(1)), M3Ui.outlineVariant(palette));
+        final GradientDrawable focused = M3Ui.filled(this,
+                M3Ui.surfaceContainerHigh(palette), M3Ui.SHAPE_FULL,
+                Math.max(1, dp(1)), PRIMARY_START);
+        input.setBackground(idle);
+        input.setPadding(dp(18), dp(11), dp(18), dp(11));
+        input.setImeOptions(
+                android.view.inputmethod.EditorInfo.IME_ACTION_SEARCH);
+        input.setInputType(InputType.TYPE_CLASS_TEXT);
+        input.setOnFocusChangeListener((view, hasFocus) ->
+                view.setBackground(hasFocus ? focused : idle));
+        LinearLayout.LayoutParams inputParams = new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT,
+                ViewGroup.LayoutParams.WRAP_CONTENT);
+        inputParams.topMargin = dp(16);
+        root.addView(input, inputParams);
+
+        ScrollView scroll = new ScrollView(this);
+        scroll.setFillViewport(false);
+        LinearLayout results = new LinearLayout(this);
+        results.setOrientation(LinearLayout.VERTICAL);
+        scroll.addView(results, new ScrollView.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT,
+                ViewGroup.LayoutParams.WRAP_CONTENT));
+        root.addView(scroll, new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f));
+
+        input.addTextChangedListener(new TextWatcher() {
+            @Override
+            public void beforeTextChanged(CharSequence s, int start,
+                                          int count, int after) {
+            }
+
+            @Override
+            public void onTextChanged(CharSequence s, int start,
+                                      int before, int count) {
+                renderSearchResults(results, s == null ? "" : s.toString());
+            }
+
+            @Override
+            public void afterTextChanged(Editable s) {
+            }
+        });
+
+        setContentView(root);
+        ThemeManager.applySystemBars(this);
+        input.requestFocus();
+    }
+
+    private void renderSearchResults(LinearLayout host, String rawQuery) {
+        host.removeAllViews();
+        String query = rawQuery == null
+                ? "" : rawQuery.trim().toLowerCase(Locale.US);
+        if (query.isEmpty()) {
+            return;
+        }
+
+        Set<String> seen = new HashSet<>();
+        int matches = 0;
+        for (String key : sectionOrder) {
+            LinearLayout body = sectionBodies.get(key);
+            if (body == null) {
+                continue;
+            }
+            Integer titleRes = sectionTitles.get(key);
+            String sectionTitle = titleRes == null
+                    ? "" : getString(titleRes);
+            for (int i = 0; i < body.getChildCount(); i++) {
+                View row = body.getChildAt(i);
+                if (!isSearchableRow(row)) {
+                    continue;
+                }
+                String rowTitle = rowTitle(row);
+                if (TextUtils.isEmpty(rowTitle)) {
+                    continue;
+                }
+                if (!rowSearchText(row).toLowerCase(Locale.US)
+                        .contains(query)) {
+                    continue;
+                }
+                if (!seen.add(key + "|" + rowTitle)) {
+                    continue;
+                }
+                LinearLayout result = settingRow(rowTitle, sectionTitle);
+                result.setOnClickListener(v ->
+                        openSearchResult(key, rowTitle, row));
+                host.addView(result);
+                matches++;
+            }
+        }
+
+        if (matches == 0) {
+            TextView empty = text(getString(R.string.settings_search_empty),
+                    13, MUTED, false);
+            empty.setPadding(0, dp(20), 0, 0);
+            host.addView(empty);
+        }
+    }
+
+    /** Action rows open their setting directly; switches open the section. */
+    private void openSearchResult(String key, String title, View row) {
+        if (isSettingRow(row)) {
+            row.performClick();
+        } else {
+            openSectionSheet(key, title);
+        }
+    }
+
+    private boolean isSettingRow(View row) {
+        if (!row.isClickable() || !(row instanceof ViewGroup)) {
+            return false;
+        }
+        ViewGroup group = (ViewGroup) row;
+        if (group.getChildCount() == 0) {
+            return false;
+        }
+        View last = group.getChildAt(group.getChildCount() - 1);
+        if (!(last instanceof TextView)) {
+            return false;
+        }
+        CharSequence text = ((TextView) last).getText();
+        return text != null && "\u203A".contentEquals(text);
+    }
+
+    /** A row the user can act on, or a row that contains its own switch. */
+    private boolean isSearchableRow(View view) {
+        if (view.isClickable()) {
+            return true;
+        }
+        if (view instanceof ViewGroup) {
+            ViewGroup group = (ViewGroup) view;
+            for (int i = 0; i < group.getChildCount(); i++) {
+                View child = group.getChildAt(i);
+                if (child instanceof android.widget.Switch) {
+                    return true;
+                }
+                if (isSearchableRow(child)) {
+                    return true;
+                }
+            }
+        }
+        return false;
+    }
+
+    private String rowTitle(View view) {
+        if (view instanceof TextView) {
+            CharSequence text = ((TextView) view).getText();
+            return text == null ? "" : text.toString().trim();
+        }
+        if (view instanceof ViewGroup) {
+            ViewGroup group = (ViewGroup) view;
+            for (int i = 0; i < group.getChildCount(); i++) {
+                String title = rowTitle(group.getChildAt(i));
+                if (!TextUtils.isEmpty(title)) {
+                    return title;
+                }
+            }
+        }
+        return "";
+    }
+
+    private String rowSearchText(View view) {
+        StringBuilder out = new StringBuilder();
+        appendRowText(view, out);
+        return out.toString();
+    }
+
+    private void appendRowText(View view, StringBuilder out) {
+        if (view instanceof TextView) {
+            CharSequence text = ((TextView) view).getText();
+            if (text != null) {
+                out.append(text).append(' ');
+            }
+        }
+        if (view instanceof ViewGroup) {
+            ViewGroup group = (ViewGroup) view;
+            for (int i = 0; i < group.getChildCount(); i++) {
+                appendRowText(group.getChildAt(i), out);
+            }
+        }
+    }
+
+    private void highlightSettingRow(LinearLayout body, ScrollView scroll,
+                                     String title) {
+        View target = null;
+        String needle = title.toLowerCase(Locale.US);
+        for (int i = 0; i < body.getChildCount(); i++) {
+            View child = body.getChildAt(i);
+            if (!isSearchableRow(child)) {
+                continue;
+            }
+            String childTitle = rowTitle(child);
+            if (childTitle.equalsIgnoreCase(title)) {
+                target = child;
+                break;
+            }
+            if (target == null && !TextUtils.isEmpty(childTitle)
+                    && childTitle.toLowerCase(Locale.US).contains(needle)) {
+                target = child;
+            }
+        }
+        if (target == null) {
+            return;
+        }
+        final View row = target;
+        scroll.scrollTo(0, Math.max(0, row.getTop() - dp(16)));
+        Drawable original = row.getBackground();
+        row.setBackground(M3Ui.filled(this,
+                M3Ui.secondaryContainer(palette), 20,
+                Math.max(1, dp(2)), PRIMARY_START));
+        row.postDelayed(() -> row.setBackground(original), 1600L);
     }
 
     private void applyContentPadding(LinearLayout root) {
