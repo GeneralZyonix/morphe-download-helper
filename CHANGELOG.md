@@ -19,7 +19,11 @@ and your patches are not affected.
 The full steps are in [SIGNING.md](SIGNING.md). Include this notice in stable
 release notes until the migration is complete.
 
-## [Unreleased]
+## [3.3.4-rc.2] - 2026-11-30
+
+<!-- prerelease -->
+Second release candidate. 3.3.3 remains the latest stable release. Includes the
+Morphe protocol v3 support from 3.3.4-rc.1.
 
 ### Added
 
