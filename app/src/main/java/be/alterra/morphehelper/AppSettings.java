@@ -10,6 +10,7 @@ import android.net.Uri;
 import android.os.Build;
 import android.os.Environment;
 import android.provider.MediaStore;
+import android.text.TextUtils;
 
 import java.io.File;
 import java.io.FileInputStream;
@@ -1093,6 +1094,78 @@ final class AppSettings {
         } catch (Exception ignored) {
             return false;
         }
+    }
+
+    /**
+     * Deletes every copy of one APK name: internal/external cache, public
+     * Downloads, and the custom folder. Returns how many copies were removed.
+     */
+    static int deleteDownloadCopies(Context context, String name) {
+        if (TextUtils.isEmpty(name)) {
+            return 0;
+        }
+        int deleted = 0;
+        File internal = new File(
+                new File(context.getCacheDir(), "downloads"), name);
+        if (internal.isFile() && internal.delete()) {
+            deleted++;
+        }
+        File externalRoot = context.getExternalFilesDir(null);
+        if (externalRoot != null) {
+            File external = new File(
+                    new File(externalRoot, "downloads"), name);
+            if (external.isFile() && external.delete()) {
+                deleted++;
+            }
+        }
+        deleted += deletePublicCopy(context, name);
+        deleted += deleteCustomCopy(context, name);
+        return deleted;
+    }
+
+    private static int deletePublicCopy(Context context, String name) {
+        try {
+            if (Build.VERSION.SDK_INT >= 29) {
+                String selection = MediaStore.MediaColumns.DISPLAY_NAME
+                        + " = ? AND " + MediaStore.MediaColumns.RELATIVE_PATH
+                        + " LIKE ?";
+                return context.getContentResolver().delete(
+                        MediaStore.Downloads.EXTERNAL_CONTENT_URI,
+                        selection, new String[]{name, "%Morphe Helper/%"});
+            }
+            File dir = new File(
+                    Environment.getExternalStoragePublicDirectory(
+                            Environment.DIRECTORY_DOWNLOADS),
+                    "Morphe Helper");
+            File file = new File(dir, name);
+            return file.isFile() && file.delete() ? 1 : 0;
+        } catch (Exception error) {
+            HelperLog.error("Could not delete public copy " + name, error);
+            return 0;
+        }
+    }
+
+    private static int deleteCustomCopy(Context context, String name) {
+        String tree = customTreeUri(context);
+        if (tree.isEmpty()) {
+            return 0;
+        }
+        try {
+            DocumentFile root = DocumentFile.fromTreeUri(
+                    context, Uri.parse(tree));
+            if (root == null) {
+                return 0;
+            }
+            for (DocumentFile child : root.listFiles()) {
+                if (child.isFile() && name.equals(child.getName())
+                        && child.delete()) {
+                    return 1;
+                }
+            }
+        } catch (Exception error) {
+            HelperLog.error("Could not delete custom copy " + name, error);
+        }
+        return 0;
     }
 
     static int deleteAllDownloads(Context context) {

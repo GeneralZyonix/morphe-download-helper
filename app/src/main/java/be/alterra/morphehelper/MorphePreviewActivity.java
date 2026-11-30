@@ -1242,14 +1242,8 @@ public class MorphePreviewActivity extends Activity {
 
     private void deleteSelectedDownloads() {
         int deleted = 0;
-        for (DownloadEntry entry : downloadsFiles) {
-            if (!downloadsSelected.contains(entry.name)) {
-                continue;
-            }
-            boolean ok = entry.file != null
-                    ? entry.file.delete()
-                    : getContentResolver().delete(entry.uri, null, null) > 0;
-            if (ok) {
+        for (String name : new ArrayList<>(downloadsSelected)) {
+            if (AppSettings.deleteDownloadCopies(this, name) > 0) {
                 deleted++;
             }
         }
@@ -1868,14 +1862,8 @@ public class MorphePreviewActivity extends Activity {
                                 ? R.string.common_delete
                                 : R.string.preview_history_remove,
                         (dialog, which) -> {
-                            boolean deleted = true;
-                            if (hasFile) {
-                                deleted = file.file != null
-                                        ? file.file.delete()
-                                        : getContentResolver().delete(
-                                        file.uri, null, null) > 0;
-                            }
-                            if (!deleted) {
+                            if (hasFile && AppSettings.deleteDownloadCopies(
+                                    this, file.name) == 0) {
                                 return;
                             }
                             DownloadHistory.remove(this, entry.id);
@@ -1883,7 +1871,7 @@ public class MorphePreviewActivity extends Activity {
                                             ? R.string.preview_download_deleted
                                             : R.string.preview_history_removed,
                                     entry.fileName), Toast.LENGTH_SHORT).show();
-                            selectTab(TAB_DOWNLOADS, false);
+                            refreshDownloadEntries();
                         })
                 .show();
     }
@@ -1943,15 +1931,14 @@ public class MorphePreviewActivity extends Activity {
                         entry.name))
                 .setNegativeButton(R.string.common_cancel, null)
                 .setPositiveButton(R.string.common_delete, (dialog, which) -> {
-                    boolean deleted = entry.file != null
-                            ? entry.file.delete()
-                            : getContentResolver().delete(entry.uri, null, null) > 0;
-                    if (deleted) {
+                    int deleted = AppSettings.deleteDownloadCopies(
+                            this, entry.name);
+                    if (deleted > 0) {
                         Toast.makeText(this,
                                 getString(R.string.preview_download_deleted,
                                         entry.name),
                                 Toast.LENGTH_SHORT).show();
-                        selectTab(TAB_DOWNLOADS, false);
+                        refreshDownloadEntries();
                     }
                 })
                 .show();

@@ -4267,16 +4267,12 @@ public class DownloadActivity extends Activity {
             running.cancel();
         }
         cancelWebFlowTimeout();
-        boolean webFlow = uptodownSection != null
-                && uptodownSection.getVisibility() == View.VISIBLE;
-        if (webFlow) {
-            if (uptodownWebView != null) {
-                uptodownWebContainer.removeView(uptodownWebView);
-                uptodownWebView.destroy();
-                uptodownWebView = null;
-            }
-            uptodownSection.setVisibility(View.GONE);
-        }
+        boolean webFlow = uptodownWebView != null
+                || (uptodownSection != null
+                && uptodownSection.getVisibility() == View.VISIBLE);
+        // A WebView source can still be loading even when its section is
+        // hidden, so close it unconditionally rather than only for Uptodown.
+        closeWebFlow();
 
         pendingSwitchKey = key;
         activeSourceKey = key;
@@ -7944,7 +7940,8 @@ public class DownloadActivity extends Activity {
                  BufferedOutputStream out = new BufferedOutputStream(
                          new FileOutputStream(part, resume))) {
                 byte[] buffer = new byte[64 * 1024];
-                while (!cancelled) {
+                while (!cancelled && !switchingSource
+                        && pendingSwitchKey == null) {
                     while (paused && !cancelled) {
                         try {
                             Thread.sleep(200);
@@ -7995,6 +7992,9 @@ public class DownloadActivity extends Activity {
 
             if (cancelled) {
                 throw new IOException("Cancelled");
+            }
+            if (switchingSource || pendingSwitchKey != null) {
+                throw new IOException("Switched source");
             }
             if (total > 0 && readTotal < total) {
                 throw new IOException("Incomplete download: "
@@ -8345,6 +8345,10 @@ public class DownloadActivity extends Activity {
                     int read;
                     while ((read = input.read(buffer)) != -1) {
                         waitForResume();
+                        if (cancelled || switchingSource
+                                || pendingSwitchKey != null) {
+                            throw new IOException("Switched source");
+                        }
                         output.write(buffer, 0, read);
                         segmentStart += read;
                         written += read;

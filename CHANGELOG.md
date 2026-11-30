@@ -31,6 +31,14 @@ release notes until the migration is complete.
   **Source health** with a **Resume** action and are skipped with a visible
   reason in download diagnostics.
 
+### Fixed
+
+- Switching the source during a download now aborts the current transfer
+  immediately instead of waiting for the APK to finish.
+- Deleting an APK removes every copy the helper keeps — internal/external
+  cache, public Downloads, and the custom folder — so it no longer reappears
+  under **On this device** until the history entry is also removed.
+
 ## [3.3.4-rc.2] - 2026-11-30
 
 <!-- prerelease -->
