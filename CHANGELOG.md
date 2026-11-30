@@ -19,7 +19,10 @@ and your patches are not affected.
 The full steps are in [SIGNING.md](SIGNING.md). Include this notice in stable
 release notes until the migration is complete.
 
-## [Unreleased]
+## [3.3.4-rc.1] - 2026-11-30
+
+<!-- prerelease -->
+Pre-release build for testing. 3.3.3 remains the latest stable release.
 
 ### Added
 
