@@ -22,10 +22,13 @@ final class SourceHealth {
         final long lastFailure;
         final long lastDurationMs;
         final String message;
+        final int consecutiveTransportFailures;
+        final boolean paused;
 
         Stats(int successes, int failures, long lastAttempt,
               long lastSuccess, long lastFailure, long lastDurationMs,
-              String message) {
+              String message, int consecutiveTransportFailures,
+              boolean paused) {
             this.successes = successes;
             this.failures = failures;
             this.lastAttempt = lastAttempt;
@@ -33,6 +36,8 @@ final class SourceHealth {
             this.lastFailure = lastFailure;
             this.lastDurationMs = lastDurationMs;
             this.message = message == null ? "" : message;
+            this.consecutiveTransportFailures = consecutiveTransportFailures;
+            this.paused = paused;
         }
 
         int total() {
@@ -46,29 +51,45 @@ final class SourceHealth {
     }
 
     static void record(Context context, String key, boolean ok, String message) {
-        record(context, key, ok, message, 0L);
+        record(context, key, ok, message, 0L, false);
     }
 
     static void record(Context context, String key, boolean ok, String message,
                        long durationMs) {
+        record(context, key, ok, message, durationMs, false);
+    }
+
+    /**
+     * Records one attempt. Only {@code transportFailure} failures extend the
+     * pause streak; a package that is simply missing does not.
+     */
+    static void record(Context context, String key, boolean ok, String message,
+                       long durationMs, boolean transportFailure) {
         if (TextUtils.isEmpty(key)) {
             return;
         }
         Stats old = stats(context, key);
         long now = System.currentTimeMillis();
-        JSONObject object = new JSONObject();
-        try {
-            object.put("ok", old.successes + (ok ? 1 : 0));
-            object.put("fail", old.failures + (ok ? 0 : 1));
-            object.put("last", now);
-            object.put("lastOk", ok ? now : old.lastSuccess);
-            object.put("lastFail", ok ? old.lastFailure : now);
-            object.put("ms", durationMs > 0 ? durationMs : old.lastDurationMs);
-            object.put("msg", message == null ? "" : message);
-        } catch (Exception ignored) {
-            // Plain counters and strings cannot fail to serialize.
+        int streak = old.consecutiveTransportFailures;
+        boolean paused = old.paused;
+        if (ok) {
+            streak = 0;
+            paused = false;
+        } else if (transportFailure) {
+            streak++;
+            paused = paused
+                    || SourceHealthPolicy.shouldPause(streak);
         }
-        prefs(context).edit().putString(key, object.toString()).apply();
+        save(context, key, new Stats(
+                old.successes + (ok ? 1 : 0),
+                old.failures + (ok ? 0 : 1),
+                now,
+                ok ? now : old.lastSuccess,
+                ok ? old.lastFailure : now,
+                durationMs > 0 ? durationMs : old.lastDurationMs,
+                message == null ? "" : message,
+                streak,
+                paused));
     }
 
     static Stats stats(Context context, String key) {
@@ -86,7 +107,9 @@ final class SourceHealth {
                         object.optLong("lastOk"),
                         object.optLong("lastFail"),
                         object.optLong("ms"),
-                        object.optString("msg"));
+                        object.optString("msg"),
+                        object.optInt("streak"),
+                        object.optBoolean("paused"));
             } catch (Exception ignored) {
                 return empty();
             }
@@ -105,11 +128,43 @@ final class SourceHealth {
         }
         return new Stats(ok ? 1 : 0, ok ? 0 : 1, when,
                 ok ? when : 0, ok ? 0 : when, 0,
-                parts.length > 2 ? parts[2] : "");
+                parts.length > 2 ? parts[2] : "", 0, false);
+    }
+
+    static boolean isPaused(Context context, String key) {
+        return stats(context, key).paused;
+    }
+
+    /** Clears the pause and the streak without losing the lifetime counters. */
+    static void resume(Context context, String key) {
+        Stats stats = stats(context, key);
+        save(context, key, new Stats(
+                stats.successes,
+                stats.failures,
+                stats.lastAttempt,
+                stats.lastSuccess,
+                stats.lastFailure,
+                stats.lastDurationMs,
+                stats.message,
+                0,
+                false));
     }
 
     static String summary(Context context, String key) {
         Stats stats = stats(context, key);
+        if (stats.paused) {
+            StringBuilder value = new StringBuilder(
+                    context.getString(R.string.source_health_paused));
+            value.append(" \u2022 ").append(context.getString(
+                    R.string.source_health_paused_detail,
+                    stats.consecutiveTransportFailures));
+            if (stats.lastAttempt > 0) {
+                value.append(" \u2022 ").append(
+                        PatchSourceCatalog.formatRelativeDate(
+                                context, stats.lastAttempt));
+            }
+            return value.toString();
+        }
         if (stats.total() == 0) {
             return context.getString(R.string.source_health_not_tested);
         }
@@ -138,8 +193,26 @@ final class SourceHealth {
         prefs(context).edit().clear().apply();
     }
 
+    private static void save(Context context, String key, Stats stats) {
+        JSONObject object = new JSONObject();
+        try {
+            object.put("ok", stats.successes);
+            object.put("fail", stats.failures);
+            object.put("last", stats.lastAttempt);
+            object.put("lastOk", stats.lastSuccess);
+            object.put("lastFail", stats.lastFailure);
+            object.put("ms", stats.lastDurationMs);
+            object.put("msg", stats.message);
+            object.put("streak", stats.consecutiveTransportFailures);
+            object.put("paused", stats.paused);
+        } catch (Exception ignored) {
+            // Plain counters and strings cannot fail to serialize.
+        }
+        prefs(context).edit().putString(key, object.toString()).apply();
+    }
+
     private static Stats empty() {
-        return new Stats(0, 0, 0, 0, 0, 0, "");
+        return new Stats(0, 0, 0, 0, 0, 0, "", 0, false);
     }
 
     private static SharedPreferences prefs(Context context) {

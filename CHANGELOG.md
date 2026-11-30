@@ -26,6 +26,10 @@ release notes until the migration is complete.
 - **Settings search now finds individual settings**, not only section cards.
   Action rows open their dialog directly, and switch rows open their section
   with the matching row highlighted.
+- **Sources pause after 5 consecutive connection failures.** Missing apps,
+  version mismatches, and cancellations do not count. Paused sources show in
+  **Source health** with a **Resume** action and are skipped with a visible
+  reason in download diagnostics.
 
 ## [3.3.4-rc.2] - 2026-11-30
 

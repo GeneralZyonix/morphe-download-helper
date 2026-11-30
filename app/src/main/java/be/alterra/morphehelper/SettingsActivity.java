@@ -3204,6 +3204,11 @@ public class SettingsActivity extends Activity {
         LinearLayout content = new LinearLayout(this);
         content.setOrientation(LinearLayout.VERTICAL);
         content.setPadding(dp(20), dp(4), dp(20), dp(8));
+        TextView note = text(
+                getString(R.string.settings_source_health_note),
+                12, MUTED, false);
+        note.setPadding(0, dp(4), 0, dp(10));
+        content.addView(note);
         for (String key : sourceDisplayOrder()) {
             SourceHealth.Stats stats = SourceHealth.stats(this, key);
             LinearLayout row = new LinearLayout(this);
@@ -3211,7 +3216,16 @@ public class SettingsActivity extends Activity {
             row.setPadding(0, dp(9), 0, dp(9));
             row.addView(text(sourceTitle(key), 14, TEXT, true));
             String detail;
-            if (stats.total() == 0) {
+            if (stats.paused) {
+                detail = getString(R.string.source_health_paused)
+                        + " \u2022 " + getString(
+                        R.string.source_health_paused_detail,
+                        stats.consecutiveTransportFailures);
+                if (stats.lastAttempt > 0) {
+                    detail += " \u2022 " + PatchSourceCatalog
+                            .formatRelativeDate(this, stats.lastAttempt);
+                }
+            } else if (stats.total() == 0) {
                 detail = getString(R.string.source_health_not_tested);
             } else {
                 detail = getString(R.string.source_health_stats,
@@ -3222,11 +3236,33 @@ public class SettingsActivity extends Activity {
                     detail += " \u2022 " + stats.message;
                 }
             }
+            LinearLayout valueRow = new LinearLayout(this);
+            valueRow.setOrientation(LinearLayout.HORIZONTAL);
+            valueRow.setGravity(Gravity.CENTER_VERTICAL);
             TextView value = text(detail, 12,
-                    stats.total() > 0 && stats.lastFailure >= stats.lastSuccess
+                    stats.paused || (stats.total() > 0
+                            && stats.lastFailure >= stats.lastSuccess)
                             ? RED : MUTED, false);
             value.setPadding(0, dp(2), 0, 0);
-            row.addView(value);
+            valueRow.addView(value, new LinearLayout.LayoutParams(
+                    0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
+            if (stats.paused) {
+                TextView resume = text(
+                        getString(R.string.source_health_resume),
+                        12, ACCENT_TEXT, true);
+                resume.setPadding(dp(10), dp(4), dp(4), dp(4));
+                resume.setClickable(true);
+                resume.setFocusable(true);
+                resume.setOnClickListener(v -> {
+                    SourceHealth.resume(this, key);
+                    resume.setVisibility(View.GONE);
+                    value.setText(R.string.source_health_resumed);
+                    value.setTextColor(MUTED);
+                    scheduleSourcesRebuild();
+                });
+                valueRow.addView(resume);
+            }
+            row.addView(valueRow);
             content.addView(row);
         }
         ScrollView scroll = new ScrollView(this);

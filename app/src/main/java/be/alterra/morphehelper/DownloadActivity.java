@@ -4472,7 +4472,9 @@ public class DownloadActivity extends Activity {
             SourceNegativeCache.record(this, key, requestPkg, requestVersion,
                     resolvedVersionCodes, requestFileType, message);
         }
-        SourceHealth.record(this, key, ok, message == null ? "" : message);
+        String detail = message == null ? "" : message;
+        SourceHealth.record(this, key, ok, detail, 0L,
+                !ok && SourceHealthPolicy.isTransportFailure(detail));
         if (!ok) {
             main.post(() -> {
                 sourceStepsManualOverride = true;
@@ -5661,6 +5663,11 @@ public class DownloadActivity extends Activity {
                 if (forcedOnly) {
                     break;
                 }
+                continue;
+            }
+            if (!forcedOnly && SourceHealth.isPaused(this, source)) {
+                markSourceSkipped(source,
+                        getString(R.string.source_paused_skip));
                 continue;
             }
             attemptedSources.add(source);

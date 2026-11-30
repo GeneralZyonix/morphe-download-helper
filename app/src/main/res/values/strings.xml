@@ -189,6 +189,7 @@
 <string name="settings_search_title">Search settings</string>
 <string name="settings_search_empty">No settings match that search.</string>
 <string name="settings_source_health">Source health</string>
+<string name="settings_source_health_note">Sources pause after 5 connection failures in a row. Missing apps, version mismatches, and cancellations do not count.</string>
 <string name="settings_source_health_reset">Reset</string>
     <string name="settings_expand_all">Expand all</string>
     <string name="settings_collapse_all">Collapse all</string>
@@ -665,6 +666,11 @@
 
     <!-- Source health. -->
     <string name="source_health_not_tested">Not tested yet</string>
+<string name="source_health_paused">Paused</string>
+<string name="source_health_paused_detail">%1$d connection failures in a row</string>
+<string name="source_health_resume">Resume</string>
+<string name="source_health_resumed">Resumed. It will be tried again.</string>
+<string name="source_paused_skip">Paused after repeated connection failures. Resume it in Source health.</string>
 <string name="source_health_rate">%1$d%% (%2$d/%3$d)</string>
 <string name="source_health_stats">%1$d%% success (%2$d/%3$d) &#183; %4$s</string>
     <string name="source_health_failed">Failed</string>
