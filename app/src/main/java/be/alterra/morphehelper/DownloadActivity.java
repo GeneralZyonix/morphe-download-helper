@@ -579,6 +579,7 @@ public class DownloadActivity extends Activity {
 
     /** WebView used for Uptodown's Turnstile page or APKPure's Cloudflare page. */
     private WebView uptodownWebView;
+    private WebFlowView webFlowView;
 
     /** Dynamic labels for the source WebView section. */
     private TextView uptodownTitle;
@@ -1530,299 +1531,270 @@ public class DownloadActivity extends Activity {
         }
         fallbackButton.setVisibility(View.GONE);
 
-        WebView web = new WebView(this);
-        uptodownWebView = web;
-        web.setBackgroundColor(BG_TOP);
-
-        WebSettings settings = web.getSettings();
-        settings.setJavaScriptEnabled(true);
-        settings.setDomStorageEnabled(true);
-        settings.setUserAgentString(USER_AGENT);
-        settings.setLoadWithOverviewMode(true);
-        settings.setUseWideViewPort(true);
-        settings.setJavaScriptCanOpenWindowsAutomatically(false);
-        settings.setSupportMultipleWindows(false);
-        // Keep the WebView cache and cookies. APKMirror's Cloudflare clearance
-        // and the challenge assets are then reused across loads and app starts;
-        // clearing them forced a fresh verification every time.
-        settings.setCacheMode(WebSettings.LOAD_DEFAULT);
-
-        CookieManager cookies = CookieManager.getInstance();
-        cookies.setAcceptCookie(true);
-        cookies.setAcceptThirdPartyCookies(web, true);
-
-        web.setWebViewClient(new WebViewClient() {
-            @Override
-            public void onPageStarted(WebView view, String url, android.graphics.Bitmap favicon) {
-                webPageFinished = false;
-                webLastProgressAt = System.currentTimeMillis();
-                webReadyLogged = false;
-                logWebFlowState("PAGE_STARTED", url);
-            }
-
-            @Override
-            public boolean shouldOverrideUrlLoading(WebView view, WebResourceRequest request) {
-                String url = request.getUrl().toString();
-                if (handleApkPureAppScheme(url)) {
-                    return true;
-                }
-                if (url.startsWith("morphe-helper://build-mismatch")) {
-                    rejectWebBuild(source, preDownloadBuildMessage(
-                            request.getUrl().getQueryParameter("code")));
-                    return true;
-                }
-                if (url.startsWith("morphe-helper://apkcube-not-found")) {
-                    handleApkCubeNotFound(source);
-                    return true;
-                }
-                if ("apkcube".equals(source) && !isApkCubeNavigationAllowed(url)) {
-                    HelperLog.info("APKCube blocked off-site navigation: " + url);
-                    return true;
-                }
-                if (blockWebAds && WebAdBlocker.shouldBlock(DownloadActivity.this,
-                        request.getUrl().getHost())) {
-                    recordBlockedAd(request.getUrl().getHost());
-                    HelperLog.info(webSource + " blocked ad navigation: " + request.getUrl());
-                    return true;
-                }
-                return handleUptodownUrl(url);
-            }
-
-            @Override
-            public boolean shouldOverrideUrlLoading(WebView view, String url) {
-                if (handleApkPureAppScheme(url)) {
-                    return true;
-                }
-                if (url.startsWith("morphe-helper://build-mismatch")) {
-                    rejectWebBuild(source, preDownloadBuildMessage(
-                            Uri.parse(url).getQueryParameter("code")));
-                    return true;
-                }
-                if (url.startsWith("morphe-helper://apkcube-not-found")) {
-                    handleApkCubeNotFound(source);
-                    return true;
-                }
-                if ("apkcube".equals(source) && !isApkCubeNavigationAllowed(url)) {
-                    HelperLog.info("APKCube blocked off-site navigation: " + url);
-                    return true;
-                }
-                String host = Uri.parse(url).getHost();
-                if (blockWebAds && WebAdBlocker.shouldBlock(DownloadActivity.this, host)) {
-                    recordBlockedAd(host);
-                    HelperLog.info(webSource + " blocked ad navigation: " + url);
-                    return true;
-                }
-                return handleUptodownUrl(url);
-            }
-
-            @Override
-            public WebResourceResponse shouldInterceptRequest(
-                    WebView view, WebResourceRequest request) {
-                if (!blockWebAds || request.isForMainFrame()) {
-                    return null;
-                }
-                String host = request.getUrl().getHost();
-                if (WebAdBlocker.shouldBlock(DownloadActivity.this, host)
-                        || (liveAdGuard && WebAdBlocker.shouldBlockLive(
-                        DownloadActivity.this, host))) {
-                    recordBlockedAd(host);
-                    return WebAdBlocker.emptyResponse();
-                }
-                return null;
-            }
-
-            @Override
-            public void onPageCommitVisible(WebView view, String url) {
-                if ("apkcube".equals(webSource)) {
-                    view.evaluateJavascript(apkCubeNotFoundScript(), null);
-                }
-            }
-
-            @Override
-            public void onPageFinished(WebView view, String url) {
-                webPageFinished = true;
-                webLastProgressAt = System.currentTimeMillis();
-                webReadyLogged = false;
-                HelperLog.info(webSource + " page finished: " + url);
-                logWebFlowState("PAGE_FINISHED", url);
-                if (blockWebAds) {
-                    view.evaluateJavascript(WebAdBlocker.cosmeticScript(), null);
-                    String summary = adBlockerSummary();
-                    if (!summary.isEmpty()) {
-                        HelperLog.info(webSource + " ad blocker: " + summary);
+        if (webFlowView != null) {
+            webFlowView.destroy();
+            webFlowView = null;
+        }
+        webFlowView = new WebFlowView(this, uptodownWebContainer,
+                new WebFlowView.Listener() {
+                    @Override
+                    public void onPageStarted(String url) {
+                        onWebPageStarted(url);
                     }
-                }
-                scheduleWebFlowTimeout(view);
-                uptodownReferer = url;
-                if ("apkmirror".equals(webSource)) {
-                    cacheApkMirrorAppUrlIfMatches(view, url);
-                    // Persist the Cloudflare clearance cookie now rather than
-                    // relying on a later best-effort flush.
-                    CookieManager.getInstance().flush();
-                }
-                if ("apkcube".equals(webSource)) {
-                    // APKCube can show "No match" only briefly before reloading.
-                    // Watch the DOM so a transient result still fails the source.
-                    view.evaluateJavascript(apkCubeNotFoundScript(), null);
-                }
-                if ("uptodown".equals(webSource)) {
-                    // Uptodown's download button needs a real user gesture to
-                    // obtain a Turnstile token. A programmatic click does not
-                    // count, so just dismiss the cookie banner and let the user
-                    // tap the green Download button.
-                    view.evaluateJavascript(
-                            "(function(){var n=0;"
-                                    + "function clickReject(doc){try{"
-                                    + "var els=doc.querySelectorAll('button,a,[role=button],[role=link]');"
-                                    + "for(var i=0;i<els.length;i++){var e=els[i];"
-                                    + "var t=(e.innerText||e.textContent||'').replace(/\\s+/g,' ').trim().toLowerCase();"
-                                    + "if(!t||t.length>40)continue;"
-                                    + "if(t==='reject all'||t==='reject'||t==='decline'||t==='refuse'"
-                                    + "||t==='only necessary'||t==='necessary only'"
-                                    + "||t.indexOf('reject all')>=0||t.indexOf('only necessary')>=0){"
-                                    + "e.click();return true;}}"
-                                    + "var fs=doc.querySelectorAll('iframe');"
-                                    + "for(var j=0;j<fs.length;j++){try{if(fs[j].contentDocument"
-                                    + "&&clickReject(fs[j].contentDocument))return true;}catch(err){}}"
-                                    + "}catch(err){}return false;}"
-                                    + "var t=setInterval(function(){n++;clickReject(document);"
-                                    + "if(n>60)clearInterval(t);},500);})();",
-                            null);
-                    view.evaluateJavascript(
-                            "(function(){var w=document.getElementById('download-turnstile-widget');"
-                                    + "var i=w?w.querySelector('iframe'):null;"
-                                    + "var r=i?i.getBoundingClientRect():null;"
-                                    + "return JSON.stringify({w:!!w,"
-                                    + "interactive:!!(w&&w.classList.contains('interactive')),"
-                                    + "iframe:!!i,iw:r?Math.round(r.width):0,ih:r?Math.round(r.height):0,"
-                                    + "ts:!!window.turnstile,"
-                                    + "btn:!!document.getElementById('detail-download-button')});})()",
-                            value -> HelperLog.info("Uptodown DOM " + value));
-                } else if ("apkmirror".equals(webSource)) {
-                    view.evaluateJavascript(apkMirrorWebScript(), null);
-                } else if ("apkcube".equals(webSource)) {
-                    view.evaluateJavascript(apkCubeWebScript(), null);
-                } else {
-                    String pkgJson = JSONObject.quote(uptodownPkg);
-                    String versionJson = JSONObject.quote(
-                            uptodownVersion == null ? "" : uptodownVersion);
-                    String nameJson = JSONObject.quote(
-                            requestedAppName == null ? "" : requestedAppName);
-                    view.evaluateJavascript(
-                            "(function(){if(window.__mhStarted)return;window.__mhStarted=true;"
-                                    + "var pkg=" + pkgJson + ",ver=" + versionJson
-                                    + ",name=" + nameJson + ";"
-                                    + "function hasVer(s){if(!ver)return true;"
-                                    + "var e=ver.replace(/[.]/g,'\\\\.');"
-                                    + "return new RegExp('(^|[^0-9])'+e+'([^0-9]|$)').test(s||'');}"
-                                    + "function killAds(){var all=document.querySelectorAll('body div,body ins,body iframe');"
-                                    + "for(var i=0;i<all.length;i++){var e=all[i];var s=getComputedStyle(e);"
-                                    + "var r=e.getBoundingClientRect();var label=(e.id+' '+e.className).toLowerCase();"
-                                    + "if(s.position==='fixed'&&r.height>innerHeight*0.32"
-                                    + "&&r.width>innerWidth*0.55&&(parseInt(s.zIndex||0)>=5||label.indexOf('ad')>=0))"
-                                    + "{e.style.display='none';}}}"
-                                    + "var n=0;var t=setInterval(function(){n++;killAds();"
-                                    + "var path=location.pathname;"
-                                    + "if(path.indexOf('/search')>=0){"
-                                    + "var ls=document.querySelectorAll('a');"
-                                    + "for(var i=0;i<ls.length;i++){var h=ls[i].href||'';"
-                                    + "var txt=(ls[i].innerText||'').toLowerCase();"
-                                    + "if(h.indexOf('/search')>=0)continue;"
-                                    + "if(h.toLowerCase().indexOf(pkg.toLowerCase())>=0"
-                                    + "||(name.length>2&&txt.indexOf(name.toLowerCase())>=0&&txt.length<100))"
-                                    + "{ls[i].click();clearInterval(t);return;}}}"
-                                    + "if(path.indexOf('/versions')>=0){"
-                                    + "var vs=document.querySelectorAll('a');"
-                                    + "for(var j=0;j<vs.length;j++){var vt=(vs[j].innerText||'').trim();"
-                                    + "if(hasVer(vt)){vs[j].click();clearInterval(t);return;}}}"
-                                    + "if(path.indexOf('/versions')<0&&ver"
-                                    + "&&!hasVer(document.body.innerText)){"
-                                    + "var old=document.querySelector('a[href*=\"/versions\"]');"
-                                    + "if(old){old.click();clearInterval(t);return;}}"
-                                    + "var a=document.querySelector('a[href*=\"d.apkpure.com\"]');"
-                                    + "if(a){clearInterval(t);a.scrollIntoView({block:'center'});"
-                                    + "setTimeout(function(){a.click();},100);return;}"
-                                    + "var bs=document.querySelectorAll('a,button');"
-                                    + "for(var k=0;k<bs.length;k++){var bt=(bs[k].innerText||'').toLowerCase();"
-                                    + "if(bt.indexOf('download apk')>=0&&bt.indexOf('apkpure app')<0){"
-                                    + "clearInterval(t);bs[k].scrollIntoView({block:'center'});"
-                                    + "setTimeout(function(){bs[k].click();},100);return;}}"
-                                    + "if(n>100)clearInterval(t);},350);})();",
-                            null);
-                }
-            }
-            @Override
-            public void onReceivedError(WebView view, WebResourceRequest request,
-                                        WebResourceError error) {
-                if (request == null || !request.isForMainFrame()) {
-                    return;
-                }
-                int code = error == null ? -1 : error.getErrorCode();
-                String description = error == null
-                        ? "unknown error" : String.valueOf(error.getDescription());
-                logWebFlowState("ERROR", "code=" + code + " " + description
-                        + " " + request.getUrl());
-                failWebFlowFast(description);
-            }
 
-            @Override
-            public void onReceivedHttpError(WebView view, WebResourceRequest request,
-                                           WebResourceResponse response) {
-                if (request == null || !request.isForMainFrame() || response == null) {
-                    return;
-                }
-                int status = response.getStatusCode();
-                logWebFlowState("HTTP_ERROR", "status=" + status
-                        + " " + request.getUrl());
-                // 403/429/5xx can be a Cloudflare challenge or a transient page;
-                // only fail immediately for a permanently missing page.
-                if (status == 404 || status == 410) {
-                    failWebFlowFast("HTTP " + status);
-                }
-            }
+                    @Override
+                    public boolean onUrlLoading(String url) {
+                        return onWebUrlLoading(url);
+                    }
 
-            @Override
-            public boolean onRenderProcessGone(WebView view,
-                                               RenderProcessGoneDetail detail) {
-                logWebFlowState("RENDERER_GONE", detail != null
-                        && detail.didCrash() ? "crashed" : "stopped");
-                failWebFlowFast("WebView renderer stopped");
-                return true;
-            }
-        });
+                    @Override
+                    public void onPageCommitVisible(String url) {
+                        onWebPageCommitVisible();
+                    }
 
-        web.setDownloadListener((downloadUrl, userAgent, contentDisposition,
-                                 mimetype, contentLength) -> {
-            if (!handleUptodownUrl(downloadUrl)) {
-                HelperLog.info(webSource + " download listener ignored " + downloadUrl);
-            }
-        });
+                    @Override
+                    public void onPageFinished(String url) {
+                        onWebPageFinished(url);
+                    }
 
-        // Let the WebView scroll its own page instead of the parent ScrollView.
-        web.setOnTouchListener((v, event) -> {
-            if (event.getAction() == MotionEvent.ACTION_DOWN) {
-                v.getParent().requestDisallowInterceptTouchEvent(true);
-            } else if (event.getAction() == MotionEvent.ACTION_UP
-                    || event.getAction() == MotionEvent.ACTION_CANCEL) {
-                v.getParent().requestDisallowInterceptTouchEvent(false);
-                if (event.getAction() == MotionEvent.ACTION_UP
-                        && "uptodown".equals(webSource)) {
-                    main.postDelayed(this::logUptodownDom, 2_000);
-                }
-            }
-            return false;
-        });
+                    @Override
+                    public void onReceivedError(String url, int code,
+                                                String description) {
+                        onWebReceivedError(url, code, description);
+                    }
 
-        uptodownWebContainer.removeAllViews();
-        uptodownWebContainer.addView(web, new FrameLayout.LayoutParams(
-                ViewGroup.LayoutParams.MATCH_PARENT,
-                ViewGroup.LayoutParams.MATCH_PARENT));
+                    @Override
+                    public void onReceivedHttpError(String url, int status) {
+                        onWebReceivedHttpError(url, status);
+                    }
+
+                    @Override
+                    public void onRendererGone(boolean crashed) {
+                        onWebRendererGone(crashed);
+                    }
+
+                    @Override
+                    public void onDownload(String url, String userAgent,
+                                           String contentDisposition,
+                                           String mimeType,
+                                           long contentLength) {
+                        onWebDownload(url, userAgent, contentDisposition,
+                                mimeType, contentLength);
+                    }
+
+                    @Override
+                    public void onTouchFinished(String url) {
+                        onWebTouchFinished();
+                    }
+
+                    @Override
+                    public void onBlockedRequest(String host) {
+                        onWebBlockedRequest(host);
+                    }
+                }, blockWebAds, liveAdGuard, BG_TOP, USER_AGENT);
+        WebView web = webFlowView.getWebView();
+        uptodownWebView = web;
         uptodownSection.setVisibility(View.VISIBLE);
         scheduleVerificationHint();
         scheduleWebFlowTimeout(web);
         web.loadUrl(url);
         scheduleAdBlockRetry(web);
         scheduleWebFlowProbe(web);
+    }
+
+    private void onWebPageStarted(String url) {
+        webPageFinished = false;
+        webLastProgressAt = System.currentTimeMillis();
+        webReadyLogged = false;
+        logWebFlowState("PAGE_STARTED", url);
+    }
+
+    private boolean onWebUrlLoading(String url) {
+        if (handleApkPureAppScheme(url)) {
+            return true;
+        }
+        if (url.startsWith("morphe-helper://build-mismatch")) {
+            rejectWebBuild(webSource, preDownloadBuildMessage(
+                    Uri.parse(url).getQueryParameter("code")));
+            return true;
+        }
+        if (url.startsWith("morphe-helper://apkcube-not-found")) {
+            handleApkCubeNotFound(webSource);
+            return true;
+        }
+        if ("apkcube".equals(webSource)
+                && !isApkCubeNavigationAllowed(url)) {
+            HelperLog.info("APKCube blocked off-site navigation: " + url);
+            return true;
+        }
+        String host = Uri.parse(url).getHost();
+        if (blockWebAds && WebAdBlocker.shouldBlock(this, host)) {
+            recordBlockedAd(host);
+            HelperLog.info(webSource + " blocked ad navigation: " + url);
+            return true;
+        }
+        return handleUptodownUrl(url);
+    }
+
+    private void onWebPageCommitVisible() {
+        if ("apkcube".equals(webSource) && uptodownWebView != null) {
+            uptodownWebView.evaluateJavascript(
+                    apkCubeNotFoundScript(), null);
+        }
+    }
+
+    private void onWebPageFinished(String url) {
+        webPageFinished = true;
+        webLastProgressAt = System.currentTimeMillis();
+        webReadyLogged = false;
+        HelperLog.info(webSource + " page finished: " + url);
+        logWebFlowState("PAGE_FINISHED", url);
+        WebView view = uptodownWebView;
+        if (view == null) {
+            return;
+        }
+        if (blockWebAds) {
+            view.evaluateJavascript(WebAdBlocker.cosmeticScript(), null);
+            String summary = adBlockerSummary();
+            if (!summary.isEmpty()) {
+                HelperLog.info(webSource + " ad blocker: " + summary);
+            }
+        }
+        scheduleWebFlowTimeout(view);
+        uptodownReferer = url;
+        if ("apkmirror".equals(webSource)) {
+            cacheApkMirrorAppUrlIfMatches(view, url);
+            // Persist the Cloudflare clearance cookie now rather than
+            // relying on a later best-effort flush.
+            CookieManager.getInstance().flush();
+        }
+        if ("apkcube".equals(webSource)) {
+            // APKCube can show "No match" only briefly before reloading.
+            view.evaluateJavascript(apkCubeNotFoundScript(), null);
+        }
+        if ("uptodown".equals(webSource)) {
+            // Uptodown's download button needs a real user gesture to obtain
+            // a Turnstile token. Dismiss the cookie banner and wait for the
+            // user to tap the green Download button.
+            view.evaluateJavascript(
+                    "(function(){var n=0;"
+                            + "function clickReject(doc){try{"
+                            + "var els=doc.querySelectorAll('button,a,[role=button],[role=link]');"
+                            + "for(var i=0;i<els.length;i++){var e=els[i];"
+                            + "var t=(e.innerText||e.textContent||'').replace(/\\s+/g,' ').trim().toLowerCase();"
+                            + "if(!t||t.length>40)continue;"
+                            + "if(t==='reject all'||t==='reject'||t==='decline'||t==='refuse'"
+                            + "||t==='only necessary'||t==='necessary only'"
+                            + "||t.indexOf('reject all')>=0||t.indexOf('only necessary')>=0){"
+                            + "e.click();return true;}}"
+                            + "var fs=doc.querySelectorAll('iframe');"
+                            + "for(var j=0;j<fs.length;j++){try{if(fs[j].contentDocument"
+                            + "&&clickReject(fs[j].contentDocument))return true;}catch(err){}}"
+                            + "}catch(err){}return false;}"
+                            + "var t=setInterval(function(){n++;clickReject(document);"
+                            + "if(n>60)clearInterval(t);},500);})();",
+                    null);
+            view.evaluateJavascript(
+                    "(function(){var w=document.getElementById('download-turnstile-widget');"
+                            + "var i=w?w.querySelector('iframe'):null;"
+                            + "var r=i?i.getBoundingClientRect():null;"
+                            + "return JSON.stringify({w:!!w,"
+                            + "interactive:!!(w&&w.classList.contains('interactive')),"
+                            + "iframe:!!i,iw:r?Math.round(r.width):0,ih:r?Math.round(r.height):0,"
+                            + "ts:!!window.turnstile,"
+                            + "btn:!!document.getElementById('detail-download-button')});})()",
+                    value -> HelperLog.info("Uptodown DOM " + value));
+        } else if ("apkmirror".equals(webSource)) {
+            view.evaluateJavascript(apkMirrorWebScript(), null);
+        } else if ("apkcube".equals(webSource)) {
+            view.evaluateJavascript(apkCubeWebScript(), null);
+        } else {
+            String pkgJson = JSONObject.quote(uptodownPkg);
+            String versionJson = JSONObject.quote(
+                    uptodownVersion == null ? "" : uptodownVersion);
+            String nameJson = JSONObject.quote(
+                    requestedAppName == null ? "" : requestedAppName);
+            view.evaluateJavascript(
+                    "(function(){if(window.__mhStarted)return;window.__mhStarted=true;"
+                            + "var pkg=" + pkgJson + ",ver=" + versionJson
+                            + ",name=" + nameJson + ";"
+                            + "function hasVer(s){if(!ver)return true;"
+                            + "var e=ver.replace(/[.]/g,'\\\\.');"
+                            + "return new RegExp('(^|[^0-9])'+e+'([^0-9]|$)').test(s||'');}"
+                            + "function killAds(){var all=document.querySelectorAll('body div,body ins,body iframe');"
+                            + "for(var i=0;i<all.length;i++){var e=all[i];var s=getComputedStyle(e);"
+                            + "var r=e.getBoundingClientRect();var label=(e.id+' '+e.className).toLowerCase();"
+                            + "if(s.position==='fixed'&&r.height>innerHeight*0.32"
+                            + "&&r.width>innerWidth*0.55&&(parseInt(s.zIndex||0)>=5||label.indexOf('ad')>=0))"
+                            + "{e.style.display='none';}}}"
+                            + "var n=0;var t=setInterval(function(){n++;killAds();"
+                            + "var path=location.pathname;"
+                            + "if(path.indexOf('/search')>=0){"
+                            + "var ls=document.querySelectorAll('a');"
+                            + "for(var i=0;i<ls.length;i++){var h=ls[i].href||'';"
+                            + "var txt=(ls[i].innerText||'').toLowerCase();"
+                            + "if(h.indexOf('/search')>=0)continue;"
+                            + "if(h.toLowerCase().indexOf(pkg.toLowerCase())>=0"
+                            + "||(name.length>2&&txt.indexOf(name.toLowerCase())>=0&&txt.length<100))"
+                            + "{ls[i].click();clearInterval(t);return;}}}"
+                            + "if(path.indexOf('/versions')>=0){"
+                            + "var vs=document.querySelectorAll('a');"
+                            + "for(var j=0;j<vs.length;j++){var vt=(vs[j].innerText||'').trim();"
+                            + "if(hasVer(vt)){vs[j].click();clearInterval(t);return;}}}"
+                            + "if(path.indexOf('/versions')<0&&ver"
+                            + "&&!hasVer(document.body.innerText)){"
+                            + "var old=document.querySelector('a[href*=\"/versions\"]');"
+                            + "if(old){old.click();clearInterval(t);return;}}"
+                            + "var a=document.querySelector('a[href*=\"d.apkpure.com\"]');"
+                            + "if(a){clearInterval(t);a.scrollIntoView({block:'center'});"
+                            + "setTimeout(function(){a.click();},100);return;}"
+                            + "var bs=document.querySelectorAll('a,button');"
+                            + "for(var k=0;k<bs.length;k++){var bt=(bs[k].innerText||'').toLowerCase();"
+                            + "if(bt.indexOf('download apk')>=0&&bt.indexOf('apkpure app')<0){"
+                            + "clearInterval(t);bs[k].scrollIntoView({block:'center'});"
+                            + "setTimeout(function(){bs[k].click();},100);return;}}"
+                            + "if(n>100)clearInterval(t);},350);})();",
+                    null);
+        }
+    }
+
+    private void onWebReceivedError(String url, int code,
+                                    String description) {
+        logWebFlowState("ERROR", "code=" + code + " " + description
+                + " " + url);
+        failWebFlowFast(description);
+    }
+
+    private void onWebReceivedHttpError(String url, int status) {
+        logWebFlowState("HTTP_ERROR", "status=" + status + " " + url);
+        // 403/429/5xx can be a Cloudflare challenge or a transient page; only
+        // fail immediately for a permanently missing page.
+        if (status == 404 || status == 410) {
+            failWebFlowFast("HTTP " + status);
+        }
+    }
+
+    private void onWebRendererGone(boolean crashed) {
+        logWebFlowState("RENDERER_GONE", crashed ? "crashed" : "stopped");
+        failWebFlowFast("WebView renderer stopped");
+    }
+
+    private void onWebDownload(String url, String userAgent,
+                               String contentDisposition, String mimeType,
+                               long contentLength) {
+        if (!handleUptodownUrl(url)) {
+            HelperLog.info(webSource + " download listener ignored " + url);
+        }
+    }
+
+    private void onWebTouchFinished() {
+        if ("uptodown".equals(webSource)) {
+            main.postDelayed(this::logUptodownDom, 2_000);
+        }
+    }
+
+    private void onWebBlockedRequest(String host) {
+        recordBlockedAd(host);
     }
 
     /**
@@ -4462,12 +4434,15 @@ public class DownloadActivity extends Activity {
         cancelWebFlowProbe();
         hideVerificationHint();
         cancelAdBlockRetry();
-        if (uptodownWebView != null) {
+        if (webFlowView != null) {
+            webFlowView.destroy();
+            webFlowView = null;
+        } else if (uptodownWebView != null) {
             uptodownWebView.stopLoading();
             uptodownWebContainer.removeView(uptodownWebView);
             uptodownWebView.destroy();
-            uptodownWebView = null;
         }
+        uptodownWebView = null;
         if (uptodownSection != null) {
             uptodownSection.setVisibility(View.GONE);
         }
@@ -5305,11 +5280,11 @@ public class DownloadActivity extends Activity {
         cancelWebFlowTimeout();
         cancelAdBlockRetry();
         executor.shutdownNow();
-        if (uptodownWebView != null) {
-            uptodownWebContainer.removeView(uptodownWebView);
-            uptodownWebView.destroy();
-            uptodownWebView = null;
+        if (webFlowView != null) {
+            webFlowView.destroy();
+            webFlowView = null;
         }
+        uptodownWebView = null;
         super.onDestroy();
     }
 
