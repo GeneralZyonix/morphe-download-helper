@@ -2,6 +2,7 @@ package be.alterra.morphehelper;
 
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertFalse;
+import static org.junit.Assert.assertNull;
 import static org.junit.Assert.assertTrue;
 
 import org.junit.Test;
@@ -280,5 +281,45 @@ public class ApkMirrorSearchTest {
                         "https://www.apkmirror.com/apk/facebook-2/facebook/"
                                 + "facebook-588-release/"
                                 + "facebook-588-5-android-apk-download/?x=1"));
+    }
+
+    @Test
+    public void versionPagePrefersStableOverBeta() {
+        String html = link("/apk/dev/app/app-1-0-beta-release/",
+                "App 1.0 Beta")
+                + link("/apk/dev/app/app-1-0-release/", "App 1.0");
+
+        assertEquals("/apk/dev/app/app-1-0-release/",
+                ApkMirrorSearch.findVersionUrl(
+                        html, "/apk/dev/app/", null));
+    }
+
+    @Test
+    public void versionPageReturnsTheRequestedBuild() {
+        String html = link("/apk/dev/app/app-2-0-release/", "App 2.0")
+                + link("/apk/dev/app/app-1-9-release/", "App 1.9");
+
+        assertEquals("/apk/dev/app/app-1-9-release/",
+                ApkMirrorSearch.findVersionUrl(
+                        html, "/apk/dev/app/", "1.9"));
+    }
+
+    @Test
+    public void versionPageDoesNotFallBackToLatest() {
+        String html = link("/apk/dev/app/app-2-0-release/", "App 2.0")
+                + link("/apk/dev/app/app-1-9-release/", "App 1.9");
+
+        assertNull(ApkMirrorSearch.findVersionUrl(
+                html, "/apk/dev/app/", "3.0"));
+    }
+
+    @Test
+    public void versionPageIgnoresRelatedApps() {
+        String html = link("/apk/other/app/app-2-0-release/", "App 2.0")
+                + link("/apk/dev/app/app-1-9-release/", "App 1.9");
+
+        assertEquals("/apk/dev/app/app-1-9-release/",
+                ApkMirrorSearch.findVersionUrl(
+                        html, "/apk/dev/app/", null));
     }
 }

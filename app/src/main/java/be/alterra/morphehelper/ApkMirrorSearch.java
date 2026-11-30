@@ -139,6 +139,69 @@ final class ApkMirrorSearch {
         return score;
     }
 
+    /**
+     * Picks the release link for {@code version} from an APKMirror app page.
+     * Stable releases win over betas; a specific missing version returns null
+     * instead of silently falling back to the latest.
+     */
+    static String findVersionUrl(String appHtml, String appPath,
+                                 String version) {
+        Matcher m = Pattern.compile(
+                "<a class=\"fontBlack\" href=\"([^\"]+)\"[^>]*>([^<]+)</a>",
+                Pattern.CASE_INSENSITIVE | Pattern.DOTALL).matcher(appHtml);
+        String firstAny = null;
+        String firstStable = null;
+        String versionMatch = null;
+
+        while (m.find()) {
+            String href = decode(m.group(1));
+            String text = decode(m.group(2));
+
+            // Only actual release pages of this app, not related apps.
+            if (!href.contains("-release/")) {
+                continue;
+            }
+            if (appPath != null && !appPath.isEmpty()
+                    && !href.startsWith(appPath)) {
+                continue;
+            }
+
+            if (firstAny == null) {
+                firstAny = href;
+            }
+
+            boolean beta = text.toUpperCase(Locale.US).contains("BETA")
+                    || href.toLowerCase(Locale.US).contains("beta");
+            if (!beta && firstStable == null) {
+                firstStable = href;
+            }
+
+            if (version != null && !version.isEmpty()) {
+                String normalized = version.replace('.', '-')
+                        .toLowerCase(Locale.US);
+                if (text.toLowerCase(Locale.US)
+                        .contains(version.toLowerCase(Locale.US))
+                        || href.toLowerCase(Locale.US)
+                        .contains(normalized)) {
+                    if (!beta) {
+                        return href;
+                    }
+                    if (versionMatch == null) {
+                        versionMatch = href;
+                    }
+                }
+            }
+        }
+
+        if (version != null && !version.isEmpty()) {
+            return versionMatch;
+        }
+        if (firstStable != null) {
+            return firstStable;
+        }
+        return firstAny;
+    }
+
     /** Returns {@code /apk/<developer>/<app>/} for a release or app URL. */
     static String appPath(String url) {
         String path = pathOf(url);

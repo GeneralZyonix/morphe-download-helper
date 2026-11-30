@@ -6807,7 +6807,8 @@ public class DownloadActivity extends Activity {
             if (lower.matches(".*/apk/[^/]+/[^/]+/?$")) {
                 String appPath = pathOf(url);
                 String appHtml = httpGet(url, null);
-                String versionUrl = findVersionUrl(appHtml, appPath, version);
+                String versionUrl = ApkMirrorSearch.findVersionUrl(
+                appHtml, appPath, version);
 
                 // If the version is not listed, construct the slug from the latest release.
                 if (versionUrl == null && !TextUtils.isEmpty(version)) {
@@ -6837,7 +6838,8 @@ public class DownloadActivity extends Activity {
                 }
                 String appHtml = httpGet(absolute(appUrl), url);
                 cacheSourceIcon(appHtml, pkg);
-                String appVersion = findVersionUrl(appHtml, appUrl, version);
+                String appVersion = ApkMirrorSearch.findVersionUrl(
+                    appHtml, appUrl, version);
                 if (appVersion == null && !TextUtils.isEmpty(version)) {
                     appVersion = findExactVersionUrl(appUrl, appHtml, version, absolute(appUrl));
                 }
@@ -6993,7 +6995,8 @@ public class DownloadActivity extends Activity {
                 + " release=" + appHtml.contains("-release/"));
 
         // Prefer a listed version; if it is missing, try constructing the exact slug.
-        String versionUrl = findVersionUrl(appHtml, appPath, version);
+        String versionUrl = ApkMirrorSearch.findVersionUrl(
+                appHtml, appPath, version);
         if (versionUrl == null && !TextUtils.isEmpty(version)) {
             versionUrl = findExactVersionUrl(appPath, appHtml, version, absolute(appUrl));
         }
@@ -7304,47 +7307,6 @@ public class DownloadActivity extends Activity {
      * silently falls back to the latest version. When no version is requested, stable
      * releases are preferred over beta releases.</p>
      */
-    private String findVersionUrl(String appHtml, String appPath, String version) {
-        Matcher m = Pattern.compile(
-                "<a class=\"fontBlack\" href=\"([^\"]+)\"[^>]*>([^<]+)</a>",
-                Pattern.CASE_INSENSITIVE | Pattern.DOTALL).matcher(appHtml);
-        String firstAny = null;
-        String firstStable = null;
-        String versionMatch = null;
-
-        while (m.find()) {
-            String href = decodeHtml(m.group(1));
-            String text = decodeHtml(m.group(2));
-
-            // Only actual release pages of this app, not "related apps" on the same page.
-            if (!href.contains("-release/")) continue;
-            if (!TextUtils.isEmpty(appPath) && !href.startsWith(appPath)) continue;
-
-            if (firstAny == null) firstAny = href;
-
-            // Beta releases are usable but should not be chosen over a stable build.
-            boolean beta = text.toUpperCase(Locale.US).contains("BETA")
-                    || href.toLowerCase(Locale.US).contains("beta");
-            if (!beta && firstStable == null) firstStable = href;
-
-            if (!TextUtils.isEmpty(version)) {
-                String normalized = version.replace('.', '-').toLowerCase(Locale.US);
-                if (text.toLowerCase(Locale.US).contains(version.toLowerCase(Locale.US))
-                        || href.toLowerCase(Locale.US).contains(normalized)) {
-                    if (!beta) return href;
-                    if (versionMatch == null) versionMatch = href;
-                }
-            }
-        }
-
-        if (!TextUtils.isEmpty(version)) {
-            // Do not silently fall back to the latest version when a specific one was requested.
-            return versionMatch;
-        }
-        if (firstStable != null) return firstStable;
-        return firstAny;
-    }
-
     /**
      * Builds the release URL for the requested version from the latest release slug.
      *
@@ -7356,7 +7318,8 @@ public class DownloadActivity extends Activity {
      */
     private String findExactVersionUrl(String appPath, String appHtml, String version,
                                        String referer) {
-        String latest = findVersionUrl(appHtml, appPath, null);
+        String latest = ApkMirrorSearch.findVersionUrl(
+                appHtml, appPath, null);
         HelperLog.info("APKMirror exact base latest=" + latest);
         if (latest == null || TextUtils.isEmpty(version)) {
             return null;
