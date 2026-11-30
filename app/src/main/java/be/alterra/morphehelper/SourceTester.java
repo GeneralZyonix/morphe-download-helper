@@ -28,6 +28,7 @@ final class SourceTester {
 
     static void test(Context context, String key, Callback callback) {
         new Thread(() -> {
+            long started = System.currentTimeMillis();
             boolean ok = false;
             String message = "";
             try {
@@ -41,7 +42,8 @@ final class SourceTester {
                                 ? context.getString(R.string.source_test_failed)
                                 : error.getMessage();
                     }
-                    SourceHealth.record(context, key, ok, message);
+                    SourceHealth.record(context, key, ok, message,
+                            System.currentTimeMillis() - started);
                     callback.done(ok, message);
                     return;
                 }
@@ -107,7 +109,8 @@ final class SourceTester {
                         ? context.getString(R.string.source_test_failed)
                         : e.getMessage();
             }
-            SourceHealth.record(context, key, ok, message);
+            SourceHealth.record(context, key, ok, message,
+                    System.currentTimeMillis() - started);
             callback.done(ok, message);
         }).start();
     }

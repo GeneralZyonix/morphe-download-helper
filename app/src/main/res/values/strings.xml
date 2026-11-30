@@ -185,6 +185,10 @@
 
     <!-- Settings screen. -->
     <string name="settings_subtitle">Appearance and download settings</string>
+<string name="settings_search_hint">Search settings</string>
+<string name="settings_search_empty">No settings match that search.</string>
+<string name="settings_source_health">Source health</string>
+<string name="settings_source_health_reset">Reset</string>
     <string name="settings_expand_all">Expand all</string>
     <string name="settings_collapse_all">Collapse all</string>
     <string name="settings_sources">Sources</string>
@@ -660,6 +664,8 @@
 
     <!-- Source health. -->
     <string name="source_health_not_tested">Not tested yet</string>
+<string name="source_health_rate">%1$d%% (%2$d/%3$d)</string>
+<string name="source_health_stats">%1$d%% success (%2$d/%3$d) &#183; %4$s</string>
     <string name="source_health_failed">Failed</string>
 
     <!-- Download locations. -->

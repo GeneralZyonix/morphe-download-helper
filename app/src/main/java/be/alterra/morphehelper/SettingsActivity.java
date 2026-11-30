@@ -19,7 +19,9 @@ import android.graphics.drawable.RippleDrawable;
 import android.os.Bundle;
 import android.os.PowerManager;
 import android.provider.Settings;
+import android.text.Editable;
 import android.text.InputType;
+import android.text.TextWatcher;
 import android.text.TextUtils;
 import android.util.TypedValue;
 import android.view.DragEvent;
@@ -117,8 +119,11 @@ public class SettingsActivity extends Activity {
     private LinearLayout liveCustomUrlRow;
     private TextView maxConnectionsValue;
     private final Map<String, LinearLayout> sectionBodies = new HashMap<>();
+    private final Map<String, LinearLayout> sectionCards = new HashMap<>();
     private final Map<String, Integer> sectionTitles = new HashMap<>();
     private final Map<String, Integer> sectionSummaries = new HashMap<>();
+    private EditText settingsSearch;
+    private TextView settingsSearchEmpty;
     private final Map<String, Integer> sectionIcons = new HashMap<>();
     private Dialog sectionDialog;
     private LinearLayout sectionSheetView;
@@ -193,6 +198,53 @@ public class SettingsActivity extends Activity {
                 getString(R.string.settings_subtitle), 13, MUTED, 400);
         subtitle.setPadding(0, dp(6), 0, 0);
         root.addView(subtitle);
+
+        settingsSearch = new EditText(this);
+        settingsSearch.setSingleLine(true);
+        settingsSearch.setHint(R.string.settings_search_hint);
+        settingsSearch.setTextSize(14);
+        settingsSearch.setTextColor(TEXT);
+        settingsSearch.setHintTextColor(MUTED);
+        final GradientDrawable searchIdle = M3Ui.filled(this,
+                M3Ui.surfaceContainerHigh(palette), M3Ui.SHAPE_FULL,
+                Math.max(1, dp(1)), M3Ui.outlineVariant(palette));
+        final GradientDrawable searchFocused = M3Ui.filled(this,
+                M3Ui.surfaceContainerHigh(palette), M3Ui.SHAPE_FULL,
+                Math.max(1, dp(1)), PRIMARY_START);
+        settingsSearch.setBackground(searchIdle);
+        settingsSearch.setPadding(dp(18), dp(11), dp(18), dp(11));
+        settingsSearch.setImeOptions(
+                android.view.inputmethod.EditorInfo.IME_ACTION_SEARCH);
+        settingsSearch.setInputType(InputType.TYPE_CLASS_TEXT);
+        settingsSearch.setOnFocusChangeListener((view, hasFocus) ->
+                view.setBackground(hasFocus ? searchFocused : searchIdle));
+        settingsSearch.addTextChangedListener(new TextWatcher() {
+            @Override
+            public void beforeTextChanged(CharSequence s, int start,
+                                          int count, int after) {
+            }
+
+            @Override
+            public void onTextChanged(CharSequence s, int start,
+                                      int before, int count) {
+                filterSettings(s == null ? "" : s.toString());
+            }
+
+            @Override
+            public void afterTextChanged(Editable s) {
+            }
+        });
+        LinearLayout.LayoutParams searchParams = new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT,
+                ViewGroup.LayoutParams.WRAP_CONTENT);
+        searchParams.topMargin = dp(16);
+        root.addView(settingsSearch, searchParams);
+
+        settingsSearchEmpty = text(
+                getString(R.string.settings_search_empty), 12, MUTED, false);
+        settingsSearchEmpty.setVisibility(View.GONE);
+        settingsSearchEmpty.setPadding(0, dp(16), 0, 0);
+        root.addView(settingsSearchEmpty);
 
         LinearLayout updates = addSection(root, SECTION_UPDATES,
                 R.string.settings_updates, R.string.settings_updates_summary,
@@ -350,6 +402,7 @@ public class SettingsActivity extends Activity {
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
         params.topMargin = dp(12);
         root.addView(card, params);
+        sectionCards.put(key, card);
         sectionTitles.put(key, titleRes);
         sectionSummaries.put(key, summaryRes);
         sectionIcons.put(key, iconRes);
@@ -1067,6 +1120,9 @@ public class SettingsActivity extends Activity {
                     sectionSheetScroll.scrollTo(0, scrollY);
                 }
             });
+        }
+        if (settingsSearch != null) {
+            filterSettings(settingsSearch.getText().toString());
         }
     }
 
@@ -2866,6 +2922,11 @@ public class SettingsActivity extends Activity {
             orderList.addView(row);
         }
 
+        LinearLayout healthRow = settingRow(
+                getString(R.string.settings_source_health), "");
+        healthRow.setOnClickListener(v -> showSourceHealth());
+        card.addView(healthRow);
+
         TextView reset = actionButton(getString(R.string.settings_reset_order), PRIMARY_START);
         reset.setOnClickListener(v -> {
             AppSettings.resetSourceOrder(this);
@@ -3114,6 +3175,92 @@ public class SettingsActivity extends Activity {
         divider.setBackgroundColor(BORDER);
         parent.addView(divider, new LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, dp(1)));
+    }
+
+    /** Shows success counts and the last result for every source. */
+    private void showSourceHealth() {
+        LinearLayout content = new LinearLayout(this);
+        content.setOrientation(LinearLayout.VERTICAL);
+        content.setPadding(dp(20), dp(4), dp(20), dp(8));
+        for (String key : sourceDisplayOrder()) {
+            SourceHealth.Stats stats = SourceHealth.stats(this, key);
+            LinearLayout row = new LinearLayout(this);
+            row.setOrientation(LinearLayout.VERTICAL);
+            row.setPadding(0, dp(9), 0, dp(9));
+            row.addView(text(sourceTitle(key), 14, TEXT, true));
+            String detail;
+            if (stats.total() == 0) {
+                detail = getString(R.string.source_health_not_tested);
+            } else {
+                detail = getString(R.string.source_health_stats,
+                        stats.successRate(), stats.successes, stats.total(),
+                        PatchSourceCatalog.formatRelativeDate(
+                                this, stats.lastAttempt));
+                if (!TextUtils.isEmpty(stats.message)) {
+                    detail += " \u2022 " + stats.message;
+                }
+            }
+            TextView value = text(detail, 12,
+                    stats.total() > 0 && stats.lastFailure >= stats.lastSuccess
+                            ? RED : MUTED, false);
+            value.setPadding(0, dp(2), 0, 0);
+            row.addView(value);
+            content.addView(row);
+        }
+        ScrollView scroll = new ScrollView(this);
+        scroll.addView(content);
+        ThemeManager.dialog(this)
+                .setTitle(R.string.settings_source_health)
+                .setView(scroll)
+                .setNegativeButton(R.string.common_close, null)
+                .setNeutralButton(R.string.settings_source_health_reset,
+                        (dialog, which) -> {
+                            SourceHealth.clear(this);
+                            scheduleSourcesRebuild();
+                        })
+                .show();
+    }
+
+    /** Hides sections that do not contain the search text. */
+    private void filterSettings(String rawQuery) {
+        String query = rawQuery == null
+                ? "" : rawQuery.trim().toLowerCase(Locale.US);
+        int matches = 0;
+        for (LinearLayout card : sectionCards.values()) {
+            if (query.isEmpty()) {
+                card.setVisibility(View.VISIBLE);
+                matches++;
+                continue;
+            }
+            StringBuilder text = new StringBuilder();
+            collectText(card, text);
+            boolean show = text.toString().toLowerCase(Locale.US)
+                    .contains(query);
+            card.setVisibility(show ? View.VISIBLE : View.GONE);
+            if (show) {
+                matches++;
+            }
+        }
+        if (settingsSearchEmpty != null) {
+            settingsSearchEmpty.setVisibility(
+                    !query.isEmpty() && matches == 0
+                            ? View.VISIBLE : View.GONE);
+        }
+    }
+
+    private void collectText(View view, StringBuilder out) {
+        if (view instanceof TextView) {
+            CharSequence value = ((TextView) view).getText();
+            if (value != null) {
+                out.append(value).append(' ');
+            }
+        }
+        if (view instanceof ViewGroup) {
+            ViewGroup group = (ViewGroup) view;
+            for (int i = 0; i < group.getChildCount(); i++) {
+                collectText(group.getChildAt(i), out);
+            }
+        }
     }
 
     private void applyContentPadding(LinearLayout root) {
