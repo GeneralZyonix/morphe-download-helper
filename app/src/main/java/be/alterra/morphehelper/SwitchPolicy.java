@@ -2,24 +2,19 @@ package be.alterra.morphehelper;
 
 /**
  * Decides whether a source switch can start the new source immediately or must
- * wait for the old resolver to unwind.
+ * wait for the old resolver worker to unwind.
  *
- * <p>A visible Uptodown section is not proof of a WebView: the section stays
- * visible after a previous fallback while a native download is still using the
- * same row. Restarting in that state lets the old transfer continue and update
- * the UI alongside the new source.</p>
+ * <p>The worker also covers validation and finalization, not only active HTTP
+ * calls. Starting the new source while the old worker is still finishing let
+ * the old transfer keep updating the screen and hand off a file after the user
+ * had already chosen another source.</p>
  */
 final class SwitchPolicy {
 
     private SwitchPolicy() {
     }
 
-    static boolean canRestartImmediately(boolean workerActive,
-                                         boolean webFlowActive,
-                                         boolean nativeActive) {
-        if (!workerActive) {
-            return true;
-        }
-        return webFlowActive && !nativeActive;
+    static boolean canRestartImmediately(boolean workerRunning) {
+        return !workerRunning;
     }
 }

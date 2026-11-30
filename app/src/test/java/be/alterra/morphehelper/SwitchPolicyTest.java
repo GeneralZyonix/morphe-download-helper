@@ -8,25 +8,12 @@ import org.junit.Test;
 public class SwitchPolicyTest {
 
     @Test
-    public void inactiveWorkerRestartsImmediately() {
-        assertTrue(SwitchPolicy.canRestartImmediately(false, false, false));
-        assertTrue(SwitchPolicy.canRestartImmediately(false, true, false));
-        assertTrue(SwitchPolicy.canRestartImmediately(false, false, true));
+    public void stoppedWorkerRestartsImmediately() {
+        assertTrue(SwitchPolicy.canRestartImmediately(false));
     }
 
     @Test
-    public void webViewOnlyFlowRestartsImmediately() {
-        assertTrue(SwitchPolicy.canRestartImmediately(true, true, false));
-    }
-
-    @Test
-    public void nativeTransferMustUnwindFirst() {
-        assertFalse(SwitchPolicy.canRestartImmediately(true, false, true));
-        assertFalse(SwitchPolicy.canRestartImmediately(true, true, true));
-    }
-
-    @Test
-    public void activeWorkerWithoutTransferWaits() {
-        assertFalse(SwitchPolicy.canRestartImmediately(true, false, false));
+    public void runningWorkerMustUnwindFirst() {
+        assertFalse(SwitchPolicy.canRestartImmediately(true));
     }
 }
