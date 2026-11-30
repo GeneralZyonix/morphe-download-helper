@@ -775,6 +775,8 @@
     <string name="download_opening_apkcube">Ouverture d’APKCube…</string>
     <string name="download_apkcube_title">Téléchargement APKCube</string>
     <string name="download_apkcube_explanation">Le helper ouvre le téléchargement automatiquement. Si APKCube demande une vérification, maintenez le bouton jusqu’à ce que l’anneau soit plein.</string>
+    <string name="download_forced_apkcube_no_match">APKCube n’a pas de correspondance pour cette app. Essai des sources restantes…</string>
+    <string name="download_forced_source_missing">%1$s n’a pas fourni de fichier. Essai des sources restantes…</string>
     <string name="source_detail_direct_xapk">XAPK direct</string>
     <string name="source_apkcube">APKCube</string>
     <string name="report_sha256">SHA-256&#160;: %1$s (vérifié)</string>

@@ -90,6 +90,7 @@ import java.util.concurrent.FutureTask;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicBoolean;
+import java.util.concurrent.atomic.AtomicInteger;
 import java.util.concurrent.atomic.AtomicLong;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
@@ -378,6 +379,10 @@ public class DownloadActivity extends Activity {
     private volatile String forcedSource;
     /** Source selected while another attempt is still unwinding. */
     private volatile String pendingSwitchKey;
+    /** True while the resolver worker (including validation) is running. */
+    private volatile boolean workerRunning;
+    private final AtomicInteger resolutionWorkerId = new AtomicInteger();
+    private volatile int activeResolutionWorker;
     /** Source currently being resolved or downloaded. */
     private volatile String activeSourceKey;
 
@@ -1055,6 +1060,9 @@ public class DownloadActivity extends Activity {
                 ? getString(R.string.download_retrying)
                 : getString(R.string.download_resolving));
 
+        int workerId = resolutionWorkerId.incrementAndGet();
+        activeResolutionWorker = workerId;
+        workerRunning = true;
         executor.execute(() -> {
             try {
                 File file = resolve(requestPkg, requestVersion, requestVersionCodes,
@@ -1065,15 +1073,9 @@ public class DownloadActivity extends Activity {
                 appIconCacheSave(file);
                 deliverFile(file);
             } catch (UptodownHandoffException ignored) {
-                if (!cancelled && pendingSwitchKey != null) {
-                    restartAfterSwitch();
-                }
+                // The worker is done; the finally restarts the selected source.
             } catch (Exception e) {
-                if (cancelled) {
-                    return;
-                }
-                if (pendingSwitchKey != null) {
-                    restartAfterSwitch();
+                if (cancelled || pendingSwitchKey != null) {
                     return;
                 }
                 report.finishFailure(e.getMessage());
@@ -1087,6 +1089,13 @@ public class DownloadActivity extends Activity {
                     setStatus(R.string.download_error_no_match);
                     showFailure();
                 });
+            } finally {
+                if (workerId == activeResolutionWorker) {
+                    workerRunning = false;
+                    if (!cancelled && pendingSwitchKey != null) {
+                        restartAfterSwitch();
+                    }
+                }
             }
         });
     }
@@ -1215,6 +1224,13 @@ public class DownloadActivity extends Activity {
 
             if (cancelled) {
                 discardPending(file);
+                return;
+            }
+            if (pendingSwitchKey != null) {
+                // The user chose another source while this file was being
+                // scanned. Do not hand off the old source's file.
+                pendingFile = null;
+                restartAfterSwitch();
                 return;
             }
 
@@ -4499,6 +4515,10 @@ public class DownloadActivity extends Activity {
     }
 
     private void switchToSource(String key) {
+        HelperLog.info("Source switch requested: " + key
+                + " workerRunning=" + workerRunning
+                + " activeCall=" + (activeCall != null)
+                + " activeCalls=" + activeCalls.size());
         retrySources = null;
         switchingSource = true;
         pickerPausedWebFlow = false;
@@ -4507,8 +4527,6 @@ public class DownloadActivity extends Activity {
             pauseButton.setText(pauseLabel(false));
         }
         setStatus(R.string.download_switching_source);
-        boolean nativeActive = activeCall != null || !activeCalls.isEmpty();
-        boolean webFlowActive = webFlowView != null || uptodownWebView != null;
         Call call = activeCall;
         if (call != null) {
             call.cancel();
@@ -4537,18 +4555,15 @@ public class DownloadActivity extends Activity {
         if (SourceSettings.FALLBACK.equals(key)) {
             fallbackRejected = false;
         }
-        boolean workerActive = report != null && !report.isFinished();
-        if (SwitchPolicy.canRestartImmediately(workerActive, webFlowActive, nativeActive)) {
-            // Either the resolver is already gone, or it only had a WebView
-            // open. In both cases there is no native transfer left to stop.
+        if (SwitchPolicy.canRestartImmediately(workerRunning)) {
+            // The old resolver has already stopped; start the selected source.
             restartAfterSwitch();
             return;
         }
-        // A native transfer is still unwinding. Wait for its catch (or
-        // deliverFile) to call restartAfterSwitch, so it cannot keep updating
-        // the UI or hand off while the new source runs. The visible Uptodown
-        // section alone is not proof of a WebView: it stays visible after a
-        // previous fallback while a native download is using the same row.
+        // The resolver worker is still running (download, validation or a
+        // WebView handoff). It owns the restart: its finally calls
+        // restartAfterSwitch after the old transfer has stopped, so progress
+        // and a late hand-off cannot race the new source.
     }
 
     /** Restarts resolution with the source picked while the previous attempt ran. */
@@ -4561,6 +4576,7 @@ public class DownloadActivity extends Activity {
         forcedSource = key;
         switchingSource = false;
         paused = false;
+        HelperLog.info("Source switch starting: " + key);
         runOnUiThread(() -> {
             if (cancelled) {
                 return;
@@ -4800,6 +4816,37 @@ public class DownloadActivity extends Activity {
             setSourceCardExpanded(true);
             renderSourceSteps();
         });
+    }
+
+    /**
+     * Explains why an explicitly chosen source did not start and that the
+     * remaining order is still being tried. Without this, the source rows jump
+     * back to the top of the configured order and look like a restart.
+     */
+    private void showForcedSourceMiss(String source) {
+        if (cancelled) {
+            return;
+        }
+        String detail = "";
+        if (report != null) {
+            ResolutionReport.Attempt last = report.lastAttempt();
+            if (last != null && source.equals(last.key)) {
+                detail = last.detail;
+            }
+        }
+        String message;
+        if (SourceSettings.APKCUBE.equals(source)
+                && getString(R.string.download_error_apkcube_not_found)
+                .equals(detail)) {
+            message = getString(R.string.download_forced_apkcube_no_match);
+        } else {
+            message = getString(R.string.download_forced_source_missing,
+                    sourceLabelForKey(source));
+        }
+        HelperLog.info("Forced source " + source
+                + " did not start; continuing with the rest: " + message);
+        runOnUiThread(() -> Toast.makeText(this, message,
+                Toast.LENGTH_LONG).show());
     }
 
     /** Shows or hides the source rows, keeping a compact summary visible. */
@@ -5925,6 +5972,8 @@ public class DownloadActivity extends Activity {
             // through the rest of the configured order if it fails.
             sequence.remove(wanted);
             sequence.add(0, wanted);
+            HelperLog.info("Source order after switch: "
+                    + TextUtils.join(" -> ", sequence));
         }
 
         // APKCube is often last. Start its HTML preflight now so its network
@@ -6001,6 +6050,9 @@ public class DownloadActivity extends Activity {
             }
             if (file != null) {
                 return file;
+            }
+            if (explicit) {
+                showForcedSourceMiss(source);
             }
         }
 

@@ -543,6 +543,8 @@
     <string name="download_opening_apkcube">APKCube açılıyor…</string>
     <string name="download_apkcube_title">APKCube indirmesi</string>
     <string name="download_apkcube_explanation">Yardımcı indirmeyi otomatik olarak açar. APKCube doğrulama isterse, halka dolana kadar düğmeyi basılı tutun.</string>
+    <string name="download_forced_apkcube_no_match">APKCube bu uygulama için eşleşme bulamadı. Kalan kaynaklar deneniyor…</string>
+    <string name="download_forced_source_missing">%1$s bir dosya üretmedi. Kalan kaynaklar deneniyor…</string>
     <string name="download_trying_xapk">APKPure XAPK yedeği deneniyor…</string>
     <string name="download_checking_fdroid">F-Droid kontrol ediliyor…</string>
     <string name="download_searching_aptoide">Aptoide aranıyor…</string>
