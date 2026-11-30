@@ -453,6 +453,100 @@ public class DownloadActivity extends Activity {
         }
     };
 
+    private final ApkMirrorSource.Host apkMirrorHost =
+            new ApkMirrorSource.Host() {
+                @Override
+                public String appName() {
+                    return requestedAppName;
+                }
+
+                @Override
+                public long[] versionCodes() {
+                    return validationCodes();
+                }
+
+                @Override
+                public int deviceSdk() {
+                    return Build.VERSION.SDK_INT;
+                }
+
+                @Override
+                public boolean allowSplitArchive() {
+                    return allowSplitArchive;
+                }
+
+                @Override
+                public String httpGet(String url, String referer)
+                        throws IOException {
+                    return DownloadActivity.this.httpGet(url, referer);
+                }
+
+                @Override
+                public void status(int resId) {
+                    setStatus(resId);
+                }
+
+                @Override
+                public boolean isHandoff(IOException error) {
+                    return error instanceof UptodownHandoffException;
+                }
+
+                @Override
+                public boolean isWebFallback(IOException error) {
+                    return DownloadActivity.this
+                            .isApkMirrorWebFallback(error);
+                }
+
+                @Override
+                public void handoffToWeb(String url, String pkg,
+                                         String version, String fileType)
+                        throws IOException {
+                    handoffToApkMirrorWeb(url, pkg, version, fileType);
+                }
+
+                @Override
+                public void cacheIcon(String html, String pkg) {
+                    cacheSourceIcon(html, pkg);
+                }
+
+                @Override
+                public String cachedAppUrl(String pkg) {
+                    return AppSettings.apkMirrorAppUrl(
+                            DownloadActivity.this, pkg);
+                }
+
+                @Override
+                public void saveAppUrl(String pkg, String url) {
+                    AppSettings.setApkMirrorAppUrl(
+                            DownloadActivity.this, pkg, url);
+                }
+
+                @Override
+                public void clearAppUrl(String pkg) {
+                    AppSettings.clearApkMirrorAppUrl(
+                            DownloadActivity.this, pkg);
+                }
+
+                @Override
+                public String firstMatch(String html, String regex) {
+                    return DownloadActivity.this.firstMatch(html, regex);
+                }
+
+                @Override
+                public String decodeHtml(String value) {
+                    return DownloadActivity.this.decodeHtml(value);
+                }
+
+                @Override
+                public File downloadFile(String url, String referer,
+                                         String pkg, String version,
+                                         String fileType)
+                        throws IOException {
+                    return DownloadActivity.this.downloadFile(
+                            url, referer, pkg, version, fileType);
+                }
+            };
+
     /** Set while the user has paused an active download. */
     private volatile boolean paused = false;
     /** True when the source picker paused an active download. */
@@ -6447,8 +6541,10 @@ public class DownloadActivity extends Activity {
         setSourceLabel(R.string.source_label_apkmirror);
         setStatus(R.string.download_searching_apkmirror);
         try {
-            File file = downloadFromApkMirrorSearch(pkg, version, fileType, abis);
-            markSource(SourceSettings.APKMIRROR, true, getString(R.string.source_detail_search));
+            File file = ApkMirrorSource.search(
+                    pkg, version, fileType, abis, apkMirrorHost);
+            markSource(SourceSettings.APKMIRROR, true,
+                    getString(R.string.source_detail_search));
             return file;
         } catch (UptodownHandoffException handoff) {
             throw handoff;
@@ -6763,7 +6859,8 @@ public class DownloadActivity extends Activity {
 
             // /download/?key=... is the intermediate key page.
             if (lower.contains("/download/?key=")) {
-                return downloadFromKeyPage(url, pkg, version, fileType);
+                return ApkMirrorSource.keyPage(
+                        url, pkg, version, fileType, apkMirrorHost);
             }
 
             // -android-apk-download/ is a variant page (APK/APKM/APKS choices).
@@ -6775,10 +6872,13 @@ public class DownloadActivity extends Activity {
                 if (releaseUrl != null) {
                     try {
                         String releaseHtml = httpGet(releaseUrl, null);
-                        String variant = chooseVariant(releaseHtml, fileType, abis);
+                        String variant = ApkMirrorSearch.chooseVariant(
+                                releaseHtml, fileType, abis,
+                                validationCodes(), Build.VERSION.SDK_INT);
                         if (variant != null) {
-                            return downloadFromVariantPage(
-                                    absolute(variant), pkg, version, fileType);
+                            return ApkMirrorSource.variantPage(
+                                    absolute(variant), pkg, version,
+                                    fileType, apkMirrorHost);
                         }
                         HelperLog.info("APKMirror release page had no matching "
                                 + "variant; using the resolver variant");
@@ -6793,14 +6893,19 @@ public class DownloadActivity extends Activity {
                         }
                     }
                 }
-                return downloadFromVariantPage(url, pkg, version, fileType);
+                return ApkMirrorSource.variantPage(
+                        url, pkg, version, fileType, apkMirrorHost);
             }
 
             // -release/ is a version page; pick the best variant for the requested type.
             if (lower.contains("-release/")) {
-                String variant = chooseVariant(httpGet(url, null), fileType, abis);
+                String variant = ApkMirrorSearch.chooseVariant(
+                        httpGet(url, null), fileType, abis,
+                        validationCodes(), Build.VERSION.SDK_INT);
                 if (variant == null) throw new IOException("No APKMirror variant found");
-                return downloadFromVariantPage(absolute(variant), pkg, version, fileType);
+                return ApkMirrorSource.variantPage(
+                        absolute(variant), pkg, version, fileType,
+                        apkMirrorHost);
             }
 
             // /apk/<developer>/<app>/ is an app page; find the requested version first.
@@ -6812,13 +6917,17 @@ public class DownloadActivity extends Activity {
 
                 // If the version is not listed, construct the slug from the latest release.
                 if (versionUrl == null && !TextUtils.isEmpty(version)) {
-                    versionUrl = findExactVersionUrl(appPath, appHtml, version, url);
+                    versionUrl = ApkMirrorSource.findExactVersionUrl(
+                            appPath, appHtml, version, url, apkMirrorHost);
                 }
                 if (versionUrl == null) throw new IOException("No APKMirror version found");
 
-                String variant = chooseVariant(httpGet(absolute(versionUrl), url), fileType, abis);
+                String variant = ApkMirrorSearch.chooseVariant(
+                        httpGet(absolute(versionUrl), url), fileType, abis,
+                        validationCodes(), Build.VERSION.SDK_INT);
                 if (variant == null) throw new IOException("No APKMirror variant found");
-                return downloadFromVariantPage(absolute(variant), pkg, version, fileType);
+                return ApkMirrorSource.variantPage(absolute(variant),
+                        pkg, version, fileType, apkMirrorHost);
             }
 
             // Search URL or anything else: resolve from the first result.
@@ -6841,13 +6950,19 @@ public class DownloadActivity extends Activity {
                 String appVersion = ApkMirrorSearch.findVersionUrl(
                     appHtml, appUrl, version);
                 if (appVersion == null && !TextUtils.isEmpty(version)) {
-                    appVersion = findExactVersionUrl(appUrl, appHtml, version, absolute(appUrl));
+                    appVersion = ApkMirrorSource.findExactVersionUrl(
+                            appUrl, appHtml, version, absolute(appUrl),
+                            apkMirrorHost);
                 }
                 if (appVersion != null) {
-                    String variant = chooseVariant(
-                            httpGet(absolute(appVersion), absolute(appUrl)), fileType, abis);
+                    String variant = ApkMirrorSearch.chooseVariant(
+                            httpGet(absolute(appVersion), absolute(appUrl)),
+                            fileType, abis, validationCodes(),
+                            Build.VERSION.SDK_INT);
                     if (variant != null) {
-                        return downloadFromVariantPage(absolute(variant), pkg, version, fileType);
+                        return ApkMirrorSource.variantPage(
+                                absolute(variant), pkg, version, fileType,
+                                apkMirrorHost);
                     }
                 }
             }
@@ -6896,216 +7011,6 @@ public class DownloadActivity extends Activity {
         // Uptodown's API needs a Cloudflare Turnstile token, which cannot be generated
         // from a plain HTTP request. Fall through to APKMirror/APKPure.
         throw new IOException("Uptodown requires Turnstile");
-    }
-
-    /**
-     * Searches APKMirror by package name, opens the app page, selects the requested
-     * version, and chooses a compatible APK/APKM variant.
-     */
-    private File downloadFromApkMirrorSearch(String pkg, String version,
-                                             String fileType, String[] abis) throws IOException {
-        // APKMirror's advanced search endpoint
-        // (?post_type=app_release&searchtype=apk) is now behind a Cloudflare
-        // challenge for plain HTTP clients. The WordPress ?s= search still
-        // serves normal HTML for many apps and contains the same release
-        // links, so try it first and use the WebView only when Cloudflare
-        // challenges this endpoint too.
-        String cachedApp = AppSettings.apkMirrorAppUrl(this, pkg);
-        if (!TextUtils.isEmpty(cachedApp)) {
-            HelperLog.info("APKMirror cached app URL: " + cachedApp);
-            try {
-                return downloadFromApkMirrorAppPage(cachedApp, pkg, version,
-                        fileType, abis, null);
-            } catch (UptodownHandoffException handoff) {
-                throw handoff;
-            } catch (IOException error) {
-                HelperLog.info("APKMirror cached app URL failed: " + error.getMessage());
-                if (isApkMirrorWebFallback(error)) {
-                    handoffToApkMirrorWeb(cachedApp, pkg, version, fileType);
-                }
-                AppSettings.clearApkMirrorAppUrl(this, pkg);
-            }
-        }
-
-        String searchUrl = APKMIRROR + "/?s=" + URLEncoder.encode(pkg, "UTF-8");
-        HelperLog.info("APKMirror search URL: " + searchUrl);
-        String searchHtml;
-        try {
-            searchHtml = httpGet(searchUrl, null);
-        } catch (IOException error) {
-            if (isApkMirrorWebFallback(error)) {
-                handoffToApkMirrorWeb(searchUrl, pkg, version, fileType);
-            }
-            throw error;
-        }
-        String firstVersion = ApkMirrorSearch.findBestVersionUrl(
-                searchHtml, requestedAppName, pkg, version);
-        HelperLog.info("APKMirror first version URL: " + firstVersion);
-        if (firstVersion == null) {
-            throw new IOException("No matching app on APKMirror");
-        }
-        if (!ApkMirrorSearch.hasPlausibleMatch(
-                searchHtml, requestedAppName, pkg, version)) {
-            HelperLog.info("APKMirror search has no plausible match; skipping app page");
-            throw new IOException("No matching app on APKMirror");
-        }
-
-        // A release URL looks like /apk/<dev>/<app>/<version>-release/. Strip the
-        // version segment to get the app page.
-        String appUrl = ApkMirrorSearch.appPath(firstVersion);
-        if (appUrl.isEmpty()) {
-            throw new IOException("APKMirror app path not found");
-        }
-        String absoluteApp = absolute(appUrl);
-        HelperLog.info("APKMirror app URL: " + absoluteApp);
-        return downloadFromApkMirrorAppPage(absoluteApp, pkg, version,
-                fileType, abis, searchUrl);
-    }
-
-    /**
-     * Opens an APKMirror app page, selects the requested version, and picks a
-     * compatible variant. The page's Play Store link is checked against the
-     * requested package so a bad search result cannot download another app.
-     */
-    private File downloadFromApkMirrorAppPage(String appUrl, String pkg, String version,
-                                              String fileType, String[] abis,
-                                              String referer) throws IOException {
-        String appPath = ApkMirrorSearch.appPath(appUrl);
-        if (appPath.isEmpty()) {
-            throw new IOException("APKMirror app path not found");
-        }
-        String appHtml;
-        try {
-            appHtml = httpGet(absolute(appUrl), referer);
-        } catch (IOException error) {
-            if (isApkMirrorWebFallback(error)) {
-                handoffToApkMirrorWeb(absolute(appUrl), pkg, version, fileType);
-            }
-            throw error;
-        }
-        if (!ApkMirrorSearch.pageMatchesPackage(appHtml, pkg)) {
-            String found = ApkMirrorSearch.playPackage(appHtml);
-            throw new IOException("APKMirror app page is " + found
-                    + ", expected " + pkg);
-        }
-        AppSettings.setApkMirrorAppUrl(this, pkg, absolute(appUrl));
-        cacheSourceIcon(appHtml, pkg);
-        HelperLog.info("APKMirror app HTML length=" + appHtml.length()
-                + " fontBlack=" + appHtml.contains("fontBlack")
-                + " release=" + appHtml.contains("-release/"));
-
-        // Prefer a listed version; if it is missing, try constructing the exact slug.
-        String versionUrl = ApkMirrorSearch.findVersionUrl(
-                appHtml, appPath, version);
-        if (versionUrl == null && !TextUtils.isEmpty(version)) {
-            versionUrl = findExactVersionUrl(appPath, appHtml, version, absolute(appUrl));
-        }
-        HelperLog.info("APKMirror version URL: " + versionUrl);
-        if (versionUrl == null) {
-            // The cached app page exists but does not list this build. Drop it
-            // so the next request searches again instead of reusing the wrong page.
-            AppSettings.clearApkMirrorAppUrl(this, pkg);
-            throw new IOException(TextUtils.isEmpty(version)
-                    ? "No matching version on APKMirror"
-                    : "Requested version " + version + " not found on APKMirror");
-        }
-
-        // The version page lists APK/APKM/APKS variants; choose the best one.
-        String versionHtml;
-        try {
-            versionHtml = httpGet(absolute(versionUrl), absolute(appUrl));
-        } catch (IOException error) {
-            if (isApkMirrorWebFallback(error)) {
-                handoffToApkMirrorWeb(absolute(versionUrl), pkg, version, fileType);
-            }
-            String message = error.getMessage();
-            if (message != null && message.contains("HTTP 404")) {
-                AppSettings.clearApkMirrorAppUrl(this, pkg);
-            }
-            throw error;
-        }
-        String variant = chooseVariant(versionHtml, fileType, abis);
-        HelperLog.info("APKMirror variant URL: " + variant);
-        if (variant == null) {
-            throw new IOException("No download variant on APKMirror");
-        }
-        return downloadFromVariantPage(absolute(variant), pkg, version, fileType);
-    }
-
-    /**
-     * Opens an APKMirror variant page and follows its download button to the key page.
-     */
-    private File downloadFromVariantPage(String variantUrl, String pkg, String version,
-                                         String fileType) throws IOException {
-        HelperLog.info("APKMirror variant page: " + variantUrl);
-        setStatus(R.string.download_checking_apkmirror_page);
-        String html;
-        try {
-            html = httpGet(variantUrl, null);
-        } catch (IOException error) {
-            if (isApkMirrorWebFallback(error)) {
-                handoffToApkMirrorWeb(variantUrl, pkg, version, fileType);
-            }
-            throw error;
-        }
-        if (!ApkMirrorSearch.pageMatchesPackage(html, pkg)) {
-            String found = ApkMirrorSearch.playPackage(html);
-            throw new IOException("APKMirror variant page is " + found
-                    + ", expected " + pkg);
-        }
-
-        int minSdk = ApkMirrorSearch.minSdkFromVariantPage(html);
-        if (minSdk > Build.VERSION.SDK_INT) {
-            throw new ApkMirrorSearch.IncompatibleVariantException(
-                    minSdk, Build.VERSION.SDK_INT);
-        }
-
-        // Newer APKMirror layouts use a downloadButton link; older layouts use the
-        // /download/?key= pattern. Try both before giving up.
-        String keyUrl = firstMatch(html,
-                "class=\"[^\"]*downloadButton[^\"]*\"[^>]*href=\"([^\"]+)\"");
-        if (keyUrl == null) {
-            keyUrl = firstMatch(html, "href=\"([^\"]*download/\\?key=[^\"]+)\"");
-        }
-        HelperLog.info("APKMirror key URL: " + keyUrl);
-        if (keyUrl == null) {
-            throw new IOException("APKMirror download button not found");
-        }
-        return downloadFromKeyPage(absolute(decodeHtml(keyUrl)), pkg, version, fileType);
-    }
-
-    /**
-     * Opens the APKMirror key page and extracts the final download.php link.
-     */
-    private File downloadFromKeyPage(String keyUrl, String pkg, String version,
-                                     String fileType) throws IOException {
-        HelperLog.info("APKMirror key page: " + keyUrl);
-        setStatus(R.string.download_fetching_key);
-        String html;
-        try {
-            html = httpGet(keyUrl, null);
-        } catch (IOException error) {
-            if (isApkMirrorWebFallback(error)) {
-                handoffToApkMirrorWeb(keyUrl, pkg, version, fileType);
-            }
-            throw error;
-        }
-
-        // The final link is normally id="download-link"; keep a fallback regex for
-        // layout changes.
-        String fileUrl = firstMatch(html,
-                "id=\"download-link\"[^>]*href=\"([^\"]+)\"");
-        if (fileUrl == null) {
-            fileUrl = firstMatch(html,
-                    "href=\"(/wp-content/themes/APKMirror/download\\.php\\?id=[^\"]+)\"");
-        }
-        HelperLog.info("APKMirror final URL: " + fileUrl);
-        if (fileUrl == null) {
-            throw new IOException("APKMirror final download link not found");
-        }
-        setStatus(R.string.download_starting_apkmirror);
-        return downloadFile(forceBaseApkUrl(absolute(decodeHtml(fileUrl)), fileType),
-                keyUrl, pkg, version, fileType);
     }
 
     /**
@@ -7299,84 +7204,6 @@ public class DownloadActivity extends Activity {
     // ---------------------------------------------------------------------
     // APKMirror HTML helpers
     // ---------------------------------------------------------------------
-
-    /**
-     * Finds the best release link for the requested version on an APKMirror app page.
-     *
-     * <p>When a version is requested, only an exact match is returned; the method never
-     * silently falls back to the latest version. When no version is requested, stable
-     * releases are preferred over beta releases.</p>
-     */
-    /**
-     * Builds the release URL for the requested version from the latest release slug.
-     *
-     * <p>APKMirror release slugs are predictable. For example, the latest release
-     * {@code youtube-21-42-247-release} can be turned into
-     * {@code youtube-21-30-216-release} for a requested version of {@code 21.30.216}.</p>
-     *
-     * <p>The constructed URL is probed with a GET request; if it 404s, null is returned.</p>
-     */
-    private String findExactVersionUrl(String appPath, String appHtml, String version,
-                                       String referer) {
-        String latest = ApkMirrorSearch.findVersionUrl(
-                appHtml, appPath, null);
-        HelperLog.info("APKMirror exact base latest=" + latest);
-        if (latest == null || TextUtils.isEmpty(version)) {
-            return null;
-        }
-
-        // Remove a trailing slash before splitting the slug.
-        String trimmed = latest.endsWith("/")
-                ? latest.substring(0, latest.length() - 1)
-                : latest;
-        String lastSegment = trimmed.substring(trimmed.lastIndexOf('/') + 1);
-        Matcher matcher = Pattern.compile(
-                "^(.*?-)(\\d+(?:-\\d+)*)-release/?$",
-                Pattern.CASE_INSENSITIVE).matcher(lastSegment);
-        if (!matcher.matches()) {
-            HelperLog.info("APKMirror exact slug did not match: " + lastSegment);
-            return null;
-        }
-
-        // Keep the app-name prefix, replace only the numeric version segment.
-        String prefix = matcher.group(1);
-        String normalized = version.split("-")[0].replace('.', '-');
-        String candidate = appPath + prefix + normalized + "-release/";
-        HelperLog.info("APKMirror exact candidate=" + candidate);
-
-        try {
-            // A successful GET proves the constructed page exists.
-            httpGet(absolute(candidate), referer);
-            HelperLog.info("APKMirror exact version URL: " + candidate);
-            return candidate;
-        } catch (Exception e) {
-            HelperLog.info("APKMirror exact version URL not found: " + candidate);
-            return null;
-        }
-    }
-
-    /**
-     * Picks the best APKMirror variant row for the requested archive type and ABI.
-     *
-     * <p>Preference order:</p>
-     * <ul>
-     *   <li>An exact requested build number first, preferring the first supported
-     *       ABI.</li>
-     *   <li>APK request after that: universal APK, an APK matching the ABI, then
-     *       any APK.</li>
-     *   <li>Bundle request after that: bundle matching the ABI, any bundle, an
-     *       APK matching the ABI, then any APK.</li>
-     * </ul>
-     *
-     * <p>When a build number is requested and the page exposes build numbers but
-     * none matches, this returns {@code null} instead of downloading a wrong
-     * build and only rejecting it later.</p>
-     */
-    private String chooseVariant(String versionHtml, String fileType, String[] abis)
-            throws IOException {
-        return ApkMirrorSearch.chooseVariant(versionHtml, fileType, abis,
-                validationCodes(), Build.VERSION.SDK_INT);
-    }
 
     // ---------------------------------------------------------------------
     // HTTP
