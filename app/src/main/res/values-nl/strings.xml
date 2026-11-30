@@ -532,6 +532,8 @@
     <string name="download_opening_apkcube">APKCube openen…</string>
     <string name="download_apkcube_title">APKCube-download</string>
     <string name="download_apkcube_explanation">De helper opent de download automatisch. Als APKCube om verificatie vraagt, houd de knop ingedrukt tot de ring vol is.</string>
+    <string name="download_forced_apkcube_no_match">APKCube heeft geen match voor deze app. De overige bronnen worden geprobeerd…</string>
+    <string name="download_forced_source_missing">%1$s heeft geen bestand opgeleverd. De overige bronnen worden geprobeerd…</string>
     <string name="download_trying_xapk">APKPure XAPK fallback proberen…</string>
     <string name="download_checking_fdroid">F-Droid controleren…</string>
     <string name="download_searching_aptoide">Zoeken naar Aptoide…</string>

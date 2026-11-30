@@ -19,6 +19,26 @@ and your patches are not affected.
 The full steps are in [SIGNING.md](SIGNING.md). Include this notice in stable
 release notes until the migration is complete.
 
+## [3.3.4-rc.5] - 2026-11-30
+
+<!-- prerelease -->
+Fifth release candidate. 3.3.3 remains the latest stable release. Fixes a
+source-switch race found in rc.4.
+
+### Changed
+
+- Switching to a source that has no match now shows a clear message before the
+  helper continues with the remaining sources, instead of only jumping back to
+  the top of the source list.
+
+### Fixed
+
+- Switching source during a native multi-connection download now waits for the
+  old resolver, including validation, to stop before the selected source
+  starts. Previously the old download kept running, updated the
+  progress/source row, and could hand off while the new source was showing its
+  verification page.
+
 ## [3.3.4-rc.4] - 2026-11-30
 
 <!-- prerelease -->

@@ -115,6 +115,11 @@ final class ResolutionReport {
         return new ArrayList<>(attempts);
     }
 
+    /** The most recently recorded attempt, or null before the first one. */
+    synchronized Attempt lastAttempt() {
+        return attempts.isEmpty() ? null : attempts.get(attempts.size() - 1);
+    }
+
     synchronized Set<String> failedKeys() {
         return new LinkedHashSet<>(failedKeys);
     }
