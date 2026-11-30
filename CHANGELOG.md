@@ -19,6 +19,23 @@ and your patches are not affected.
 The full steps are in [SIGNING.md](SIGNING.md). Include this notice in stable
 release notes until the migration is complete.
 
+## [Unreleased]
+
+### Changed
+
+- The WebView engine moved into `WebFlowView` (settings, cookies, ad
+  blocking, navigation forwarding, download capture and lifecycle). Page
+  decisions still live in `DownloadActivity`.
+
+### Fixed
+
+- Switching the source now starts with the chosen source and continues through
+  the rest of the configured order if it fails, instead of stopping after that
+  one source.
+- Opening the source picker now pauses the active transfer and stops the
+  WebView while the dialog is open. Cancelling resumes; choosing a source
+  closes the old flow.
+
 ## [3.3.4-rc.3] - 2026-11-30
 
 <!-- prerelease -->
