@@ -1,7 +1,9 @@
 package be.alterra.morphehelper;
 
 import static org.junit.Assert.assertEquals;
+import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertNull;
+import static org.junit.Assert.assertTrue;
 
 import org.json.JSONArray;
 import org.json.JSONObject;
@@ -48,5 +50,15 @@ public class UptodownApiTest {
     @Test
     public void returnsNullForAMissingVersion() throws Exception {
         assertNull(UptodownApi.pickRelease(items(), "9.9.9", "apk"));
+    }
+
+    @Test
+    public void webFallbackOnlyRunsForTheLatestVersion() {
+        assertTrue(UptodownApi.canUseWebFallback("4.29.5", "4.29.5"));
+        assertTrue(UptodownApi.canUseWebFallback("v4.29.5", "4.29.5"));
+        assertTrue(UptodownApi.canUseWebFallback("", "4.29.5"));
+        assertTrue(UptodownApi.canUseWebFallback("any", "4.29.5"));
+        assertFalse(UptodownApi.canUseWebFallback("4.30.0", "4.29.5"));
+        assertFalse(UptodownApi.canUseWebFallback("4.30.0", "v4.29.5"));
     }
 }

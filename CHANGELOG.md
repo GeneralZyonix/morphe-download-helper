@@ -19,6 +19,18 @@ and your patches are not affected.
 The full steps are in [SIGNING.md](SIGNING.md). Include this notice in stable
 release notes until the migration is complete.
 
+## [3.3.4-rc.6] - 2026-11-30
+
+<!-- prerelease -->
+Sixth release candidate. 3.3.3 remains the latest stable release. Fixes the
+Uptodown fallback that could stall on an older TeraBox request.
+
+### Fixed
+
+- Uptodown's WebView fallback is skipped when the requested version is not
+  Uptodown's latest. An older request no longer stalls on the latest download
+  page, and the remaining sources, including APKCube, can run.
+
 ## [3.3.4-rc.5] - 2026-11-30
 
 <!-- prerelease -->
