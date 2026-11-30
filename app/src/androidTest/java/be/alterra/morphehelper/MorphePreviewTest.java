@@ -96,7 +96,7 @@ public class MorphePreviewTest {
             scenario.onActivity(activity -> {
                 clickTab(activity, "Downloads");
                 assertTrue(containsText(activity.getWindow().getDecorView(),
-                        "Recent hand-offs and kept APKs"));
+                        activity.getString(R.string.preview_downloads_subtitle)));
             });
         }
     }

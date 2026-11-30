@@ -412,6 +412,27 @@ public class DownloadActivity extends Activity {
     /** Set to true when the user backs out or the activity is destroyed. */
     private volatile boolean cancelled = false;
     private Runnable notificationCancelHandler;
+    private final FdroidSource.Host fdroidHost = new FdroidSource.Host() {
+        @Override
+        public String httpGet(String url, String referer) throws IOException {
+            return DownloadActivity.this.httpGet(url, referer);
+        }
+
+        @Override
+        public boolean matchesRequestedVersion(String name, long code,
+                                               String version, long[] codes) {
+            return DownloadActivity.this.matchesRequestedVersion(
+                    name, code, version, codes);
+        }
+
+        @Override
+        public File download(String url, String referer, String pkg,
+                             String version, String fileType)
+                throws IOException {
+            return DownloadActivity.this.downloadFile(
+                    url, referer, pkg, version, fileType);
+        }
+    };
 
     /** Set while the user has paused an active download. */
     private volatile boolean paused = false;
@@ -7067,61 +7088,8 @@ public class DownloadActivity extends Activity {
      */
     private File downloadFromFdroid(String pkg, String version, long[] versionCodes,
                                     String fileType) throws IOException {
-        String apiUrl = "https://f-droid.org/api/v1/packages/"
-                + URLEncoder.encode(pkg, "UTF-8");
-        String json = httpGet(apiUrl, null);
-        try {
-            JSONObject root = new JSONObject(json);
-            JSONArray packages = root.optJSONArray("packages");
-            if (packages == null || packages.length() == 0) {
-                throw new IOException("F-Droid has no packages");
-            }
-
-            boolean noVersionRequested = TextUtils.isEmpty(version)
-                    && (versionCodes == null || versionCodes.length == 0);
-            JSONObject selected = null;
-            for (int i = 0; i < packages.length(); i++) {
-                JSONObject entry = packages.getJSONObject(i);
-                String entryVersion = entry.optString("versionName", "");
-                long entryCode = entry.optLong("versionCode", -1);
-                if (!noVersionRequested && matchesRequestedVersion(
-                        entryVersion, entryCode, version, versionCodes)) {
-                    selected = entry;
-                    break;
-                }
-            }
-
-            if (selected == null && TextUtils.isEmpty(version)
-                    && (versionCodes == null || versionCodes.length == 0)) {
-                int suggested = root.optInt("suggestedVersionCode", -1);
-                for (int i = 0; i < packages.length(); i++) {
-                    JSONObject entry = packages.getJSONObject(i);
-                    if (entry.optLong("versionCode", -1) == suggested) {
-                        selected = entry;
-                        break;
-                    }
-                }
-                if (selected == null) {
-                    selected = packages.getJSONObject(0);
-                }
-            }
-
-            if (selected == null) {
-                throw new IOException("Requested version not found on F-Droid");
-            }
-            long selectedCode = selected.optLong("versionCode", -1);
-            String apkName = selected.optString("apkName", "");
-            if (TextUtils.isEmpty(apkName)) {
-                if (selectedCode <= 0) {
-                    throw new IOException("F-Droid package has no APK");
-                }
-                apkName = pkg + "_" + selectedCode + ".apk";
-            }
-            return downloadFile("https://f-droid.org/repo/" + apkName,
-                    "https://f-droid.org", pkg, version, fileType);
-        } catch (JSONException e) {
-            throw new IOException("F-Droid response parse failed", e);
-        }
+        return FdroidSource.resolve(pkg, version, versionCodes, fileType,
+                fdroidHost);
     }
 
     /**

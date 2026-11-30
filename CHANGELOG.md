@@ -19,6 +19,32 @@ and your patches are not affected.
 The full steps are in [SIGNING.md](SIGNING.md). Include this notice in stable
 release notes until the migration is complete.
 
+## [Unreleased]
+
+### Added
+
+- **Downloads search and filters**: search by app, package, version, source,
+  or file name; filter **All**, **On device**, and **Missing**; long-press a
+  local APK to select several and delete them together. Changing the search or
+  filter leaves selection mode so hidden files cannot be deleted by accident.
+- **Storage dashboard**: **Settings → Downloads & storage** shows how many
+  APKs are cached and how much space they use.
+- **Source health**: per-source success counts, success rate, and last result,
+  with a Reset action. Source rows show a compact success rate once a source
+  has been tried at least three times.
+- **Settings search** on the Settings tab and the full settings screen.
+- **Share details** on a failed download, using the same sanitized report as
+  **Copy details**.
+- **Cancel** from the download notification.
+- Predictive back on Android 13+ for the main screen and the download screen.
+- Wide-screen content is capped at 720dp on the download screen and main tabs.
+
+### Changed
+
+- Morphe request parsing moved into `MorpheRequest`.
+- Added instrumented protocol 1, 2, and 3 boundary tests for request fields,
+  the minimum-SDK gate, and the device build code.
+
 ## [3.3.4-rc.1] - 2026-11-30
 
 <!-- prerelease -->
