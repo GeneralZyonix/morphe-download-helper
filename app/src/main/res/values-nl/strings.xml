@@ -490,6 +490,7 @@
     <string name="download_error_page_failed">De downloadpagina kan niet worden geladen.</string>
     <string name="download_error_apkcube_not_found">APKCube kon deze app niet vinden.</string>
     <string name="download_error_uptodown_latest">Uptodown heeft alleen %1$s; gevraagd is %2$s.</string>
+    <string name="download_error_no_standalone_apk">Er is geen losstaande APK gevonden. Sommige bronnen hebben alleen splitbundels (APKS/XAPK), maar Morphe vroeg om een APK.</string>
     <string name="download_retry_resume">Verbinding verbroken. Hervatten (%1$d/%2$d)…</string>
     <string name="download_downloading_from">Downloaden vanaf %1$s…</string>
     <string name="download_source_label">Bron: %1$s</string>
@@ -533,6 +534,7 @@
     <string name="download_opening_apkcube">APKCube openen…</string>
     <string name="download_apkcube_title">APKCube-download</string>
     <string name="download_apkcube_explanation">De helper opent de download automatisch. Als APKCube om verificatie vraagt, houd de knop ingedrukt tot de ring vol is.</string>
+    <string name="download_apkcube_manual">De helper kon de download niet automatisch starten. Tik op Downloaden op de APKCube-pagina.</string>
     <string name="download_forced_apkcube_no_match">APKCube heeft geen match voor deze app. De overige bronnen worden geprobeerd…</string>
     <string name="download_forced_source_missing">%1$s heeft geen bestand opgeleverd. De overige bronnen worden geprobeerd…</string>
     <string name="download_trying_xapk">APKPure XAPK fallback proberen…</string>

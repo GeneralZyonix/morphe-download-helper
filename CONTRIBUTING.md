@@ -35,6 +35,17 @@ Instrumentation tests need an emulator or device:
 Both product flavors (`icon` and `noicon`) should build. Release builds are signed
 with the debug key for sideloading.
 
+For a release candidate, also run these manual smoke tests on a real device:
+
+- **APKCube**: request an app that APKCube has. Confirm the result page
+  advances to the version page, the Download button opens the verification
+  dialog, and the bundle chooser starts the file after the hold check.
+- **Source switch**: start a large Uptodown download, open **Switch source**,
+  and choose APKCube. Confirm the old transfer stops before the new source
+  starts and no old progress or hand-off races the new flow.
+- **No-match switch**: choose a source that does not have the app. Confirm the
+  “no match; continuing with the remaining sources” message appears.
+
 ## Pull requests
 
 - Describe the user-visible change and how you tested it.
