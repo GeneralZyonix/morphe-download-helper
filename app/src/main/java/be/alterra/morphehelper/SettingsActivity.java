@@ -1994,36 +1994,24 @@ public class SettingsActivity extends Activity {
                     chooseLocation(which);
                 })
                 .show());
-        card.addView(folder);
 
         long[] usage = cachedApkUsage();
         String usageValue = usage[0] == 0
                 ? getString(R.string.settings_storage_usage_empty)
                 : getString(R.string.settings_storage_usage_value,
                         (int) usage[0], formatBytes(usage[1]));
-        card.addView(settingRow(
-                getString(R.string.settings_storage_usage), usageValue));
+        LinearLayout usageRow = settingRow(
+                getString(R.string.settings_storage_usage), usageValue);
+        usageRow.setClickable(false);
+        usageRow.setFocusable(false);
+        if (usageRow.getChildCount() > 1) {
+            usageRow.getChildAt(usageRow.getChildCount() - 1)
+                    .setVisibility(View.GONE);
+        }
         TextView usageNote = text(
                 getString(R.string.settings_storage_usage_detail),
                 11, MUTED, false);
         usageNote.setPadding(0, dp(2), 0, dp(10));
-        card.addView(usageNote);
-
-        LinearLayout clearDownloads = settingRow(
-                getString(R.string.main_delete_all_downloads), "");
-        clearDownloads.setOnClickListener(v -> ThemeManager.dialog(this)
-                .setTitle(R.string.main_delete_all_title)
-                .setMessage(R.string.main_delete_all_message)
-                .setNegativeButton(R.string.common_cancel, null)
-                .setPositiveButton(R.string.common_delete, (dialog, which) -> {
-                    int deleted = AppSettings.deleteAllDownloads(this);
-                    Toast.makeText(this,
-                            getString(R.string.main_delete_all_done, deleted),
-                            Toast.LENGTH_SHORT).show();
-                    scheduleSectionRebuild(SECTION_STORAGE);
-                })
-                .show());
-        card.addView(clearDownloads);
 
         String retention = AppSettings.retention(this);
         String retentionLabel;
@@ -2158,6 +2146,8 @@ public class SettingsActivity extends Activity {
         card.addView(maxNote);
         addGroupLabel(card, R.string.settings_group_storage);
         card.addView(folder);
+        card.addView(usageRow);
+        card.addView(usageNote);
         card.addView(keep);
         card.addView(note);
         card.addView(delete);
