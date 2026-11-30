@@ -19,6 +19,25 @@ and your patches are not affected.
 The full steps are in [SIGNING.md](SIGNING.md). Include this notice in stable
 release notes until the migration is complete.
 
+## [3.3.4-rc.8] - 2026-11-30
+
+<!-- prerelease -->
+Eighth release candidate. 3.3.3 remains the latest stable release. Uses the
+APKCube link from Morphe directly and avoids the Uptodown web stall for
+TeraBox 4.30.0.
+
+### Changed
+
+- A Morphe resolver or web-search link that points at APKCube now opens the
+  exact APKCube version page immediately, before APKMirror, APKPure and
+  Uptodown, instead of being rejected as an unsupported fallback.
+- The APKCube manual fallback hint now waits 15 seconds before appearing.
+
+### Fixed
+
+- TeraBox 4.30.0 no longer stalls on Uptodown's latest page when the patch
+  source already supplies an APKCube link.
+
 ## [3.3.4-rc.7] - 2026-11-30
 
 <!-- prerelease -->

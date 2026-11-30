@@ -1437,6 +1437,17 @@ public class DownloadActivity extends Activity {
         startWebFlow("apkcube", url, pkg, version, fileType);
     }
 
+    /** Opens an exact APKCube page supplied by a Morphe or web-search link. */
+    private File handoffToApkCubeWeb(String url, String pkg, String version,
+                                     String fileType) throws IOException {
+        main.post(() -> {
+            setStatus(R.string.download_opening_apkcube);
+            progress.setIndeterminate(true);
+            startApkCubeWebFlow(url, pkg, version, fileType);
+        });
+        throw new UptodownHandoffException();
+    }
+
     /**
      * APKCube's downloader accepts the package, an exact build number, and an
      * ABI as query parameters, so the WebView opens on the right result.
@@ -2439,7 +2450,7 @@ public class DownloadActivity extends Activity {
                             clicks++;
                             if(clicks>240){clearInterval(clickTimer);return;}
                             if(!window.__mhApkCubeAutoClickGaveUp
-                                &&clicks>=20){
+                                &&clicks>=30){
                                 if(!window.__mhApkCubeClicked
                                     ||!document.querySelector('[role=dialog]')){
                                     window.__mhApkCubeAutoClickGaveUp=true;
@@ -2780,7 +2791,7 @@ public class DownloadActivity extends Activity {
         }
         if ("apkcube".equals(webSource) && !challenge && !uptodownHandled
                 && webReadyLogged && !apkCubeManualHintShown
-                && System.currentTimeMillis() - webLastProgressAt >= 10_000) {
+                && System.currentTimeMillis() - webLastProgressAt >= 15_000) {
             apkCubeManualHintShown = true;
             HelperLog.info("APKCube page ready without a download; "
                     + "showing the manual hint");
@@ -7147,6 +7158,19 @@ public class DownloadActivity extends Activity {
 
         // GitHub fallback URLs are deliberately deferred until after the normal APK
         // sources have been tried. They are remembered by resolve() instead.
+
+        // A Morphe or web-search link that points at APKCube is an exact hint
+        // that APKCube has the build. Open its WebView immediately instead of
+        // walking through APKMirror, APKPure and Uptodown first.
+        if (isHost(host, "apkcube.com")) {
+            HelperLog.info("Fallback host is APKCube");
+            if (!SourceSettings.isEnabled(this, SourceSettings.APKCUBE)) {
+                throw new IOException("APKCube source is disabled");
+            }
+            activeSourceKey = SourceSettings.APKCUBE;
+            activeSourceName = sourceLabelForKey(SourceSettings.APKCUBE);
+            return handoffToApkCubeWeb(url, pkg, version, fileType);
+        }
 
         // Uptodown support is kept for future use but disabled at the feature-switch level.
         if (isHost(host, "uptodown.com")) {
