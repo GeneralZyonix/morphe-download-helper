@@ -19,6 +19,24 @@ and your patches are not affected.
 The full steps are in [SIGNING.md](SIGNING.md). Include this notice in stable
 release notes until the migration is complete.
 
+## [3.3.4-rc.9] - 2026-11-30
+
+<!-- prerelease -->
+Ninth release candidate. 3.3.3 remains the latest stable release. Fixes the
+Morphe-link status and improves APKCube verification guidance.
+
+### Changed
+
+- The APKCube verification hint now explains the hold and Cloudflare steps and
+  points to the page’s reload button.
+- APKCube challenge waits now time out after 2 minutes instead of 5, so a
+  stuck challenge continues to the next source sooner.
+
+### Fixed
+
+- The Morphe Link row no longer shows Failed when its resolver or web-search
+  link is what opened APKCube; it now shows OK with an “APKCube link” detail.
+
 ## [3.3.4-rc.8] - 2026-11-30
 
 <!-- prerelease -->

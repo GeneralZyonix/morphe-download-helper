@@ -568,6 +568,7 @@
     <string name="download_apkcube_title">APKCube download</string>
     <string name="download_apkcube_explanation">The helper opens the download automatically. If APKCube asks for verification, hold the button until the ring is full.</string>
     <string name="download_apkcube_manual">The helper could not start the download automatically. Tap Download on the APKCube page.</string>
+    <string name="download_apkcube_verification_body">Hold the button until the ring is full. If a Cloudflare check appears, complete it; if it is stuck, use the reload button above the page.</string>
     <string name="download_forced_apkcube_no_match">APKCube has no match for this app. Trying the remaining sources…</string>
     <string name="download_forced_source_missing">%1$s did not produce a file. Trying the remaining sources…</string>
     <string name="download_trying_xapk">Trying APKPure XAPK fallback…</string>
@@ -603,6 +604,7 @@
     <string name="source_detail_resolver_no_file">Resolver did not produce a file</string>
     <string name="source_detail_no_resolver_result">No resolver result</string>
     <string name="source_detail_fallback_link">fallback link</string>
+    <string name="source_detail_apkcube_link">APKCube link</string>
     <string name="source_detail_web_search">Morphe web search</string>
     <string name="source_detail_search">search</string>
     <string name="source_detail_xapk_fallback">XAPK fallback</string>

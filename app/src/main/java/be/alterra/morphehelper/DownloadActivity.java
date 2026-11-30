@@ -2822,7 +2822,9 @@ public class DownloadActivity extends Activity {
                 logWebFlowState("CHALLENGE_TIMEOUT", "");
                 failWebFlowFast(getString(R.string.download_error_page_timeout_detail));
             };
-            main.postDelayed(challengeTimeout, CHALLENGE_TIMEOUT_MS);
+            long challengeMs = "apkcube".equals(webSource)
+                    ? 2 * 60_000L : CHALLENGE_TIMEOUT_MS;
+            main.postDelayed(challengeTimeout, challengeMs);
         } else {
             logWebFlowState("CHALLENGE_CLEARED", "");
             if ("apkcube".equals(webSource)) {
@@ -4746,7 +4748,7 @@ public class DownloadActivity extends Activity {
             action = getString(R.string.download_open_page);
         } else if ("apkcube-verification".equals(source)) {
             title = getString(R.string.download_verification_title);
-            body = getString(R.string.download_verification_body);
+            body = getString(R.string.download_apkcube_verification_body);
             action = getString(R.string.download_open_page);
         } else if ("apkcube-manual".equals(source)) {
             title = getString(R.string.download_apkcube_title);
@@ -6463,6 +6465,7 @@ public class DownloadActivity extends Activity {
 
     private File customMorphe(String pkg, String version, long[] codes,
                               String fileType, String[] abis) throws IOException {
+        String fallbackFailure = null;
         // A non-phone build must use Morphe's form-factor-aware search before a
         // package/version/ABI resolver that knows nothing about form factors.
         boolean webSearchTried = false;
@@ -6547,9 +6550,9 @@ public class DownloadActivity extends Activity {
                     HelperLog.error("Morphe resolver direct file failed", failed);
                 }
             }
-            markSource(SourceSettings.FALLBACK, false, getString(R.string.source_detail_resolver_no_file));
+            fallbackFailure = getString(R.string.source_detail_resolver_no_file);
         } else {
-            markSource(SourceSettings.FALLBACK, false, getString(R.string.source_detail_no_resolver_result));
+            fallbackFailure = getString(R.string.source_detail_no_resolver_result);
         }
 
         if (!webSearchTried) {
@@ -6596,10 +6599,13 @@ public class DownloadActivity extends Activity {
                         throw handoff;
                     } catch (Exception failed) {
                         HelperLog.error("Fallback failed", failed);
-                        markSource(SourceSettings.FALLBACK, false, failed.getMessage());
+                        fallbackFailure = failed.getMessage();
                     }
                 }
             }
+        }
+        if (fallbackFailure != null) {
+            markSource(SourceSettings.FALLBACK, false, fallbackFailure);
         }
         return null;
     }
@@ -7169,6 +7175,8 @@ public class DownloadActivity extends Activity {
             }
             activeSourceKey = SourceSettings.APKCUBE;
             activeSourceName = sourceLabelForKey(SourceSettings.APKCUBE);
+            markSource(SourceSettings.FALLBACK, true,
+                    getString(R.string.source_detail_apkcube_link));
             return handoffToApkCubeWeb(url, pkg, version, fileType);
         }
 

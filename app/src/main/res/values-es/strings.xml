@@ -546,6 +546,7 @@
     <string name="download_apkcube_title">Descarga de APKCube</string>
     <string name="download_apkcube_explanation">El ayudante abre la descarga automáticamente. Si APKCube pide verificación, mantén pulsado el botón hasta que el anillo se llene.</string>
     <string name="download_apkcube_manual">El ayudante no pudo iniciar la descarga automáticamente. Pulsa Descargar en la página de APKCube.</string>
+    <string name="download_apkcube_verification_body">Mantén pulsado el botón hasta que el anillo se llene. Si aparece una comprobación de Cloudflare, complétala; si se atasca, usa el botón de recargar encima de la página.</string>
     <string name="download_forced_apkcube_no_match">APKCube no tiene coincidencias para esta app. Probando las fuentes restantes…</string>
     <string name="download_forced_source_missing">%1$s no produjo un archivo. Probando las fuentes restantes…</string>
     <string name="download_trying_xapk">Probando la alternativa XAPK de APKPure…</string>
@@ -580,6 +581,7 @@
     <string name="source_detail_resolver_no_file">El resolvedor no produjo un archivo</string>
     <string name="source_detail_no_resolver_result">Sin resultado del resolvedor</string>
     <string name="source_detail_fallback_link">enlace alternativo</string>
+    <string name="source_detail_apkcube_link">Enlace de APKCube</string>
     <string name="source_detail_web_search">Búsqueda web de Morphe</string>
     <string name="source_detail_search">búsqueda</string>
     <string name="source_detail_xapk_fallback">alternativa XAPK</string>

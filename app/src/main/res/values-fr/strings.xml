@@ -408,6 +408,7 @@
     <string name="source_detail_resolver_no_file">Le résolveur n’a produit aucun fichier</string>
     <string name="source_detail_no_resolver_result">Aucun résultat du résolveur</string>
     <string name="source_detail_fallback_link">lien de secours</string>
+    <string name="source_detail_apkcube_link">Lien APKCube</string>
     <string name="source_detail_search">recherche</string>
     <string name="source_detail_xapk_fallback">repli XAPK</string>
     <string name="source_detail_package_api">API du paquet</string>
@@ -778,6 +779,7 @@
     <string name="download_apkcube_title">Téléchargement APKCube</string>
     <string name="download_apkcube_explanation">Le helper ouvre le téléchargement automatiquement. Si APKCube demande une vérification, maintenez le bouton jusqu’à ce que l’anneau soit plein.</string>
     <string name="download_apkcube_manual">Le helper n’a pas pu démarrer le téléchargement automatiquement. Appuyez sur Download sur la page APKCube.</string>
+    <string name="download_apkcube_verification_body">Maintenez le bouton jusqu’à ce que l’anneau soit plein. Si une vérification Cloudflare apparaît, complétez-la ; si elle reste bloquée, utilisez le bouton d’actualisation au-dessus de la page.</string>
     <string name="download_forced_apkcube_no_match">APKCube n’a pas de correspondance pour cette app. Essai des sources restantes…</string>
     <string name="download_forced_source_missing">%1$s n’a pas fourni de fichier. Essai des sources restantes…</string>
     <string name="source_detail_direct_xapk">XAPK direct</string>

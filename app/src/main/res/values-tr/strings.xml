@@ -546,6 +546,7 @@
     <string name="download_apkcube_title">APKCube indirmesi</string>
     <string name="download_apkcube_explanation">Yardımcı indirmeyi otomatik olarak açar. APKCube doğrulama isterse, halka dolana kadar düğmeyi basılı tutun.</string>
     <string name="download_apkcube_manual">Yardımcı indirmeyi otomatik olarak başlatamadı. APKCube sayfasında İndir\'e dokunun.</string>
+    <string name="download_apkcube_verification_body">Halka dolana kadar düğmeyi basılı tutun. Cloudflare doğrulaması çıkarsa tamamlayın; takılırsa sayfanın üstündeki yenile düğmesini kullanın.</string>
     <string name="download_forced_apkcube_no_match">APKCube bu uygulama için eşleşme bulamadı. Kalan kaynaklar deneniyor…</string>
     <string name="download_forced_source_missing">%1$s bir dosya üretmedi. Kalan kaynaklar deneniyor…</string>
     <string name="download_trying_xapk">APKPure XAPK yedeği deneniyor…</string>
@@ -580,6 +581,7 @@
     <string name="source_detail_resolver_no_file">Çözümleyici dosya üretmedi</string>
     <string name="source_detail_no_resolver_result">Çözümleyici sonucu yok</string>
     <string name="source_detail_fallback_link">yedek bağlantı</string>
+    <string name="source_detail_apkcube_link">APKCube bağlantısı</string>
     <string name="source_detail_web_search">Morphe web araması</string>
     <string name="source_detail_search">arama</string>
     <string name="source_detail_xapk_fallback">XAPK yedeği</string>
