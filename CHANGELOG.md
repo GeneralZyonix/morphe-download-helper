@@ -42,6 +42,8 @@ release notes until the migration is complete.
 ### Changed
 
 - Morphe request parsing moved into `MorpheRequest`.
+- The F-Droid resolver moved into `FdroidSource`, the first source-level
+  extraction from `DownloadActivity`.
 - Added instrumented protocol 1, 2, and 3 boundary tests for request fields,
   the minimum-SDK gate, and the device build code.
 
