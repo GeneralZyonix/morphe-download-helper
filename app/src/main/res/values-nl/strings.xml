@@ -535,6 +535,7 @@
     <string name="download_apkcube_title">APKCube-download</string>
     <string name="download_apkcube_explanation">De helper opent de download automatisch. Als APKCube om verificatie vraagt, houd de knop ingedrukt tot de ring vol is.</string>
     <string name="download_apkcube_manual">De helper kon de download niet automatisch starten. Tik op Downloaden op de APKCube-pagina.</string>
+    <string name="download_apkcube_verification_body">Houd de knop ingedrukt tot de ring vol is. Als er een Cloudflare-controle verschijnt, voltooi die; als hij vastloopt, gebruik de herlaadknop boven de pagina.</string>
     <string name="download_forced_apkcube_no_match">APKCube heeft geen match voor deze app. De overige bronnen worden geprobeerd…</string>
     <string name="download_forced_source_missing">%1$s heeft geen bestand opgeleverd. De overige bronnen worden geprobeerd…</string>
     <string name="download_trying_xapk">APKPure XAPK fallback proberen…</string>
@@ -564,6 +565,7 @@
     <string name="source_detail_resolver_no_file">De Resolver heeft geen bestand geproduceerd</string>
     <string name="source_detail_no_resolver_result">Geen oplossingsresultaat</string>
     <string name="source_detail_fallback_link">terugval link</string>
+    <string name="source_detail_apkcube_link">APKCube-link</string>
     <string name="source_detail_web_search">Morphe-webzoekopdracht</string>
     <string name="source_detail_search">zoeken</string>
     <string name="source_detail_xapk_fallback">XAPK terugval</string>
