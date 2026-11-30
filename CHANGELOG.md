@@ -68,6 +68,7 @@ Morphe protocol v3 support from 3.3.4-rc.1.
 - Morphe request parsing moved into `MorpheRequest`.
 - The F-Droid resolver moved into `FdroidSource`, the first source-level
   extraction from `DownloadActivity`.
+- The APKPure API resolver moved into `ApkPureSource`.
 - Added instrumented protocol 1, 2, and 3 boundary tests for request fields,
   the minimum-SDK gate, and the device build code.
 

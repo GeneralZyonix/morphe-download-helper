@@ -152,10 +152,7 @@ public class DownloadActivity extends Activity {
     /** Base URL used to turn relative APKMirror links into absolute URLs. */
     private static final String APKMIRROR = "https://www.apkmirror.com";
 
-    /** APKPure app API used to resolve versions without the WebView. */
-    private static final String APKPURE_API =
-            "https://tapi.pureapk.com/v3/get_app_his_version";
-
+    /** Appteka app API. */
     private static final String APPTEKA_API =
             "https://appteka.store/api/1/app/info";
 
@@ -431,6 +428,28 @@ public class DownloadActivity extends Activity {
                 throws IOException {
             return DownloadActivity.this.downloadFile(
                     url, referer, pkg, version, fileType);
+        }
+    };
+
+    private final ApkPureSource.Host apkPureHost = new ApkPureSource.Host() {
+        @Override
+        public OkHttpClient metadataClient() {
+            return METADATA_HTTP;
+        }
+
+        @Override
+        public boolean isSplitType(String fileType) {
+            return DownloadActivity.this.isSplitType(fileType);
+        }
+
+        @Override
+        public boolean allowSplitArchive() {
+            return allowSplitArchive;
+        }
+
+        @Override
+        public boolean preferGitHubRelease() {
+            return githubResolverHint;
         }
     };
 
@@ -7207,59 +7226,10 @@ public class DownloadActivity extends Activity {
     /** Resolves APKPure's API metadata without starting the file download. */
     private ApkPureAssets.Asset resolveApkPureApiAsset(String pkg, String version,
                                                        long[] versionCodes,
-                                                       String fileType) throws IOException {
-        String url = APKPURE_API + "?package_name="
-                + URLEncoder.encode(pkg, "UTF-8") + "&hl=en";
-        Request request = new Request.Builder()
-                .url(url)
-                .header("User-Agent", "APKPure/3.20.0 (Android 14)")
-                .header("Ual-Access-Businessid", "projecta")
-                .header("Ual-Access-ProjectA", "{\"device_info\":{\"os_ver\":\"34\"}}")
-                .header("Accept", "application/json")
-                .build();
-
-        HelperLog.info("APKPure API " + url);
-        String body;
-        try (Response response = METADATA_HTTP.newCall(request).execute()) {
-            HelperLog.info("APKPure API -> HTTP " + response.code());
-            if (!response.isSuccessful()) {
-                throw new IOException("HTTP " + response.code() + " from APKPure API");
-            }
-            ResponseBody responseBody = response.body();
-            body = responseBody == null ? "" : responseBody.string();
-        }
-
-        JSONObject root;
-        try {
-            root = new JSONObject(body);
-        } catch (JSONException e) {
-            throw new IOException("APKPure API returned invalid JSON", e);
-        }
-        JSONArray list = root.optJSONArray("version_list");
-        if (list == null || list.length() == 0) {
-            throw new IOException("APKPure API returned no versions");
-        }
-
-        boolean splitRequested = isSplitType(fileType);
-        ApkPureAssets.Asset best = ApkPureAssets.pick(
-                list, version, versionCodes, splitRequested);
-        if (best == null) {
-            throw new IOException(splitRequested
-                    ? "No split archive found for this version on APKPure"
-                    : "Requested version not found on APKPure");
-        }
-        if (best.split() && !allowSplitArchive && !splitRequested) {
-            throw new IOException("APKPure only has a split archive for this version");
-        }
-        if (best.split() && githubResolverHint && !splitRequested) {
-            throw new IOException("APKPure only has a split archive; "
-                    + "keeping the GitHub release for this patch source");
-        }
-
-        HelperLog.info("APKPure API asset: " + best.versionName
-                + " code=" + best.versionCode
-                + " type=" + best.type + " size=" + best.size);
-        return best;
+                                                       String fileType)
+            throws IOException {
+        return ApkPureSource.resolveAsset(
+                pkg, version, versionCodes, fileType, apkPureHost);
     }
 
     /** Downloads one resolved APKPure asset with the correct referer/type. */
