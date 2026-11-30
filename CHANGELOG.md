@@ -19,7 +19,11 @@ and your patches are not affected.
 The full steps are in [SIGNING.md](SIGNING.md). Include this notice in stable
 release notes until the migration is complete.
 
-## [Unreleased]
+## [3.3.4-rc.6] - 2026-11-30
+
+<!-- prerelease -->
+Sixth release candidate. 3.3.3 remains the latest stable release. Fixes the
+Uptodown fallback that could stall on an older TeraBox request.
 
 ### Fixed
 
