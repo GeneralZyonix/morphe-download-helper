@@ -6821,11 +6821,19 @@ public class DownloadActivity extends Activity {
             throw handoff;
         } catch (Exception error) {
             HelperLog.error("Uptodown API failed", error);
-            if (app != null) {
+            if (app != null
+                    && UptodownApi.canUseWebFallback(version, app.lastVersion)) {
                 handoffToUptodownWeb(
                         uptodownWebUrl(app, release), pkg, version, fileType);
             }
-            markSource(SourceSettings.UPTODOWN, false, error.getMessage());
+            String message = error.getMessage();
+            if (app != null && !TextUtils.isEmpty(app.lastVersion)
+                    && !UptodownApi.canUseWebFallback(version, app.lastVersion)) {
+                message = getString(R.string.download_error_uptodown_latest,
+                        app.lastVersion, version);
+                HelperLog.info("Uptodown web fallback skipped: " + message);
+            }
+            markSource(SourceSettings.UPTODOWN, false, message);
             return null;
         }
     }

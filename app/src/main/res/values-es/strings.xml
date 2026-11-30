@@ -500,6 +500,7 @@
     <string name="download_error_page_timeout_detail">Se agotó el tiempo de espera de la página de descarga</string>
     <string name="download_error_page_failed">La página de descarga no se pudo cargar.</string>
     <string name="download_error_apkcube_not_found">APKCube no pudo encontrar esta aplicación.</string>
+    <string name="download_error_uptodown_latest">Uptodown solo tiene %1$s; se solicitó %2$s.</string>
     <string name="download_retry_resume">Conexión perdida. Reanudando (%1$d/%2$d)…</string>
     <string name="download_downloading_from">Descargando desde %1$s…</string>
     <string name="download_source_label">Fuente: %1$s</string>

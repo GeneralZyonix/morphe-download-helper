@@ -19,6 +19,14 @@ and your patches are not affected.
 The full steps are in [SIGNING.md](SIGNING.md). Include this notice in stable
 release notes until the migration is complete.
 
+## [Unreleased]
+
+### Fixed
+
+- Uptodown's WebView fallback is skipped when the requested version is not
+  Uptodown's latest. An older request no longer stalls on the latest download
+  page, and the remaining sources, including APKCube, can run.
+
 ## [3.3.4-rc.5] - 2026-11-30
 
 <!-- prerelease -->

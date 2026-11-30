@@ -195,9 +195,31 @@ final class UptodownApi {
                 : "Requested version " + requested + " not found on Uptodown");
     }
 
+    /**
+     * Uptodown's web download page only serves the latest release. If the
+     * request pins an older version, opening that page can only lead to a
+     * version mismatch, so skip the WebView and let the remaining sources run.
+     */
+    static boolean canUseWebFallback(String requested, String latest) {
+        String want = requested == null ? "" : requested.trim();
+        if (want.isEmpty() || "any".equalsIgnoreCase(want)) {
+            return true;
+        }
+        String have = latest == null ? "" : latest.trim();
+        if (have.isEmpty()) {
+            return true;
+        }
+        while (want.startsWith("v") || want.startsWith("V")) {
+            want = want.substring(1);
+        }
+        while (have.startsWith("v") || have.startsWith("V")) {
+            have = have.substring(1);
+        }
+        return want.equalsIgnoreCase(have);
+    }
+
     /** Package-private for unit tests. */
-    static Release pickRelease(JSONArray items, String requested, String wantedKind) {
-        boolean hasRequested = requested != null && !requested.isEmpty();
+    static Release pickRelease(JSONArray items, String requested, String wantedKind) {        boolean hasRequested = requested != null && !requested.isEmpty();
         boolean hasKind = wantedKind != null && !wantedKind.isEmpty();
         for (int i = 0; i < items.length(); i++) {
             JSONObject item = items.optJSONObject(i);

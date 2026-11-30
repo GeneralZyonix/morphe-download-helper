@@ -767,6 +767,7 @@
     <string name="settings_github_share_failed">Aucune appli disponible pour partager cette source.</string>
     <string name="download_trying_next_source">Essai de la source de téléchargement suivante.</string>
     <string name="download_error_apkcube_not_found">APKCube n’a pas trouvé cette appli.</string>
+    <string name="download_error_uptodown_latest">Uptodown ne propose que %1$s ; %2$s est demandé.</string>
     <string name="source_label_apkcube">APKCube</string>
     <string name="source_label_apkcube_webview">APKCube WebView</string>
     <string name="source_label_uptodown">API Uptodown</string>

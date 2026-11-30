@@ -522,6 +522,7 @@
     <string name="download_error_page_timeout_detail">Timed out waiting for the download page</string>
     <string name="download_error_page_failed">The download page failed to load.</string>
     <string name="download_error_apkcube_not_found">APKCube could not find this app.</string>
+    <string name="download_error_uptodown_latest">Uptodown only has %1$s; requested %2$s.</string>
     <string name="download_retry_resume">Connection lost. Resuming (%1$d/%2$d)…</string>
     <string name="download_downloading_from">Downloading from %1$s…</string>
     <string name="download_source_label">Source: %1$s</string>

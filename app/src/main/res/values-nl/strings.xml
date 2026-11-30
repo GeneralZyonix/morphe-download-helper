@@ -489,6 +489,7 @@
     <string name="download_error_page_timeout_detail">Er is een time-out opgetreden tijdens het wachten op de downloadpagina</string>
     <string name="download_error_page_failed">De downloadpagina kan niet worden geladen.</string>
     <string name="download_error_apkcube_not_found">APKCube kon deze app niet vinden.</string>
+    <string name="download_error_uptodown_latest">Uptodown heeft alleen %1$s; gevraagd is %2$s.</string>
     <string name="download_retry_resume">Verbinding verbroken. Hervatten (%1$d/%2$d)…</string>
     <string name="download_downloading_from">Downloaden vanaf %1$s…</string>
     <string name="download_source_label">Bron: %1$s</string>
