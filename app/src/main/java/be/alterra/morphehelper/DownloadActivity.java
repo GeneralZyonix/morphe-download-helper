@@ -1,5 +1,6 @@
 package be.alterra.morphehelper;
 
+import android.annotation.TargetApi;
 import android.app.Activity;
 import android.content.ClipData;
 import android.content.ClipboardManager;
@@ -44,6 +45,7 @@ import android.webkit.WebResourceRequest;
 import android.webkit.WebResourceResponse;
 import android.webkit.WebSettings;
 import android.webkit.WebView;
+import android.window.OnBackInvokedDispatcher;
 import android.webkit.WebViewClient;
 import android.widget.FrameLayout;
 import android.widget.ImageView;
@@ -409,6 +411,7 @@ public class DownloadActivity extends Activity {
 
     /** Set to true when the user backs out or the activity is destroyed. */
     private volatile boolean cancelled = false;
+    private Runnable notificationCancelHandler;
 
     /** Set while the user has paused an active download. */
     private volatile boolean paused = false;
@@ -528,6 +531,7 @@ public class DownloadActivity extends Activity {
     private TextView retryButton;
     private TextView retryAllButton;
     private TextView copyButton;
+    private TextView shareButton;
     private TextView editSourcesButton;
     private TextView screenTitle;
     private TextView screenSubtitle;
@@ -579,6 +583,17 @@ public class DownloadActivity extends Activity {
 
         // Build the dark UI before reading the intent; the UI is then updated as work runs.
         buildUi();
+        notificationCancelHandler = () -> runOnUiThread(() -> {
+            if (!resultStage && !isFinishing()) {
+                // The notification action is an explicit cancel. Keep a partial
+                // file in the cache instead of deleting it without a prompt.
+                cancelInternal(true);
+            }
+        });
+        DownloadService.setCancelHandler(notificationCancelHandler);
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+            registerPredictiveBack();
+        }
 
         // -----------------------------------------------------------------
         // 1. Read the request sent by Morphe
@@ -782,6 +797,7 @@ public class DownloadActivity extends Activity {
             retryButton.setVisibility(View.GONE);
             failureSwitch.setVisibility(View.GONE);
             copyButton.setVisibility(View.GONE);
+            shareButton.setVisibility(View.GONE);
             editSourcesButton.setVisibility(View.GONE);
             meteredOverrideButton.setVisibility(View.VISIBLE);
             importFileButton.setVisibility(View.VISIBLE);
@@ -2807,7 +2823,9 @@ public class DownloadActivity extends Activity {
 
         LinearLayout root = new LinearLayout(this);
         root.setOrientation(LinearLayout.VERTICAL);
-        final int horizontalPadding = dp(24);
+        int screenWidth = getResources().getDisplayMetrics().widthPixels;
+        final int horizontalPadding = Math.max(dp(24),
+                (screenWidth - dp(720)) / 2);
         final int baseTop = dp(16);
         final int bottomPadding = dp(24);
         root.setPadding(horizontalPadding, dp(48), horizontalPadding, bottomPadding);
@@ -3332,6 +3350,14 @@ public class DownloadActivity extends Activity {
                 ViewGroup.LayoutParams.MATCH_PARENT, dp(48));
         copyParams.topMargin = dp(8);
         failureActions.addView(copyButton, copyParams);
+
+        shareButton = secondaryButton(getString(R.string.download_share_details));
+        shareButton.setVisibility(View.GONE);
+        shareButton.setOnClickListener(v -> shareDiagnostics());
+        LinearLayout.LayoutParams shareParams = new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, dp(48));
+        shareParams.topMargin = dp(8);
+        failureActions.addView(shareButton, shareParams);
 
         editSourcesButton = secondaryButton(getString(R.string.download_edit_sources));
         editSourcesButton.setVisibility(View.GONE);
@@ -4969,6 +4995,7 @@ public class DownloadActivity extends Activity {
         retryButton.setVisibility(failed.isEmpty() ? View.GONE : View.VISIBLE);
         retryButton.setEnabled(true);
         copyButton.setVisibility(View.VISIBLE);
+        shareButton.setVisibility(View.VISIBLE);
         editSourcesButton.setVisibility(View.VISIBLE);
     }
 
@@ -5043,6 +5070,25 @@ public class DownloadActivity extends Activity {
                 Toast.LENGTH_SHORT).show();
     }
 
+    /** Shares the same sanitized report that Copy details puts on the clipboard. */
+    private void shareDiagnostics() {
+        if (report == null) {
+            return;
+        }
+        Intent share = new Intent(Intent.ACTION_SEND)
+                .setType("text/plain")
+                .putExtra(Intent.EXTRA_SUBJECT,
+                        getString(R.string.download_share_subject))
+                .putExtra(Intent.EXTRA_TEXT, report.resultBlock());
+        try {
+            startActivity(Intent.createChooser(share,
+                    getString(R.string.download_share_chooser)));
+        } catch (Exception error) {
+            Toast.makeText(this, R.string.download_share_unavailable,
+                    Toast.LENGTH_SHORT).show();
+        }
+    }
+
     /** Cancels background work and returns RESULT_CANCELED to Morphe. */
     private void cancel() {
         if (resultStage) {
@@ -5094,7 +5140,20 @@ public class DownloadActivity extends Activity {
     }
 
     @Override
+    @SuppressWarnings("deprecation")
     public void onBackPressed() {
+        handleBackGesture();
+    }
+
+    /** Predictive back on Android 13+; Back behaves exactly like Cancel. */
+    @TargetApi(33)
+    private void registerPredictiveBack() {
+        getOnBackInvokedDispatcher().registerOnBackInvokedCallback(
+                OnBackInvokedDispatcher.PRIORITY_DEFAULT,
+                this::handleBackGesture);
+    }
+
+    private void handleBackGesture() {
         if (scanInProgress) {
             skipVirusTotalScan();
             return;
@@ -5102,7 +5161,7 @@ public class DownloadActivity extends Activity {
         if (resultStage) {
             return;
         }
-        // Back behaves exactly like Cancel: no partial file is returned to Morphe.
+        // No partial file is returned to Morphe.
         cancel();
     }
 
@@ -5110,6 +5169,7 @@ public class DownloadActivity extends Activity {
     protected void onDestroy() {
         // Stop network work and release the WebView if it is still open.
         cancelled = true;
+        DownloadService.clearCancelHandler(notificationCancelHandler);
         cancelWebFlowTimeout();
         cancelAdBlockRetry();
         executor.shutdownNow();

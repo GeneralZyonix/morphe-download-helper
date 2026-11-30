@@ -17,12 +17,31 @@ public class DownloadService extends Service {
     static final String ACTION_START = "be.alterra.morphehelper.DOWNLOAD_START";
     static final String ACTION_UPDATE = "be.alterra.morphehelper.DOWNLOAD_UPDATE";
     static final String ACTION_STOP = "be.alterra.morphehelper.DOWNLOAD_STOP";
+    static final String ACTION_CANCEL = "be.alterra.morphehelper.DOWNLOAD_CANCEL";
     static final String EXTRA_TEXT = "text";
     static final String EXTRA_PROGRESS = "progress";
     static final String EXTRA_INDETERMINATE = "indeterminate";
 
     private static final String CHANNEL = "downloads";
     private static final int NOTIFICATION_ID = 41;
+
+    /**
+     * Set by the download screen while it is alive. The notification's Cancel
+     * action runs this on the UI thread so the partial-file and result handling
+     * stay in one place.
+     */
+    private static volatile Runnable cancelHandler;
+
+    static void setCancelHandler(Runnable handler) {
+        cancelHandler = handler;
+    }
+
+    /** Clears the handler only if it still belongs to the finishing screen. */
+    static void clearCancelHandler(Runnable handler) {
+        if (cancelHandler == handler) {
+            cancelHandler = null;
+        }
+    }
 
     @Override
     public void onCreate() {
@@ -46,6 +65,16 @@ public class DownloadService extends Service {
             stopSelf();
             return START_NOT_STICKY;
         }
+        if (ACTION_CANCEL.equals(intent.getAction())) {
+            Runnable handler = cancelHandler;
+            if (handler != null) {
+                handler.run();
+            } else {
+                stopForeground(true);
+                stopSelf();
+            }
+            return START_NOT_STICKY;
+        }
         String text = intent.getStringExtra(EXTRA_TEXT);
         int progress = intent.getIntExtra(EXTRA_PROGRESS, 0);
         boolean indeterminate = intent.getBooleanExtra(EXTRA_INDETERMINATE, true);
@@ -57,6 +86,11 @@ public class DownloadService extends Service {
         Intent open = new Intent(this, MorphePreviewActivity.class);
         PendingIntent pending = PendingIntent.getActivity(
                 this, 0, open, PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
+        Intent cancel = new Intent(this, DownloadService.class)
+                .setAction(ACTION_CANCEL);
+        PendingIntent cancelPending = PendingIntent.getService(
+                this, 1, cancel,
+                PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
 
         NotificationCompat.Builder builder = new NotificationCompat.Builder(this, CHANNEL)
                 .setSmallIcon(R.drawable.ic_stat_morphe)
@@ -64,6 +98,8 @@ public class DownloadService extends Service {
                 .setContentText(text == null
                         ? getString(R.string.download_notification_default) : text)
                 .setContentIntent(pending)
+                .addAction(R.drawable.ic_close,
+                        getString(R.string.common_cancel), cancelPending)
                 .setOngoing(true)
                 .setOnlyAlertOnce(true)
                 .setPriority(NotificationCompat.PRIORITY_LOW);

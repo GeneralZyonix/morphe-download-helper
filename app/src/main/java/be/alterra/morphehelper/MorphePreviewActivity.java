@@ -1,6 +1,7 @@
 package be.alterra.morphehelper;
 
 import android.Manifest;
+import android.annotation.TargetApi;
 import android.app.Activity;
 import android.app.AlertDialog;
 import android.app.Dialog;
@@ -54,6 +55,7 @@ import android.widget.EditText;
 import android.widget.FrameLayout;
 import android.widget.HorizontalScrollView;
 import android.widget.ImageView;
+import android.window.OnBackInvokedDispatcher;
 import android.widget.LinearLayout;
 import android.widget.PopupMenu;
 import android.widget.ScrollView;
@@ -176,6 +178,9 @@ public class MorphePreviewActivity extends Activity {
             requestPermissions(new String[]{Manifest.permission.POST_NOTIFICATIONS},
                     REQ_NOTIFICATIONS);
         }
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+            registerPredictiveBack();
+        }
 
         FrameLayout root = new FrameLayout(this);
         root.setBackground(new GradientDrawable(
@@ -193,6 +198,7 @@ public class MorphePreviewActivity extends Activity {
 
         navBar = buildNavBar();
         int screenWidth = getResources().getDisplayMetrics().widthPixels;
+        final int sideInset = Math.max(0, (screenWidth - dp(720)) / 2);
         int navWidth = Math.min(screenWidth - dp(36), dp(720));
         FrameLayout.LayoutParams navParams = new FrameLayout.LayoutParams(
                 navWidth, ViewGroup.LayoutParams.WRAP_CONTENT);
@@ -206,7 +212,7 @@ public class MorphePreviewActivity extends Activity {
         ViewCompat.setOnApplyWindowInsetsListener(root, (view, insets) -> {
             int top = insets.getInsets(WindowInsetsCompat.Type.statusBars()).top;
             int bottom = insets.getInsets(WindowInsetsCompat.Type.navigationBars()).bottom;
-            contentHost.setPadding(0, top, 0, 0);
+            contentHost.setPadding(sideInset, top, sideInset, 0);
             FrameLayout.LayoutParams params =
                     (FrameLayout.LayoutParams) navBar.getLayoutParams();
             params.bottomMargin = dp(16) + bottom;
@@ -250,11 +256,23 @@ public class MorphePreviewActivity extends Activity {
     @Override
     @SuppressWarnings("deprecation")
     public void onBackPressed() {
+        handleBackGesture();
+    }
+
+    /** Predictive back on Android 13+; Back returns to Home first. */
+    @TargetApi(33)
+    private void registerPredictiveBack() {
+        getOnBackInvokedDispatcher().registerOnBackInvokedCallback(
+                OnBackInvokedDispatcher.PRIORITY_DEFAULT,
+                this::handleBackGesture);
+    }
+
+    private void handleBackGesture() {
         if (selectedTab != TAB_HOME) {
             selectTab(TAB_HOME, true);
             return;
         }
-        super.onBackPressed();
+        finishAfterTransition();
     }
 
     /** A shared GitHub link still opens the Sources import flow. */

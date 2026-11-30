@@ -475,6 +475,10 @@
     <string name="download_tried_title">What was tried</string>
     <string name="download_retry_failed">Retry failed sources</string>
     <string name="download_copy_details">Copy details</string>
+<string name="download_share_details">Share details</string>
+<string name="download_share_chooser">Share download details</string>
+<string name="download_share_subject">Morphe Download Helper diagnostics</string>
+<string name="download_share_unavailable">No app can share the details.</string>
     <string name="download_uptodown_title">Uptodown verification</string>
     <string name="download_uptodown_explanation">Uptodown needs a quick Cloudflare check and a real tap on its green Download button. The official page is shown below; tap Download once it appears. The APK will be returned to Morphe.</string>
     <string name="download_verification_attention">Verification needs attention — tap to open</string>
