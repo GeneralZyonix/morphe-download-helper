@@ -19,7 +19,11 @@ and your patches are not affected.
 The full steps are in [SIGNING.md](SIGNING.md). Include this notice in stable
 release notes until the migration is complete.
 
-## [Unreleased]
+## [3.3.4-rc.3] - 2026-11-30
+
+<!-- prerelease -->
+Third release candidate. 3.3.3 remains the latest stable release. Includes all
+changes from 3.3.4-rc.1 and 3.3.4-rc.2.
 
 ### Added
 
@@ -38,6 +42,13 @@ release notes until the migration is complete.
 - Deleting an APK removes every copy the helper keeps — internal/external
   cache, public Downloads, and the custom folder — so it no longer reappears
   under **On this device** until the history entry is also removed.
+
+### Changed
+
+- The APKPure API resolver moved into `ApkPureSource`.
+- APKMirror search, app-page, variant, and key-page flows moved into
+  `ApkMirrorSource`; version-page selection moved into `ApkMirrorSearch` with
+  tests for stable/beta preference, exact versions, and related-app filtering.
 
 ## [3.3.4-rc.2] - 2026-11-30
 
@@ -68,10 +79,6 @@ Morphe protocol v3 support from 3.3.4-rc.1.
 - Morphe request parsing moved into `MorpheRequest`.
 - The F-Droid resolver moved into `FdroidSource`, the first source-level
   extraction from `DownloadActivity`.
-- The APKPure API resolver moved into `ApkPureSource`.
-- APKMirror search, app-page, variant, and key-page flows moved into
-  `ApkMirrorSource`; version-page selection moved into `ApkMirrorSearch` with
-  tests for stable/beta preference, exact versions, and related-app filtering.
 - Added instrumented protocol 1, 2, and 3 boundary tests for request fields,
   the minimum-SDK gate, and the device build code.
 
