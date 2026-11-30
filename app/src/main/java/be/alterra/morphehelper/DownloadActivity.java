@@ -313,6 +313,9 @@ public class DownloadActivity extends Activity {
 
     /** Appears when a source WebView is still waiting for verification. */
     private View verificationHint;
+    private TextView verificationHintTitle;
+    private TextView verificationHintBody;
+    private TextView verificationHintAction;
     private Runnable verificationHintRunnable;
 
     /** Result-stage decision controls. */
@@ -1512,6 +1515,13 @@ public class DownloadActivity extends Activity {
         cancelChallengeTimeout();
         cancelAdBlockRetry();
         blockWebAds = AppSettings.blockWebAds(this);
+        if ("apkcube".equals(source)) {
+            // APKCube refuses downloads with its "Adblocker detected" wall.
+            // Ads fund the file hosts, so let this flow load them; off-site
+            // navigation is still blocked by isApkCubeNavigationAllowed.
+            blockWebAds = false;
+            HelperLog.info("APKCube requires ads; ad blocking disabled for this flow");
+        }
         liveAdGuard = blockWebAds && AppSettings.liveAdGuardChecks(this);
         synchronized (adBlockLock) {
             blockedAdRequests = 0;
@@ -1531,6 +1541,7 @@ public class DownloadActivity extends Activity {
             uptodownTitle.setText(R.string.download_uptodown_title);
             uptodownExplanation.setText(R.string.download_uptodown_explanation);
         }
+        applyVerificationHintCopy(source);
         fallbackButton.setVisibility(View.GONE);
 
         if (webFlowView != null) {
@@ -2291,14 +2302,26 @@ public class DownloadActivity extends Activity {
     /**
      * APKCube renders its downloader with JavaScript. The URL already selects
      * the requested build and ABI; this script follows the result link to the
-     * exact version page. The final Download button and any Turnstile step are
-     * left to the user, so the helper never presses the site's button itself.
+     * exact version page and presses the site's own download button there.
+     * The site changed its result page from a direct file link to an app page
+     * with an ad-overlay button, so a normal tap can be swallowed by the ad and
+     * the download never starts. The programmatic click uses the page's own
+     * handler and skips the overlay. APKCube can then ask for a press-and-hold
+     * human check; that is left to the user. After the check, the script also
+     * confirms the bundle chooser so only the human check needs a tap.
      */
     private String apkCubeWebScript() {
         return """
                 (function(){
                 if(window.__mhApkCubeStarted)return;
                 window.__mhApkCubeStarted=true;
+                if(!document.getElementById('mh-apkcube-noselect')){
+                    var noSelect=document.createElement('style');
+                    noSelect.id='mh-apkcube-noselect';
+                    noSelect.textContent='*{-webkit-user-select:none!important;'
+                        +'user-select:none!important;}';
+                    (document.head||document.documentElement).appendChild(noSelect);
+                }
                 var ver=__MH_VER__;
                 var n=0;
                 var timer=setInterval(function(){
@@ -2314,14 +2337,103 @@ public class DownloadActivity extends Activity {
                         location.href=path+'?version='+encodeURIComponent(ver);
                         return;
                     }
-                    if(path.indexOf('/apk-downloader')<0)return;
+                    if(path.indexOf('/apk-downloader')<0){
+                        if(requestedVersion&&query.indexOf('version=')<0)return;
+                        if(window.__mhApkCubeClickStarted)return;
+                        window.__mhApkCubeClickStarted=true;
+                        clearInterval(timer);
+                        function mhClickDownload(root){
+                            var buttons=root.querySelectorAll('button');
+                            for(var j=0;j<buttons.length;j++){
+                                var button=buttons[j];
+                                var label=((button.textContent||'')+' '
+                                    +(button.getAttribute('aria-label')||''))
+                                    .toLowerCase();
+                                if(label.indexOf('install')>=0)continue;
+                                if(label.indexOf('normaal')>=0
+                                    ||label.indexOf('normal')>=0
+                                    ||label.indexOf('geavanceerd')>=0
+                                    ||label.indexOf('advanced')>=0)continue;
+                                var isPackage=label.indexOf('apks')>=0
+                                    ||label.indexOf('xapk')>=0
+                                    ||label.indexOf('apk')>=0;
+                                var isDownload=label.indexOf('download')>=0
+                                    ||label.indexOf('descargar')>=0
+                                    ||label.indexOf('t\\u00e9l\\u00e9charger')>=0
+                                    ||label.indexOf('telecharger')>=0
+                                    ||label.indexOf('herunterladen')>=0
+                                    ||label.indexOf('indir')>=0;
+                                if(!isPackage||!isDownload)continue;
+                                var names=Object.getOwnPropertyNames(button);
+                                var handler=null;
+                                for(var k=0;k<names.length;k++){
+                                    if(names[k].indexOf('__reactProps')===0){
+                                        var props=button[names[k]];
+                                        if(props&&typeof props.onClick==='function'){
+                                            handler=props.onClick;
+                                        }
+                                        break;
+                                    }
+                                }
+                                if(!handler)continue;
+                                handler.call(button,{
+                                    currentTarget:button,
+                                    target:button,
+                                    preventDefault:function(){},
+                                    stopPropagation:function(){},
+                                    nativeEvent:{}
+                                });
+                                return true;
+                            }
+                            return false;
+                        }
+                        var clicks=0;
+                        var clickTimer=setInterval(function(){
+                            clicks++;
+                            if(clicks>240){clearInterval(clickTimer);return;}
+                            var frames=document.querySelectorAll('iframe');
+                            for(var f=0;f<frames.length;f++){
+                                var frameSrc=(frames[f].src||'').toLowerCase();
+                                if(frameSrc.indexOf('challenges.cloudflare.com')>=0
+                                    &&frames[f].getBoundingClientRect().width>0){
+                                    return;
+                                }
+                            }
+                            var dialogs=document.querySelectorAll('[role=dialog]');
+                            for(var d=0;d<dialogs.length;d++){
+                                var dialogText=(dialogs[d].innerText||'').toLowerCase();
+                                if(dialogText.indexOf('bundel')<0
+                                    &&dialogText.indexOf('bundle')<0
+                                    &&dialogText.indexOf('paquete')<0
+                                    &&dialogText.indexOf('lote')<0
+                                    &&dialogText.indexOf('paket')<0)continue;
+                                if(mhClickDownload(dialogs[d])){
+                                    window.__mhApkCubeBundleClicked=true;
+                                    clearInterval(clickTimer);
+                                    return;
+                                }
+                            }
+                            if(window.__mhApkCubeClicked)return;
+                            if(mhClickDownload(document)){
+                                window.__mhApkCubeClicked=true;
+                            }
+                        },500);
+                        return;
+                    }
                     var links=document.querySelectorAll('a[href]');
                     for(var i=0;i<links.length;i++){
                         var href=links[i].href||'';
-                        if(href.indexOf('/download?')<0)continue;
-                        clearInterval(timer);
-                        location.href=href;
-                        return;
+                        var target;
+                        try{target=new URL(href,location.href);}catch(e){continue;}
+                        if(target.hostname!=='apkcube.com'
+                            &&target.hostname.slice(-12)!=='.apkcube.com')continue;
+                        var targetPath=target.pathname.replace(/\\/+$/,'');
+                        if(targetPath.slice(-9)==='/download'
+                            &&targetPath.indexOf('/apk-downloader')<0){
+                            clearInterval(timer);
+                            location.href=href;
+                            return;
+                        }
                     }
                 },250);
                 })();
@@ -2501,6 +2613,17 @@ public class DownloadActivity extends Activity {
     /** Reads whether the page is a verification challenge or a normal page. */
     private void probeWebFlowState(WebView web) {
         String notFoundCheck = "";
+        String challengeCheck = "";
+        if ("apkcube".equals(webSource)) {
+            challengeCheck = "if(t.indexOf('ingedrukt')>=0"
+                    + "||t.indexOf('hold to verify')>=0"
+                    + "||t.indexOf('press and hold')>=0"
+                    + "||t.indexOf('pulsado')>=0"
+                    + "||t.indexOf('maintenez')>=0"
+                    + "||t.indexOf('gedr')>=0"
+                    + "||t.indexOf('tutun')>=0)"
+                    + "return 'challenge';";
+        }
         if ("apkcube".equals(webSource)) {
             notFoundCheck = "if(t.indexOf('app not found')>=0"
                     + "||t.indexOf('app is not found')>=0"
@@ -2527,7 +2650,11 @@ public class DownloadActivity extends Activity {
                         + "var t=((document.title||'')+' '"
                         + "+(document.body?document.body.innerText:''))"
                         + ".toLowerCase();"
+                        + "if(window.__mhApkCubeClicked"
+                        + "&&!window.__mhApkCubeClickLogged){"
+                        + "window.__mhApkCubeClickLogged=true;return 'clicked';}"
                         + notFoundCheck
+                        + challengeCheck
                         + "var fs=document.querySelectorAll('iframe');"
                         + "for(var i=0;i<fs.length;i++){"
                         + "var src=(fs[i].src||'').toLowerCase();"
@@ -2558,6 +2685,10 @@ public class DownloadActivity extends Activity {
     }
 
     private void onWebFlowProbe(String value) {
+        if (value != null && value.contains("clicked")) {
+            HelperLog.info("APKCube auto-click sent to the download button");
+            return;
+        }
         if (value != null && value.contains("notfound")) {
             if (!uptodownHandled) {
                 webNotFoundProbes++;
@@ -2580,6 +2711,9 @@ public class DownloadActivity extends Activity {
         }
         webChallenge = challenge;
         if (challenge) {
+            if ("apkcube".equals(webSource)) {
+                applyVerificationHintCopy("apkcube-verification");
+            }
             logWebFlowState("CHALLENGE", "");
             if (!webHintShown) {
                 showVerificationHintNow();
@@ -2599,6 +2733,9 @@ public class DownloadActivity extends Activity {
             main.postDelayed(challengeTimeout, CHALLENGE_TIMEOUT_MS);
         } else {
             logWebFlowState("CHALLENGE_CLEARED", "");
+            if ("apkcube".equals(webSource)) {
+                applyVerificationHintCopy("apkcube");
+            }
             cancelChallengeTimeout();
             hideVerificationHint();
             if (uptodownWebView != null && !uptodownHandled) {
@@ -2627,8 +2764,11 @@ public class DownloadActivity extends Activity {
     private void scheduleAdBlockRetry(WebView web) {
         cancelAdBlockRetry();
         // Uptodown's page needs a real download-button tap for Turnstile.
-        // Reloading it at 30s would discard the user's verification attempt.
-        if (!blockWebAds || "uptodown".equals(webSource)) {
+        // APKCube's own button is ad-gated and also needs the tap. Reloading
+        // either page at 30s would discard the user's action, and APKCube can
+        // answer the reload with HTTP 503 after the page was already usable.
+        if (!blockWebAds || "uptodown".equals(webSource)
+                || "apkcube".equals(webSource)) {
             return;
         }
         adBlockRetry = () -> {
@@ -3253,11 +3393,13 @@ public class DownloadActivity extends Activity {
         TextView hintTitle = text(getString(R.string.download_verification_title),
                 13, WARN_TITLE, true);
         hintLabels.addView(hintTitle);
+        verificationHintTitle = hintTitle;
         TextView hintBody = text(getString(R.string.download_verification_body),
                 11, WARN_TEXT, false);
         hintBody.setLineSpacing(dp(2), 1f);
         hintBody.setPadding(0, dp(2), 0, 0);
         hintLabels.addView(hintBody);
+        verificationHintBody = hintBody;
         verificationCard.addView(hintLabels, new LinearLayout.LayoutParams(
                 0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
 
@@ -3273,6 +3415,7 @@ public class DownloadActivity extends Activity {
                 ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
         verifyParams.setMarginStart(dp(8));
         verificationCard.addView(verifyNow, verifyParams);
+        verificationHintAction = verifyNow;
 
         verificationHint = verificationCard;
         LinearLayout.LayoutParams hintParams = new LinearLayout.LayoutParams(
@@ -4488,6 +4631,37 @@ public class DownloadActivity extends Activity {
     }
 
     /**
+     * The hint card is shared by every WebView source. APKCube is not a
+     * verification step, so label its card as a download prompt instead.
+     */
+    private void applyVerificationHintCopy(String source) {
+        if (verificationHint == null || verificationHintTitle == null
+                || verificationHintBody == null || verificationHintAction == null) {
+            return;
+        }
+        String title;
+        String body;
+        String action;
+        if ("apkcube".equals(source)) {
+            title = getString(R.string.download_apkcube_title);
+            body = getString(R.string.download_apkcube_explanation);
+            action = getString(R.string.download_open_page);
+        } else if ("apkcube-verification".equals(source)) {
+            title = getString(R.string.download_verification_title);
+            body = getString(R.string.download_verification_body);
+            action = getString(R.string.download_open_page);
+        } else {
+            title = getString(R.string.download_verification_title);
+            body = getString(R.string.download_verification_body);
+            action = getString(R.string.download_verify_now);
+        }
+        verificationHintTitle.setText(title);
+        verificationHintBody.setText(body);
+        verificationHintAction.setText(action + "  \u2192");
+        verificationHint.setContentDescription(title + ". " + body);
+    }
+
+    /**
      * Fallback hint for a page that stays busy without a detected challenge.
      * Detected challenges show the hint immediately from the page probe.
      */
@@ -4504,9 +4678,11 @@ public class DownloadActivity extends Activity {
                 verificationHint.setVisibility(View.VISIBLE);
             }
         };
-        // Uptodown requires a real tap on its Turnstile/Download button, so
-        // show the hint early instead of making the user wait ten seconds.
-        long delay = "uptodown".equals(webSource) ? 3_000 : 10_000;
+        // Uptodown requires a real tap on its Turnstile/Download button, and
+        // APKCube's download button is ad-gated, so show their hint early
+        // instead of making the user wait ten seconds.
+        long delay = "uptodown".equals(webSource) || "apkcube".equals(webSource)
+                ? 3_000 : 10_000;
         main.postDelayed(verificationHintRunnable, delay);
     }
 

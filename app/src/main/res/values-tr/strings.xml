@@ -541,8 +541,8 @@
     <string name="download_searching_apkmirror">APKMirror aranıyor…</string>
     <string name="download_searching_apkcube">APKCube aranıyor…</string>
     <string name="download_opening_apkcube">APKCube açılıyor…</string>
-    <string name="download_apkcube_title">APKCube doğrulaması</string>
-    <string name="download_apkcube_explanation">APKCube sayfasında İndir\'e dokunun. Dosya bağlantısı göründüğünde yardımcı otomatik olarak devam eder.</string>
+    <string name="download_apkcube_title">APKCube indirmesi</string>
+    <string name="download_apkcube_explanation">Yardımcı indirmeyi otomatik olarak açar. APKCube doğrulama isterse, halka dolana kadar düğmeyi basılı tutun.</string>
     <string name="download_trying_xapk">APKPure XAPK yedeği deneniyor…</string>
     <string name="download_checking_fdroid">F-Droid kontrol ediliyor…</string>
     <string name="download_searching_aptoide">Aptoide aranıyor…</string>

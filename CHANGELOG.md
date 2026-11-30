@@ -35,6 +35,16 @@ release notes until the migration is complete.
 - Opening the source picker now pauses the active transfer and stops the
   WebView while the dialog is open. Cancelling resumes; choosing a source
   closes the old flow.
+- APKCube's new result page is followed automatically and its ad-gated
+  Download button is pressed through the page's own handler, so the site's ad
+  overlay no longer swallows the tap. The helper also confirms the bundle
+  chooser after APKCube's press-and-hold human check.
+- APKCube no longer reloads its page after 30 seconds while a download is
+  pending, which could replace a working page with an HTTP 503. Its
+  press-and-hold check is detected as verification and pauses the watchdog.
+- APKCube's "Adblocker detected" wall no longer blocks downloads: ad blocking
+  is disabled for that source, because APKCube refuses to serve files while
+  its ads are blocked.
 
 ## [3.3.4-rc.3] - 2026-11-30
 

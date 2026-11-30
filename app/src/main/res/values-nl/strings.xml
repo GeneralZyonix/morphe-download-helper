@@ -530,8 +530,8 @@
     <string name="download_searching_apkmirror">Zoeken naar APKMirror…</string>
     <string name="download_searching_apkcube">Zoeken naar APKCube...</string>
     <string name="download_opening_apkcube">APKCube openen…</string>
-    <string name="download_apkcube_title">APKCube-verificatie</string>
-    <string name="download_apkcube_explanation">Tik op Downloaden op de APKCube-pagina. De helper gaat automatisch verder wanneer de bestandslink verschijnt.</string>
+    <string name="download_apkcube_title">APKCube-download</string>
+    <string name="download_apkcube_explanation">De helper opent de download automatisch. Als APKCube om verificatie vraagt, houd de knop ingedrukt tot de ring vol is.</string>
     <string name="download_trying_xapk">APKPure XAPK fallback proberen…</string>
     <string name="download_checking_fdroid">F-Droid controleren…</string>
     <string name="download_searching_aptoide">Zoeken naar Aptoide…</string>

@@ -541,8 +541,8 @@
     <string name="download_searching_apkmirror">Buscando en APKMirror…</string>
     <string name="download_searching_apkcube">Buscando en APKCube…</string>
     <string name="download_opening_apkcube">Abriendo APKCube…</string>
-    <string name="download_apkcube_title">Verificación de APKCube</string>
-    <string name="download_apkcube_explanation">Pulsa Descargar en la página de APKCube. El ayudante continúa automáticamente cuando aparece el enlace del archivo.</string>
+    <string name="download_apkcube_title">Descarga de APKCube</string>
+    <string name="download_apkcube_explanation">El ayudante abre la descarga automáticamente. Si APKCube pide verificación, mantén pulsado el botón hasta que el anillo se llene.</string>
     <string name="download_trying_xapk">Probando la alternativa XAPK de APKPure…</string>
     <string name="download_checking_fdroid">Comprobando F-Droid…</string>
     <string name="download_searching_aptoide">Buscando en Aptoide…</string>
