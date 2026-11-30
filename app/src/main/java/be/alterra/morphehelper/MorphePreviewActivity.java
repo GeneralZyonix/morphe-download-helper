@@ -105,6 +105,9 @@ public class MorphePreviewActivity extends Activity {
     private static final int PATCH_SORT_NAME = 2;
     private static final int PATCH_SORT_UPDATED = 3;
     private static final int PATCH_SORT_PATCHES = 4;
+    private static final int DOWNLOADS_FILTER_ALL = 0;
+    private static final int DOWNLOADS_FILTER_LOCAL = 1;
+    private static final int DOWNLOADS_FILTER_MISSING = 2;
     private static final int REQ_SAVE_LOG = 6103;
     private static final int REQ_NOTIFICATIONS = 41;
     private static final String FEATURE_REQUEST_URL =
@@ -154,6 +157,16 @@ public class MorphePreviewActivity extends Activity {
     private LinearLayout expandedPatchPanel;
     private PatchSourceCatalog.App expandedPatchApp;
     private ImageView expandedPatchChevron;
+
+    private String downloadsQuery = "";
+    private int downloadsFilter = DOWNLOADS_FILTER_ALL;
+    private final Set<String> downloadsSelected = new HashSet<>();
+    private boolean downloadsSelecting;
+    private EditText downloadsSearch;
+    private LinearLayout downloadsListHost;
+    private LinearLayout downloadsFilterRow;
+    private final List<DownloadEntry> downloadsFiles = new ArrayList<>();
+    private final List<DownloadHistory.Entry> downloadsHistory = new ArrayList<>();
     private int patchSortMode = PATCH_SORT_RECOMMENDED;
     private boolean patchOfficialOnly;
     private final Map<String, LinearLayout> patchHeaders = new LinkedHashMap<>();
@@ -951,40 +964,302 @@ public class MorphePreviewActivity extends Activity {
                 () -> selectTab(TAB_DOWNLOADS, true));
         header.addView(refresh, new LinearLayout.LayoutParams(dp(42), dp(42)));
 
-        List<DownloadEntry> files = listDownloads();
-        Map<String, DownloadEntry> byName = new LinkedHashMap<>();
-        for (DownloadEntry file : files) {
-            byName.put(file.name, file);
-        }
-        List<DownloadHistory.Entry> history = DownloadHistory.list(this);
-
-        if (files.isEmpty() && history.isEmpty()) {
-            root.addView(emptyCard(R.drawable.ic_downloads,
-                    getString(R.string.preview_downloads_empty_title),
-                    getString(R.string.preview_downloads_empty_body)));
-        } else {
-            root.addView(sectionLabel(getString(R.string.preview_downloads_local),
-                    files.size()));
-            if (files.isEmpty()) {
-                root.addView(sectionEmpty(R.string.preview_downloads_on_device_empty));
-            } else {
-                for (DownloadEntry entry : files) {
-                    root.addView(downloadRow(entry));
-                }
+        downloadsSearch = new EditText(this);
+        downloadsSearch.setSingleLine(true);
+        downloadsSearch.setHint(R.string.preview_downloads_search_hint);
+        downloadsSearch.setTextSize(14);
+        downloadsSearch.setTextColor(TEXT);
+        downloadsSearch.setHintTextColor(MUTED);
+        final GradientDrawable searchIdle = M3Ui.filled(this,
+                M3Ui.surfaceContainerHigh(palette), M3Ui.SHAPE_FULL,
+                Math.max(1, dp(1)), M3Ui.outlineVariant(palette));
+        final GradientDrawable searchFocused = M3Ui.filled(this,
+                M3Ui.surfaceContainerHigh(palette), M3Ui.SHAPE_FULL,
+                Math.max(1, dp(1)), ACCENT);
+        downloadsSearch.setBackground(searchIdle);
+        downloadsSearch.setPadding(dp(18), dp(11), dp(18), dp(11));
+        downloadsSearch.setImeOptions(
+                android.view.inputmethod.EditorInfo.IME_ACTION_SEARCH);
+        downloadsSearch.setInputType(InputType.TYPE_CLASS_TEXT);
+        downloadsSearch.setOnFocusChangeListener((view, hasFocus) ->
+                view.setBackground(hasFocus ? searchFocused : searchIdle));
+        downloadsSearch.setText(downloadsQuery);
+        downloadsSearch.setSelection(downloadsSearch.getText().length());
+        downloadsSearch.addTextChangedListener(new TextWatcher() {
+            @Override
+            public void beforeTextChanged(CharSequence s, int start,
+                                          int count, int after) {
             }
 
-            root.addView(sectionLabel(getString(R.string.preview_downloads_recent),
-                    history.size()));
-            if (history.isEmpty()) {
-                root.addView(sectionEmpty(R.string.preview_downloads_history_empty));
-            } else {
-                for (DownloadHistory.Entry entry : history) {
-                    root.addView(historyRow(entry, byName.get(entry.fileName)));
-                }
+            @Override
+            public void onTextChanged(CharSequence s, int start,
+                                      int before, int count) {
+                downloadsQuery = s == null ? "" : s.toString();
+                renderDownloadsList();
             }
-        }
+
+            @Override
+            public void afterTextChanged(Editable s) {
+            }
+        });
+        LinearLayout.LayoutParams searchParams = new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT,
+                ViewGroup.LayoutParams.WRAP_CONTENT);
+        searchParams.topMargin = dp(14);
+        root.addView(downloadsSearch, searchParams);
+
+        downloadsFilterRow = new LinearLayout(this);
+        downloadsFilterRow.setOrientation(LinearLayout.HORIZONTAL);
+        downloadsFilterRow.setPadding(0, dp(10), 0, 0);
+        root.addView(downloadsFilterRow,
+                new LinearLayout.LayoutParams(
+                        ViewGroup.LayoutParams.MATCH_PARENT,
+                        ViewGroup.LayoutParams.WRAP_CONTENT));
+        renderDownloadFilters();
+
+        downloadsListHost = new LinearLayout(this);
+        downloadsListHost.setOrientation(LinearLayout.VERTICAL);
+        root.addView(downloadsListHost, new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT,
+                ViewGroup.LayoutParams.WRAP_CONTENT));
+        refreshDownloadEntries();
         addBottomSpacer(root);
         return stickyTab(header, scroll);
+    }
+
+    private void renderDownloadFilters() {
+        if (downloadsFilterRow == null) {
+            return;
+        }
+        downloadsFilterRow.removeAllViews();
+        addDownloadFilter(R.string.preview_downloads_filter_all,
+                DOWNLOADS_FILTER_ALL);
+        addDownloadFilter(R.string.preview_downloads_filter_local,
+                DOWNLOADS_FILTER_LOCAL);
+        addDownloadFilter(R.string.preview_downloads_filter_missing,
+                DOWNLOADS_FILTER_MISSING);
+    }
+
+    private void addDownloadFilter(int labelRes, int filter) {
+        TextView chip = M3Ui.chip(this, palette, getString(labelRes),
+                downloadsFilter == filter);
+        chip.setClickable(true);
+        chip.setFocusable(true);
+        chip.setOnClickListener(v -> {
+            downloadsFilter = filter;
+            downloadsSelecting = false;
+            downloadsSelected.clear();
+            renderDownloadFilters();
+            renderDownloadsList();
+        });
+        LinearLayout.LayoutParams params = new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.WRAP_CONTENT,
+                ViewGroup.LayoutParams.WRAP_CONTENT);
+        params.setMarginEnd(dp(8));
+        downloadsFilterRow.addView(chip, params);
+    }
+
+    /** Reloads the two lists once, then filters them as the query changes. */
+    private void refreshDownloadEntries() {
+        downloadsFiles.clear();
+        downloadsFiles.addAll(listDownloads());
+        downloadsHistory.clear();
+        downloadsHistory.addAll(DownloadHistory.list(this));
+        renderDownloadsList();
+    }
+
+    private void renderDownloadsList() {
+        if (downloadsListHost == null) {
+            return;
+        }
+        downloadsListHost.removeAllViews();
+
+        Map<String, DownloadEntry> byName = new LinkedHashMap<>();
+        for (DownloadEntry file : downloadsFiles) {
+            byName.put(file.name, file);
+        }
+
+        String query = downloadsQuery.trim().toLowerCase(Locale.US);
+        List<DownloadEntry> shownFiles = new ArrayList<>();
+        for (DownloadEntry entry : downloadsFiles) {
+            if (matchesDownloadsQuery(query, entry.name)) {
+                shownFiles.add(entry);
+            }
+        }
+        List<DownloadHistory.Entry> shownHistory = new ArrayList<>();
+        for (DownloadHistory.Entry entry : downloadsHistory) {
+            boolean missing = byName.get(entry.fileName) == null;
+            if (downloadsFilter == DOWNLOADS_FILTER_MISSING && !missing) {
+                continue;
+            }
+            if (matchesDownloadsQuery(query, entry.appName,
+                    entry.packageName, entry.fileName, entry.version,
+                    entry.source)) {
+                shownHistory.add(entry);
+            }
+        }
+
+        if (downloadsSelecting) {
+            addDownloadsSelectionBar();
+        }
+
+        boolean showFiles = downloadsFilter != DOWNLOADS_FILTER_MISSING;
+        boolean showHistory = downloadsFilter != DOWNLOADS_FILTER_LOCAL;
+        boolean nothing = (!showFiles || shownFiles.isEmpty())
+                && (!showHistory || shownHistory.isEmpty());
+
+        if (nothing) {
+            if (TextUtils.isEmpty(query) && downloadsFiles.isEmpty()
+                    && downloadsHistory.isEmpty()) {
+                downloadsListHost.addView(emptyCard(R.drawable.ic_downloads,
+                        getString(R.string.preview_downloads_empty_title),
+                        getString(R.string.preview_downloads_empty_body)));
+            } else {
+                downloadsListHost.addView(emptyCard(R.drawable.ic_downloads,
+                        getString(R.string.preview_downloads_no_matches_title),
+                        getString(R.string.preview_downloads_no_matches_body)));
+            }
+            return;
+        }
+
+        if (showFiles) {
+            downloadsListHost.addView(sectionLabel(
+                    getString(R.string.preview_downloads_local),
+                    shownFiles.size()));
+            if (shownFiles.isEmpty()) {
+                downloadsListHost.addView(sectionEmpty(
+                        R.string.preview_downloads_on_device_empty));
+            } else {
+                for (DownloadEntry entry : shownFiles) {
+                    downloadsListHost.addView(downloadRow(entry));
+                }
+            }
+        }
+
+        if (showHistory) {
+            downloadsListHost.addView(sectionLabel(
+                    getString(R.string.preview_downloads_recent),
+                    shownHistory.size()));
+            if (shownHistory.isEmpty()) {
+                downloadsListHost.addView(sectionEmpty(
+                        downloadsFilter == DOWNLOADS_FILTER_MISSING
+                                ? R.string.preview_downloads_remove_missing_none
+                                : R.string.preview_downloads_history_empty));
+            } else {
+                for (DownloadHistory.Entry entry : shownHistory) {
+                    downloadsListHost.addView(
+                            historyRow(entry, byName.get(entry.fileName)));
+                }
+            }
+        }
+    }
+
+    private boolean matchesDownloadsQuery(String query, String... values) {
+        if (TextUtils.isEmpty(query)) {
+            return true;
+        }
+        for (String value : values) {
+            if (value != null && value.toLowerCase(Locale.US).contains(query)) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    private void addDownloadsSelectionBar() {
+        LinearLayout bar = new LinearLayout(this);
+        bar.setOrientation(LinearLayout.HORIZONTAL);
+        bar.setGravity(Gravity.CENTER_VERTICAL);
+        bar.setPadding(dp(14), dp(6), dp(6), dp(6));
+        bar.setBackground(M3Ui.filled(this,
+                M3Ui.secondaryContainer(palette), 18, 0, 0));
+
+        TextView count = M3Ui.title(this,
+                getString(R.string.preview_downloads_selected,
+                        downloadsSelected.size()), 13, TEXT);
+        bar.addView(count, new LinearLayout.LayoutParams(
+                0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
+
+        TextView delete = M3Ui.textButton(this, palette,
+                getString(R.string.common_delete),
+                R.drawable.ic_delete);
+        delete.setTextColor(M3Ui.error(palette));
+        delete.setOnClickListener(v -> confirmDeleteSelectedDownloads());
+        bar.addView(delete);
+
+        TextView done = M3Ui.textButton(this, palette,
+                getString(R.string.common_done), 0);
+        done.setOnClickListener(v -> {
+            downloadsSelecting = false;
+            downloadsSelected.clear();
+            renderDownloadsList();
+        });
+        bar.addView(done);
+
+        LinearLayout.LayoutParams params = new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT,
+                ViewGroup.LayoutParams.WRAP_CONTENT);
+        params.topMargin = dp(10);
+        downloadsListHost.addView(bar, params);
+    }
+
+    private void beginDownloadsSelection(String fileName) {
+        downloadsSelecting = true;
+        downloadsSelected.clear();
+        downloadsSelected.add(fileName);
+        renderDownloadsList();
+    }
+
+    private void toggleDownloadsSelection(String fileName) {
+        if (downloadsSelected.contains(fileName)) {
+            downloadsSelected.remove(fileName);
+        } else {
+            downloadsSelected.add(fileName);
+        }
+        if (downloadsSelected.isEmpty()) {
+            downloadsSelecting = false;
+        }
+        renderDownloadsList();
+    }
+
+    private void confirmDeleteSelectedDownloads() {
+        int count = downloadsSelected.size();
+        if (count == 0) {
+            return;
+        }
+        ThemeManager.dialog(this)
+                .setTitle(R.string.preview_downloads_delete_selected_title)
+                .setMessage(getString(
+                        R.string.preview_downloads_delete_selected_message,
+                        count))
+                .setNegativeButton(R.string.common_cancel, null)
+                .setPositiveButton(R.string.common_delete,
+                        (dialog, which) -> deleteSelectedDownloads())
+                .show();
+    }
+
+    private void deleteSelectedDownloads() {
+        int deleted = 0;
+        for (DownloadEntry entry : downloadsFiles) {
+            if (!downloadsSelected.contains(entry.name)) {
+                continue;
+            }
+            boolean ok = entry.file != null
+                    ? entry.file.delete()
+                    : getContentResolver().delete(entry.uri, null, null) > 0;
+            if (ok) {
+                deleted++;
+            }
+        }
+        downloadsSelected.clear();
+        downloadsSelecting = false;
+        refreshDownloadEntries();
+        if (deleted > 0) {
+            Toast.makeText(this,
+                    getString(R.string.preview_downloads_delete_selected_done,
+                            deleted),
+                    Toast.LENGTH_SHORT).show();
+        }
     }
 
     /**
@@ -1182,12 +1457,26 @@ public class MorphePreviewActivity extends Activity {
         row.setOrientation(LinearLayout.HORIZONTAL);
         row.setGravity(Gravity.CENTER_VERTICAL);
         row.setPadding(dp(14), dp(12), dp(10), dp(12));
-        row.setBackground(M3Ui.card(this, palette));
+        boolean selected = downloadsSelected.contains(entry.name);
+        row.setBackground(selected
+                ? M3Ui.filled(this, M3Ui.secondaryContainer(palette), 20,
+                        Math.max(1, dp(1)), ACCENT)
+                : M3Ui.card(this, palette));
         LinearLayout.LayoutParams rowParams = new LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
         rowParams.topMargin = dp(10);
         row.setLayoutParams(rowParams);
-        row.setOnClickListener(v -> openEntry(entry));
+        row.setOnClickListener(v -> {
+            if (downloadsSelecting) {
+                toggleDownloadsSelection(entry.name);
+            } else {
+                openEntry(entry);
+            }
+        });
+        row.setOnLongClickListener(v -> {
+            beginDownloadsSelection(entry.name);
+            return true;
+        });
 
         FrameLayout iconTile = new FrameLayout(this);
         iconTile.setBackground(M3Ui.filled(this,
@@ -1217,6 +1506,7 @@ public class MorphePreviewActivity extends Activity {
 
         ImageView delete = iconButton(R.drawable.ic_delete,
                 R.string.preview_download_delete, () -> confirmDelete(entry));
+        delete.setVisibility(downloadsSelecting ? View.GONE : View.VISIBLE);
         row.addView(delete, new LinearLayout.LayoutParams(dp(38), dp(38)));
         return row;
     }

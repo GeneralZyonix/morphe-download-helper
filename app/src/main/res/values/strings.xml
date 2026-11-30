@@ -371,6 +371,10 @@
     <string name="settings_retention_7d">Delete after 7 days</string>
     <string name="settings_keep_forever">Keep downloads</string>
     <string name="settings_cleanup_note">Cleanup runs when the helper opens. Retention covers both the temporary cache and Downloads/Morphe Helper copies. After hand-off skips the public copy and removes the temporary file after a short grace period.</string>
+<string name="settings_storage_usage">Cached APKs</string>
+<string name="settings_storage_usage_empty">None</string>
+<string name="settings_storage_usage_value">%1$d &#183; %2$s</string>
+<string name="settings_storage_usage_detail">APKs kept by the helper for repeat requests. Delete all downloads to remove the cache, public copies, and history.</string>
     <string name="settings_delete_all">Delete all downloaded APKs</string>
     <string name="settings_delete_dialog_title">Delete downloaded APKs?</string>
     <string name="settings_delete_dialog_message">This removes every downloaded APK, including copies in Downloads/Morphe Helper and the custom folder. The settings file is kept.</string>
@@ -852,6 +856,16 @@
     <string name="preview_downloads_subtitle">Kept APKs and download history</string>
     <string name="preview_downloads_recent">Download history</string>
     <string name="preview_downloads_local">On this device</string>
+<string name="preview_downloads_search_hint">Search downloads</string>
+<string name="preview_downloads_filter_all">All</string>
+<string name="preview_downloads_filter_local">On device</string>
+<string name="preview_downloads_filter_missing">Missing</string>
+<string name="preview_downloads_no_matches_title">No matching downloads</string>
+<string name="preview_downloads_no_matches_body">Try a different name or filter.</string>
+<string name="preview_downloads_selected">%1$d selected</string>
+<string name="preview_downloads_delete_selected_title">Delete selected APKs?</string>
+<string name="preview_downloads_delete_selected_message">Delete %1$d APKs from this device? Their history entries will stay and show as Removed.</string>
+<string name="preview_downloads_delete_selected_done">Deleted %1$d APKs.</string>
     <string name="preview_downloads_section_count">%1$s (%2$d)</string>
     <string name="preview_downloads_actions">Download actions</string>
     <string name="preview_downloads_remove_missing">Remove missing entries</string>

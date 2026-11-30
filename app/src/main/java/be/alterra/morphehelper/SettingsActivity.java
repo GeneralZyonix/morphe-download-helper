@@ -43,12 +43,14 @@ import android.widget.Toast;
 
 import java.io.BufferedInputStream;
 import java.io.ByteArrayOutputStream;
+import java.io.File;
 import java.io.InputStream;
 import java.io.OutputStream;
 import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 
 
@@ -1938,6 +1940,35 @@ public class SettingsActivity extends Activity {
                 .show());
         card.addView(folder);
 
+        long[] usage = cachedApkUsage();
+        String usageValue = usage[0] == 0
+                ? getString(R.string.settings_storage_usage_empty)
+                : getString(R.string.settings_storage_usage_value,
+                        (int) usage[0], formatBytes(usage[1]));
+        card.addView(settingRow(
+                getString(R.string.settings_storage_usage), usageValue));
+        TextView usageNote = text(
+                getString(R.string.settings_storage_usage_detail),
+                11, MUTED, false);
+        usageNote.setPadding(0, dp(2), 0, dp(10));
+        card.addView(usageNote);
+
+        LinearLayout clearDownloads = settingRow(
+                getString(R.string.main_delete_all_downloads), "");
+        clearDownloads.setOnClickListener(v -> ThemeManager.dialog(this)
+                .setTitle(R.string.main_delete_all_title)
+                .setMessage(R.string.main_delete_all_message)
+                .setNegativeButton(R.string.common_cancel, null)
+                .setPositiveButton(R.string.common_delete, (dialog, which) -> {
+                    int deleted = AppSettings.deleteAllDownloads(this);
+                    Toast.makeText(this,
+                            getString(R.string.main_delete_all_done, deleted),
+                            Toast.LENGTH_SHORT).show();
+                    scheduleSectionRebuild(SECTION_STORAGE);
+                })
+                .show());
+        card.addView(clearDownloads);
+
         String retention = AppSettings.retention(this);
         String retentionLabel;
         switch (retention) {
@@ -3111,6 +3142,38 @@ public class SettingsActivity extends Activity {
                 bold ? Typeface.BOLD : Typeface.NORMAL
         ));
         return view;
+    }
+
+    /** Count and size of APKs the helper currently keeps for repeat requests. */
+    private long[] cachedApkUsage() {
+        File dir = AppSettings.downloadDir(this);
+        File[] files = dir == null ? null : dir.listFiles();
+        long bytes = 0;
+        int count = 0;
+        if (files != null) {
+            for (File file : files) {
+                if (file.isFile()) {
+                    bytes += file.length();
+                    count++;
+                }
+            }
+        }
+        return new long[]{count, bytes};
+    }
+
+    private static String formatBytes(long bytes) {
+        if (bytes < 1024) {
+            return bytes + " B";
+        }
+        double value = bytes / 1024.0;
+        if (value < 1024) {
+            return String.format(Locale.US, "%.0f KB", value);
+        }
+        value /= 1024.0;
+        if (value < 1024) {
+            return String.format(Locale.US, "%.1f MB", value);
+        }
+        return String.format(Locale.US, "%.2f GB", value / 1024.0);
     }
 
     private TextView secondaryButton(String label) {
