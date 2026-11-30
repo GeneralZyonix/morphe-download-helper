@@ -655,6 +655,7 @@ public class DownloadActivity extends Activity {
     private volatile long webLastProgressAt;
     private volatile boolean webHintShown;
     private volatile boolean webReadyLogged;
+    private volatile boolean apkCubeManualHintShown;
     private int webNotFoundProbes;
     private volatile Future<Boolean> apkCubePreflightFuture;
     private final Map<String, Future<String>> sourcePrefetches = new ConcurrentHashMap<>();
@@ -1527,6 +1528,7 @@ public class DownloadActivity extends Activity {
         webLastProgressAt = System.currentTimeMillis();
         webHintShown = false;
         webReadyLogged = false;
+        apkCubeManualHintShown = false;
         webNotFoundProbes = 0;
         cancelChallengeTimeout();
         cancelAdBlockRetry();
@@ -2329,8 +2331,21 @@ public class DownloadActivity extends Activity {
     private String apkCubeWebScript() {
         return """
                 (function(){
-                if(window.__mhApkCubeStarted)return;
-                window.__mhApkCubeStarted=true;
+                var key=location.pathname+location.search;
+                if(window.__mhApkCubeKey===key)return;
+                window.__mhApkCubeKey=key;
+                window.__mhApkCubePageKey=key;
+                if(window.__mhApkCubeTimer)clearInterval(window.__mhApkCubeTimer);
+                if(window.__mhApkCubeClickTimer)clearInterval(window.__mhApkCubeClickTimer);
+                window.__mhApkCubeTimer=null;
+                window.__mhApkCubeClickTimer=null;
+                window.__mhApkCubeClickStarted=false;
+                window.__mhApkCubeClicked=false;
+                window.__mhApkCubeAutoClickGaveUp=false;
+                window.__mhApkCubeClickLogged=false;
+                window.__mhApkCubeGaveUpLogged=false;
+                window.__mhApkCubeVersionRedirect=false;
+                window.__mhApkCubeFollowing=false;
                 if(!document.getElementById('mh-apkcube-noselect')){
                     var noSelect=document.createElement('style');
                     noSelect.id='mh-apkcube-noselect';
@@ -2346,18 +2361,34 @@ public class DownloadActivity extends Activity {
                     var path=location.pathname.toLowerCase();
                     var query=location.search.toLowerCase();
                     var requestedVersion=ver&&ver!=='any';
+                    var pageKey=path+query;
+                    if(window.__mhApkCubePageKey!==pageKey){
+                        window.__mhApkCubePageKey=pageKey;
+                        window.__mhApkCubeClickStarted=false;
+                        window.__mhApkCubeClicked=false;
+                        window.__mhApkCubeAutoClickGaveUp=false;
+                        window.__mhApkCubeClickLogged=false;
+                        window.__mhApkCubeGaveUpLogged=false;
+                        window.__mhApkCubeVersionRedirect=false;
+                        window.__mhApkCubeFollowing=false;
+                        if(window.__mhApkCubeClickTimer){
+                            clearInterval(window.__mhApkCubeClickTimer);
+                            window.__mhApkCubeClickTimer=null;
+                        }
+                    }
                     if(path.endsWith('/download')&&requestedVersion
                         &&query.indexOf('version=')<0
                         &&(query.indexOf('vc=')>=0||query.length===0)){
-                        clearInterval(timer);
-                        location.href=path+'?version='+encodeURIComponent(ver);
+                        if(!window.__mhApkCubeVersionRedirect){
+                            window.__mhApkCubeVersionRedirect=true;
+                            location.href=path+'?version='+encodeURIComponent(ver);
+                        }
                         return;
                     }
                     if(path.indexOf('/apk-downloader')<0){
                         if(requestedVersion&&query.indexOf('version=')<0)return;
                         if(window.__mhApkCubeClickStarted)return;
                         window.__mhApkCubeClickStarted=true;
-                        clearInterval(timer);
                         function mhClickDownload(root){
                             var buttons=root.querySelectorAll('button');
                             for(var j=0;j<buttons.length;j++){
@@ -2407,6 +2438,13 @@ public class DownloadActivity extends Activity {
                         var clickTimer=setInterval(function(){
                             clicks++;
                             if(clicks>240){clearInterval(clickTimer);return;}
+                            if(!window.__mhApkCubeAutoClickGaveUp
+                                &&clicks>=20){
+                                if(!window.__mhApkCubeClicked
+                                    ||!document.querySelector('[role=dialog]')){
+                                    window.__mhApkCubeAutoClickGaveUp=true;
+                                }
+                            }
                             var frames=document.querySelectorAll('iframe');
                             for(var f=0;f<frames.length;f++){
                                 var frameSrc=(frames[f].src||'').toLowerCase();
@@ -2430,10 +2468,12 @@ public class DownloadActivity extends Activity {
                                 }
                             }
                             if(window.__mhApkCubeClicked)return;
-                            if(mhClickDownload(document)){
+                            if(!window.__mhApkCubeAutoClickGaveUp
+                                &&mhClickDownload(document)){
                                 window.__mhApkCubeClicked=true;
                             }
                         },500);
+                        window.__mhApkCubeClickTimer=clickTimer;
                         return;
                     }
                     var links=document.querySelectorAll('a[href]');
@@ -2446,12 +2486,15 @@ public class DownloadActivity extends Activity {
                         var targetPath=target.pathname.replace(/\\/+$/,'');
                         if(targetPath.slice(-9)==='/download'
                             &&targetPath.indexOf('/apk-downloader')<0){
-                            clearInterval(timer);
-                            location.href=href;
+                            if(!window.__mhApkCubeFollowing){
+                                window.__mhApkCubeFollowing=true;
+                                location.href=href;
+                            }
                             return;
                         }
                     }
                 },250);
+                window.__mhApkCubeTimer=timer;
                 })();
                 """
                 .replace("__MH_VER__", JSONObject.quote(
@@ -2669,6 +2712,10 @@ public class DownloadActivity extends Activity {
                         + "if(window.__mhApkCubeClicked"
                         + "&&!window.__mhApkCubeClickLogged){"
                         + "window.__mhApkCubeClickLogged=true;return 'clicked';}"
+                        + "if(window.__mhApkCubeAutoClickGaveUp"
+                        + "&&!window.__mhApkCubeGaveUpLogged){"
+                        + "window.__mhApkCubeGaveUpLogged=true;"
+                        + "return 'autoclick-failed';}"
                         + notFoundCheck
                         + challengeCheck
                         + "var fs=document.querySelectorAll('iframe');"
@@ -2705,6 +2752,15 @@ public class DownloadActivity extends Activity {
             HelperLog.info("APKCube auto-click sent to the download button");
             return;
         }
+        if (value != null && value.contains("autoclick-failed")) {
+            HelperLog.info("APKCube auto-click did not find the download button; "
+                    + "showing the manual hint");
+            if ("apkcube".equals(webSource) && !uptodownHandled) {
+                applyVerificationHintCopy("apkcube-manual");
+                showVerificationHintNow();
+            }
+            return;
+        }
         if (value != null && value.contains("notfound")) {
             if (!uptodownHandled) {
                 webNotFoundProbes++;
@@ -2721,6 +2777,15 @@ public class DownloadActivity extends Activity {
             webReadyLogged = true;
             webLastProgressAt = System.currentTimeMillis();
             logWebFlowState("READY", "");
+        }
+        if ("apkcube".equals(webSource) && !challenge && !uptodownHandled
+                && webReadyLogged && !apkCubeManualHintShown
+                && System.currentTimeMillis() - webLastProgressAt >= 10_000) {
+            apkCubeManualHintShown = true;
+            HelperLog.info("APKCube page ready without a download; "
+                    + "showing the manual hint");
+            applyVerificationHintCopy("apkcube-manual");
+            showVerificationHintNow();
         }
         if (challenge == webChallenge) {
             return;
@@ -4672,6 +4737,10 @@ public class DownloadActivity extends Activity {
             title = getString(R.string.download_verification_title);
             body = getString(R.string.download_verification_body);
             action = getString(R.string.download_open_page);
+        } else if ("apkcube-manual".equals(source)) {
+            title = getString(R.string.download_apkcube_title);
+            body = getString(R.string.download_apkcube_manual);
+            action = getString(R.string.download_open_page);
         } else {
             title = getString(R.string.download_verification_title);
             body = getString(R.string.download_verification_body);
@@ -6074,6 +6143,10 @@ public class DownloadActivity extends Activity {
                 startApkPureWebFlow(pkg, version, fileType);
             });
             throw new UptodownHandoffException();
+        }
+        if ("apk".equalsIgnoreCase(fileType)) {
+            throw new IOException(
+                    getString(R.string.download_error_no_standalone_apk));
         }
         throw new IOException("No enabled download source found an APK");
     }

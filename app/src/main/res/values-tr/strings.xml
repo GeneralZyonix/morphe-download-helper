@@ -501,6 +501,7 @@
     <string name="download_error_page_failed">İndirme sayfası yüklenemedi.</string>
     <string name="download_error_apkcube_not_found">APKCube bu uygulamayı bulamadı.</string>
     <string name="download_error_uptodown_latest">Uptodown yalnızca %1$s sürümünü sunuyor; istenen %2$s.</string>
+    <string name="download_error_no_standalone_apk">Bağımsız bir APK bulunamadı. Bazı kaynaklar yalnızca bölünmüş paketler (APKS/XAPK) sunuyor olabilir, ancak Morphe bir APK istedi.</string>
     <string name="download_retry_resume">Bağlantı kesildi. Devam ediliyor (%1$d/%2$d)…</string>
     <string name="download_downloading_from">%1$s kaynağından indiriliyor…</string>
     <string name="download_source_label">Kaynak: %1$s</string>
@@ -544,6 +545,7 @@
     <string name="download_opening_apkcube">APKCube açılıyor…</string>
     <string name="download_apkcube_title">APKCube indirmesi</string>
     <string name="download_apkcube_explanation">Yardımcı indirmeyi otomatik olarak açar. APKCube doğrulama isterse, halka dolana kadar düğmeyi basılı tutun.</string>
+    <string name="download_apkcube_manual">Yardımcı indirmeyi otomatik olarak başlatamadı. APKCube sayfasında İndir\'e dokunun.</string>
     <string name="download_forced_apkcube_no_match">APKCube bu uygulama için eşleşme bulamadı. Kalan kaynaklar deneniyor…</string>
     <string name="download_forced_source_missing">%1$s bir dosya üretmedi. Kalan kaynaklar deneniyor…</string>
     <string name="download_trying_xapk">APKPure XAPK yedeği deneniyor…</string>

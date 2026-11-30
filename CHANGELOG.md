@@ -19,6 +19,24 @@ and your patches are not affected.
 The full steps are in [SIGNING.md](SIGNING.md). Include this notice in stable
 release notes until the migration is complete.
 
+## [3.3.4-rc.7] - 2026-11-30
+
+<!-- prerelease -->
+Seventh release candidate. 3.3.3 remains the latest stable release. Improves
+APKCube recovery and the message shown for APK-only requests.
+
+### Changed
+
+- APKCube now falls back to an explicit “tap Download” hint if the helper
+  cannot find and press the page’s Download button within ten seconds.
+- Failed APK-only requests now explain that some sources may only have split
+  bundles (APKS/XAPK), instead of the generic “no source found an APK”.
+
+### Fixed
+
+- APKCube’s client-side navigation now restarts the download-button watcher on
+  each page, so the version page is still handled after the result page.
+
 ## [3.3.4-rc.6] - 2026-11-30
 
 <!-- prerelease -->
