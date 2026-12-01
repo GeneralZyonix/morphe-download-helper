@@ -19,6 +19,20 @@ and your patches are not affected.
 The full steps are in [SIGNING.md](SIGNING.md). Include this notice in stable
 release notes until the migration is complete.
 
+## [3.3.4-rc.11] - 2026-12-01
+
+<!-- prerelease -->
+Eleventh release candidate. 3.3.3 remains the latest stable release. Fixes
+Uptodown downloads that stalled on the multi-connection range probe.
+
+### Fixed
+
+- Multi-connection downloads are skipped for Uptodown and APKMirror CDNs. Their
+  range probe can stall even when the single-stream URL works, which used to
+  consume the whole source turn before the fallback ran. The exact MovieBox
+  `4.0.04.1127.03` request used in issue #59 now downloads and validates the
+  80.5 MB APK.
+
 ## [3.3.4-rc.10] - 2026-12-01
 
 <!-- prerelease -->
