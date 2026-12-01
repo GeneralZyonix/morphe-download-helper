@@ -2817,6 +2817,38 @@ public class MorphePreviewActivity extends Activity {
         statusRow.addView(patchRetry);
         root.addView(statusRow);
 
+        LinearLayout scanRow = new LinearLayout(this);
+        scanRow.setOrientation(LinearLayout.HORIZONTAL);
+        scanRow.setGravity(Gravity.CENTER_VERTICAL);
+        scanRow.setPadding(dp(10), dp(8), dp(10), dp(8));
+        scanRow.setBackground(M3Ui.card(this, palette));
+        LinearLayout scanLabels = new LinearLayout(this);
+        scanLabels.setOrientation(LinearLayout.VERTICAL);
+        scanLabels.addView(M3Ui.text(this,
+                getString(R.string.patches_scan_installed), 14, TEXT, 600));
+        TextView scanDetail = M3Ui.text(this,
+                getString(R.string.patches_scan_installed_detail), 11, MUTED, 400);
+        scanDetail.setLineSpacing(dp(2), 1f);
+        scanDetail.setPadding(0, dp(3), 0, 0);
+        scanLabels.addView(scanDetail);
+        scanRow.addView(scanLabels, new LinearLayout.LayoutParams(
+                0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
+        Switch scanSwitch = new Switch(this);
+        scanSwitch.setChecked(AppSettings.scanInstalledPatches(this));
+        M3Ui.styleSwitch(scanSwitch, palette);
+        scanSwitch.setOnCheckedChangeListener((buttonView, checked) -> {
+            AppSettings.setScanInstalledPatches(this, checked);
+            patchInstalledApps = null;
+            renderPatchResults(false);
+        });
+        scanRow.addView(scanSwitch, new LinearLayout.LayoutParams(
+                dp(64), dp(48)));
+        LinearLayout.LayoutParams scanParams = new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT,
+                ViewGroup.LayoutParams.WRAP_CONTENT);
+        scanParams.topMargin = dp(10);
+        root.addView(scanRow, scanParams);
+
         patchResults = new LinearLayout(this);
         patchResults.setOrientation(LinearLayout.VERTICAL);
         patchResults.setPadding(dp(6), dp(6), dp(6), dp(6));
@@ -3037,7 +3069,7 @@ public class MorphePreviewActivity extends Activity {
     }
 
     private List<PatchSourceCatalog.App> installedPatchApps() {
-        if (patchCatalog == null) {
+        if (patchCatalog == null || !AppSettings.scanInstalledPatches(this)) {
             return Collections.emptyList();
         }
         if (patchInstalledApps != null
@@ -3066,8 +3098,8 @@ public class MorphePreviewActivity extends Activity {
         }
         installed.sort((left, right) ->
                 Long.compare(right.installs, left.installs));
-        if (installed.size() > 4) {
-            installed = new ArrayList<>(installed.subList(0, 4));
+        if (installed.size() > 40) {
+            installed = new ArrayList<>(installed.subList(0, 40));
         }
         patchInstalledApps = installed;
         patchInstalledHash = patchCatalogHash;

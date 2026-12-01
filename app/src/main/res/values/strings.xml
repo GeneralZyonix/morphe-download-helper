@@ -951,6 +951,8 @@
     <string name="patches_retry">Retry</string>
     <string name="patches_installed">Apps on this phone</string>
     <string name="patches_installed_detail">Installed apps that have patch sources in the index.</string>
+    <string name="patches_scan_installed">Scan installed apps</string>
+    <string name="patches_scan_installed_detail">Opt-in. The helper reads installed app packages on this device only; nothing is uploaded.</string>
     <string name="patches_popular">Popular apps</string>
     <string name="patches_recent">Recent</string>
     <string name="patches_search_empty_body">Type an app name to see which patch sources currently support it.</string>
