@@ -3,7 +3,6 @@ package be.alterra.morphehelper;
 import android.Manifest;
 import android.annotation.TargetApi;
 import android.app.Activity;
-import android.app.AlertDialog;
 import android.app.Dialog;
 import android.content.ClipData;
 import android.content.ClipboardManager;
@@ -68,6 +67,11 @@ import androidx.core.content.FileProvider;
 import androidx.core.view.ViewCompat;
 import androidx.core.view.WindowInsetsCompat;
 import androidx.core.view.WindowInsetsControllerCompat;
+
+import androidx.appcompat.app.AlertDialog;
+import com.google.android.material.dialog.MaterialAlertDialogBuilder;
+import com.google.android.material.materialswitch.MaterialSwitch;
+import com.google.android.material.card.MaterialCardView;
 
 import java.io.File;
 import java.io.FileOutputStream;
@@ -181,12 +185,13 @@ public class MorphePreviewActivity extends Activity {
     private boolean patchDetailsLoading;
     private boolean patchDetailsFailed;
     private View patchShowUninstalledRow;
-    private Switch patchShowUninstalledSwitch;
+    private MaterialSwitch patchShowUninstalledSwitch;
     private int patchNotInstalledLimit = 40;
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
+        ThemeManager.applyFirstRunDynamicColor(this);
         PublicSettings.apply(this);
         AppSettings.migrateLegacyDesign(this);
         AppSettings.ensureLauncherIconState(this);
@@ -1382,7 +1387,7 @@ public class MorphePreviewActivity extends Activity {
 
         ScrollView scroll = new ScrollView(this);
         scroll.addView(content);
-        AlertDialog.Builder builder = ThemeManager.dialog(this)
+        MaterialAlertDialogBuilder builder = ThemeManager.dialog(this)
                 .setTitle(R.string.preview_history_details)
                 .setView(scroll)
                 .setPositiveButton(R.string.common_close, null);
@@ -2202,7 +2207,7 @@ public class MorphePreviewActivity extends Activity {
         row.addView(labels, new LinearLayout.LayoutParams(
                 0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
 
-        Switch toggle = new Switch(this);
+        MaterialSwitch toggle = new MaterialSwitch(this);
         toggle.setChecked(entry.enabled);
         M3Ui.styleSwitch(toggle, palette);
         toggle.setContentDescription(getString(
@@ -2380,7 +2385,7 @@ public class MorphePreviewActivity extends Activity {
         preferLabels.addView(preferDetail);
         preferRow.addView(preferLabels, new LinearLayout.LayoutParams(
                 0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
-        Switch preferSwitch = new Switch(this);
+        MaterialSwitch preferSwitch = new MaterialSwitch(this);
         preferSwitch.setChecked(existing == null || existing.preferFirst);
         M3Ui.styleSwitch(preferSwitch, palette);
         preferRow.addView(preferSwitch, new LinearLayout.LayoutParams(dp(56), dp(44)));
@@ -2401,7 +2406,7 @@ public class MorphePreviewActivity extends Activity {
         enabledLabels.addView(enabledDetail);
         enabledRow.addView(enabledLabels, new LinearLayout.LayoutParams(
                 0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
-        Switch enabledSwitch = new Switch(this);
+        MaterialSwitch enabledSwitch = new MaterialSwitch(this);
         enabledSwitch.setChecked(existing == null || existing.enabled);
         M3Ui.styleSwitch(enabledSwitch, palette);
         enabledRow.addView(enabledSwitch, new LinearLayout.LayoutParams(dp(56), dp(44)));
@@ -2573,7 +2578,7 @@ public class MorphePreviewActivity extends Activity {
         });
         row.addView(test, new LinearLayout.LayoutParams(dp(44), dp(44)));
 
-        Switch toggle = new Switch(this);
+        MaterialSwitch toggle = new MaterialSwitch(this);
         toggle.setChecked(enabled);
         M3Ui.styleSwitch(toggle, palette);
         toggle.setOnCheckedChangeListener((buttonView, checked) -> {
@@ -2931,10 +2936,13 @@ public class MorphePreviewActivity extends Activity {
         statusRow.addView(patchRetry);
         root.addView(statusRow);
 
-        LinearLayout scanCard = new LinearLayout(this);
-        scanCard.setOrientation(LinearLayout.VERTICAL);
-        scanCard.setPadding(dp(10), dp(4), dp(10), dp(4));
-        scanCard.setBackground(M3Ui.card(this, palette));
+        MaterialCardView scanCard = M3Ui.cardView(this, palette);
+        LinearLayout scanContent = new LinearLayout(this);
+        scanContent.setOrientation(LinearLayout.VERTICAL);
+        scanContent.setPadding(dp(10), dp(4), dp(10), dp(4));
+        scanCard.addView(scanContent, new MaterialCardView.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT,
+                ViewGroup.LayoutParams.WRAP_CONTENT));
 
         LinearLayout scanRow = new LinearLayout(this);
         scanRow.setOrientation(LinearLayout.HORIZONTAL);
@@ -2951,12 +2959,12 @@ public class MorphePreviewActivity extends Activity {
         scanLabels.addView(scanDetail);
         scanRow.addView(scanLabels, new LinearLayout.LayoutParams(
                 0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
-        Switch scanSwitch = new Switch(this);
+        MaterialSwitch scanSwitch = new MaterialSwitch(this);
         scanSwitch.setChecked(AppSettings.scanInstalledPatches(this));
-        M3Ui.styleSwitch(scanSwitch, palette);
+        M3Ui.styleMaterialSwitch(scanSwitch, palette);
         scanRow.addView(scanSwitch, new LinearLayout.LayoutParams(
                 dp(64), dp(48)));
-        scanCard.addView(scanRow);
+        scanContent.addView(scanRow);
 
         View scanDivider = new View(this);
         scanDivider.setBackgroundColor(M3Ui.outlineVariant(palette));
@@ -2964,7 +2972,7 @@ public class MorphePreviewActivity extends Activity {
                 ViewGroup.LayoutParams.MATCH_PARENT, Math.max(1, dp(1)));
         scanDividerParams.leftMargin = dp(4);
         scanDividerParams.rightMargin = dp(4);
-        scanCard.addView(scanDivider, scanDividerParams);
+        scanContent.addView(scanDivider, scanDividerParams);
 
         LinearLayout uninstalledRow = new LinearLayout(this);
         uninstalledRow.setOrientation(LinearLayout.HORIZONTAL);
@@ -2981,12 +2989,12 @@ public class MorphePreviewActivity extends Activity {
         uninstalledLabels.addView(uninstalledDetail);
         uninstalledRow.addView(uninstalledLabels, new LinearLayout.LayoutParams(
                 0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
-        Switch uninstalledSwitch = new Switch(this);
+        MaterialSwitch uninstalledSwitch = new MaterialSwitch(this);
         uninstalledSwitch.setChecked(AppSettings.showUninstalledPatches(this));
-        M3Ui.styleSwitch(uninstalledSwitch, palette);
+        M3Ui.styleMaterialSwitch(uninstalledSwitch, palette);
         uninstalledRow.addView(uninstalledSwitch, new LinearLayout.LayoutParams(
                 dp(64), dp(48)));
-        scanCard.addView(uninstalledRow);
+        scanContent.addView(uninstalledRow);
 
         patchShowUninstalledRow = uninstalledRow;
         patchShowUninstalledSwitch = uninstalledSwitch;

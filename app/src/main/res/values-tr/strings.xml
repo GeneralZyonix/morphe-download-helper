@@ -815,6 +815,7 @@
     <string name="appearance_tint">Arka planları vurgudan renklendir</string>
     <string name="appearance_tint_detail">Arka planı, kartları, kenarlıkları ve kontrolleri seçilen vurgudan renklendirir. Nötr mavi-siyah veya açık yüzeyler için kapatın. Özel şema her zaman tonlamasını korur.</string>
     <string name="appearance_reset">Görünümü sıfırla</string>
+    <string name="appearance_reset_confirm">Tema modu, vurgu, özel şema ve yüzey tonu varsayılanlara sıfırlansın mı?</string>
     <string name="appearance_reset_detail">Aurora ile Sisteme dön.</string>
     <string name="appearance_reset_done">Görünüm sıfırlandı.</string>
     <string name="appearance_current">Geçerli: %1$s</string>
@@ -1045,10 +1046,10 @@
     <string name="patches_scan_installed">Yüklü uygulamaları tara</string>
     <string name="patches_scan_installed_detail">İsteğe bağlı. Yardımcı yalnızca bu cihazdaki yüklü uygulama paketlerini okur; hiçbir şey yüklenmez.</string>
     <string name="patches_installed_patched">Yamalı sürüm</string>
-    <string name="patches_patched">Bu telefonda yamalandı</string>
-    <string name="patches_patched_detail">Yamaların zaten uygulandığı yüklü sürümler.</string>
-    <string name="patches_unpatched">Yüklü, yamalanmamış</string>
-    <string name="patches_unpatched_detail">Dizinde yama kaynakları olan yüklü uygulamalar.</string>
+    <string name="patches_patched">Yeni paket adıyla yamalandı</string>
+    <string name="patches_patched_detail">Morphe YouTube gibi kendi paket adını kullanan doğrulanmış yamalı sürümler.</string>
+    <string name="patches_unpatched">Yüklü (yama durumu bilinmiyor)</string>
+    <string name="patches_unpatched_detail">Yama kaynakları olan yüklü uygulamalar. Özgün paket adını koruyan yamalı uygulamalar, yama durumları okunamadığı için burada görünür.</string>
     <string name="patches_not_installed">Yüklü değil</string>
     <string name="patches_not_installed_detail">Dizinde olup bu cihazda yüklü olmayan uygulamalar.</string>
     <string name="patches_show_uninstalled">Yüklü olmayan uygulamaları göster</string>

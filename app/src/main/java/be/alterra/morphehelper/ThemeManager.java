@@ -3,6 +3,7 @@ package be.alterra.morphehelper;
 import android.app.Activity;
 import android.app.AlertDialog;
 import android.content.Context;
+import android.content.DialogInterface;
 import android.content.res.Configuration;
 import android.graphics.Color;
 import android.graphics.Typeface;
@@ -18,6 +19,8 @@ import android.widget.TextView;
 
 import androidx.core.view.ViewCompat;
 import androidx.core.view.WindowInsetsControllerCompat;
+
+import com.google.android.material.dialog.MaterialAlertDialogBuilder;
 
 import java.util.ArrayList;
 import java.util.Arrays;
@@ -324,9 +327,14 @@ final class ThemeManager {
         window.getDecorView().setSystemUiVisibility(flags);
     }
 
-    /** Opens a dialog whose accent buttons follow the active theme. */
-    static AlertDialog.Builder dialog(Context context) {
-        return new ThemedBuilder(context);
+    /** Opens a Material dialog whose surface and buttons follow the active theme. */
+    static MaterialAlertDialogBuilder dialog(Context context) {
+        return new MaterialThemedBuilder(context);
+    }
+
+    /** Material dialog used by the expressive migration. */
+    static MaterialAlertDialogBuilder materialDialog(Context context) {
+        return new MaterialThemedBuilder(context);
     }
 
     private static int dialogTheme(Context context) {
@@ -373,15 +381,26 @@ final class ThemeManager {
         }
     }
 
-    /** Applies the themed surface, title, message, and button colours to a dialog. */
-    static AlertDialog styleDialog(AlertDialog dialog, Context context) {
+    /** Same chrome for a Material/AppCompat dialog during the migration. */
+    private static androidx.appcompat.app.AlertDialog styleMaterialDialog(
+            androidx.appcompat.app.AlertDialog dialog, Context context) {
         ThemePalette palette = palette(context);
         int accent = palette.accentText;
-        tint(dialog, AlertDialog.BUTTON_POSITIVE, accent);
-        tint(dialog, AlertDialog.BUTTON_NEGATIVE, accent);
-        tint(dialog, AlertDialog.BUTTON_NEUTRAL, accent);
+        tintMaterial(dialog, AlertDialog.BUTTON_POSITIVE, accent);
+        tintMaterial(dialog, AlertDialog.BUTTON_NEGATIVE, accent);
+        tintMaterial(dialog, AlertDialog.BUTTON_NEUTRAL, accent);
+        styleDialogChrome(dialog, context);
+        return dialog;
+    }
 
+    private static void styleDialogChrome(android.app.Dialog dialog,
+                                          Context context) {
+        ThemePalette palette = palette(context);
         TextView title = dialog.findViewById(android.R.id.title);
+        if (title == null) {
+            title = dialog.findViewById(
+                    com.google.android.material.R.id.alertTitle);
+        }
         if (title != null) {
             title.setTextColor(palette.text);
             title.setTextSize(20);
@@ -404,10 +423,10 @@ final class ThemeManager {
             window.setBackgroundDrawable(new InsetDrawable(
                     background, inset, inset, inset, inset));
         }
-        return dialog;
     }
 
-    private static void tint(AlertDialog dialog, int which, int color) {
+    private static void tintMaterial(androidx.appcompat.app.AlertDialog dialog,
+                                     int which, int color) {
         Button button = dialog.getButton(which);
         if (button != null) {
             button.setTextColor(color);
@@ -417,18 +436,29 @@ final class ThemeManager {
         }
     }
 
-    private static final class ThemedBuilder extends AlertDialog.Builder {
+    private static final class MaterialThemedBuilder
+            extends MaterialAlertDialogBuilder {
 
         private final Context context;
 
-        private ThemedBuilder(Context context) {
-            super(new ContextThemeWrapper(context, dialogTheme(context)));
+        private MaterialThemedBuilder(Context context) {
+            super(new ContextThemeWrapper(context, palette(context).light
+                    ? R.style.AppMaterialDialogTheme_Light
+                    : R.style.AppMaterialDialogTheme));
             this.context = context;
         }
 
         @Override
-        public AlertDialog show() {
-            return styleDialog(super.show(), context);
+        public androidx.appcompat.app.AlertDialog show() {
+            return styleMaterialDialog(super.show(), context);
+        }
+
+        @Override
+        public MaterialAlertDialogBuilder setSingleChoiceItems(
+                CharSequence[] items, int checkedItem,
+                DialogInterface.OnClickListener listener) {
+            return setAdapter(new M3SingleChoiceAdapter(
+                    context, items, checkedItem, palette(context)), listener);
         }
     }
 
@@ -656,6 +686,16 @@ final class ThemeManager {
         return channel <= 0.03928
                 ? channel / 12.92
                 : Math.pow((channel + 0.055) / 1.055, 2.4);
+    }
+
+    /** Uses Material You for a fresh install on Android 12+, never for upgrades. */
+    static void applyFirstRunDynamicColor(Context context) {
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.S) {
+            return;
+        }
+        if (!AppSettings.hasSavedSettings(context)) {
+            AppSettings.setThemeAccent(context, ACCENT_MATERIAL);
+        }
     }
 
     static void reset(Context context) {

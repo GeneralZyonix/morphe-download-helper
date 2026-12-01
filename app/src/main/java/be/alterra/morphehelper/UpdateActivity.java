@@ -5,6 +5,7 @@ import android.content.Intent;
 import android.content.pm.PackageInfo;
 import android.content.res.ColorStateList;
 import android.graphics.Typeface;
+import android.graphics.drawable.Drawable;
 import android.graphics.drawable.GradientDrawable;
 import android.graphics.drawable.RippleDrawable;
 import android.net.Uri;
@@ -532,7 +533,7 @@ public class UpdateActivity extends Activity {
         return card;
     }
 
-    private GradientDrawable cardBackground() {
+    private Drawable cardBackground() {
         return M3Ui.card(this, palette);
     }
 

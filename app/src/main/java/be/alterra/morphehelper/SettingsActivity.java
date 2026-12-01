@@ -2,7 +2,7 @@ package be.alterra.morphehelper;
 
 import android.Manifest;
 import android.app.Activity;
-import android.app.AlertDialog;
+import androidx.appcompat.app.AlertDialog;
 import android.app.Dialog;
 import android.content.ClipData;
 import android.content.Context;
@@ -62,6 +62,8 @@ import java.util.Set;
 import androidx.core.view.ViewCompat;
 import androidx.core.view.WindowInsetsCompat;
 import androidx.core.view.WindowInsetsControllerCompat;
+
+import com.google.android.material.materialswitch.MaterialSwitch;
 
 import rikka.shizuku.Shizuku;
 
@@ -833,7 +835,7 @@ public class SettingsActivity extends Activity {
         fastRow.addView(fastLabels, new LinearLayout.LayoutParams(
                 0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
 
-        Switch fastSwitch = new Switch(this);
+        MaterialSwitch fastSwitch = new MaterialSwitch(this);
         fastSwitch.setChecked(AppSettings.fastSourceChecks(this));
         styleSwitch(fastSwitch);
         fastSwitch.setOnCheckedChangeListener((buttonView, isChecked) -> {
@@ -954,7 +956,7 @@ public class SettingsActivity extends Activity {
         enabledRow.addView(enabledLabels, new LinearLayout.LayoutParams(
                 0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
 
-        Switch enabledSwitch = new Switch(this);
+        MaterialSwitch enabledSwitch = new MaterialSwitch(this);
         enabledSwitch.setChecked(UpdateManager.isEnabled(this));
         styleSwitch(enabledSwitch);
         enabledSwitch.setOnCheckedChangeListener((buttonView, isChecked) -> {
@@ -1046,7 +1048,7 @@ public class SettingsActivity extends Activity {
             popupRow.addView(popupLabels, new LinearLayout.LayoutParams(
                     0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
 
-            Switch popupSwitch = new Switch(this);
+            MaterialSwitch popupSwitch = new MaterialSwitch(this);
             popupSwitch.setChecked(UpdateManager.isInAppPopupEnabled(this));
             styleSwitch(popupSwitch);
             popupSwitch.setOnCheckedChangeListener((buttonView, isChecked) -> {
@@ -1482,7 +1484,7 @@ public class SettingsActivity extends Activity {
         scanRow.addView(scanLabels, new LinearLayout.LayoutParams(
                 0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
 
-        Switch scanSwitch = new Switch(this);
+        MaterialSwitch scanSwitch = new MaterialSwitch(this);
         scanSwitch.setChecked(AppSettings.virusTotalEnabled(this));
         styleSwitch(scanSwitch);
         scanSwitch.setOnCheckedChangeListener((buttonView, isChecked) -> {
@@ -1547,7 +1549,7 @@ public class SettingsActivity extends Activity {
         uploadRow.addView(uploadLabels, new LinearLayout.LayoutParams(
                 0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
 
-        Switch uploadSwitch = new Switch(this);
+        MaterialSwitch uploadSwitch = new MaterialSwitch(this);
         uploadSwitch.setChecked(AppSettings.virusTotalUploadUnknown(this));
         styleSwitch(uploadSwitch);
         uploadSwitch.setOnCheckedChangeListener((buttonView, isChecked) -> {
@@ -1577,7 +1579,7 @@ public class SettingsActivity extends Activity {
         alwaysUploadRow.addView(alwaysUploadLabels, new LinearLayout.LayoutParams(
                 0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
 
-        Switch alwaysUploadSwitch = new Switch(this);
+        MaterialSwitch alwaysUploadSwitch = new MaterialSwitch(this);
         alwaysUploadSwitch.setChecked(AppSettings.virusTotalAlwaysUpload(this));
         styleSwitch(alwaysUploadSwitch);
         alwaysUploadSwitch.setOnCheckedChangeListener((buttonView, isChecked) -> {
@@ -1608,7 +1610,7 @@ public class SettingsActivity extends Activity {
         quotaUploadRow.addView(quotaUploadLabels, new LinearLayout.LayoutParams(
                 0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
 
-        Switch quotaUploadSwitch = new Switch(this);
+        MaterialSwitch quotaUploadSwitch = new MaterialSwitch(this);
         quotaUploadSwitch.setChecked(AppSettings.virusTotalUploadOnQuota(this));
         styleSwitch(quotaUploadSwitch);
         quotaUploadSwitch.setOnCheckedChangeListener((buttonView, isChecked) -> {
@@ -1707,7 +1709,7 @@ public class SettingsActivity extends Activity {
         row.addView(labels, new LinearLayout.LayoutParams(
                 0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
 
-        Switch toggle = new Switch(this);
+        MaterialSwitch toggle = new MaterialSwitch(this);
         toggle.setChecked(AppSettings.blockWebAds(this));
         styleSwitch(toggle);
         toggle.setOnCheckedChangeListener((buttonView, isChecked) -> {
@@ -1734,7 +1736,7 @@ public class SettingsActivity extends Activity {
         liveRow.addView(liveLabels, new LinearLayout.LayoutParams(
                 0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
 
-        Switch liveSwitch = new Switch(this);
+        MaterialSwitch liveSwitch = new MaterialSwitch(this);
         liveSwitch.setChecked(AppSettings.liveAdGuardChecks(this));
         styleSwitch(liveSwitch);
         liveSwitch.setOnCheckedChangeListener((buttonView, isChecked) -> {
@@ -2093,7 +2095,7 @@ public class SettingsActivity extends Activity {
         multiRow.addView(multiLabels, new LinearLayout.LayoutParams(
                 0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
 
-        Switch multiSwitch = new Switch(this);
+        MaterialSwitch multiSwitch = new MaterialSwitch(this);
         multiSwitch.setChecked(AppSettings.multiThreadDownloads(this));
         styleSwitch(multiSwitch);
         multiSwitch.setOnCheckedChangeListener((buttonView, isChecked) -> {
@@ -2384,7 +2386,7 @@ public class SettingsActivity extends Activity {
         row.addView(labels, new LinearLayout.LayoutParams(0,
                 ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
 
-        Switch toggle = new Switch(this);
+        MaterialSwitch toggle = new MaterialSwitch(this);
         toggle.setChecked(AppSettings.apptekaSnapTubeOnly(this));
         styleSwitch(toggle);
         toggle.setOnCheckedChangeListener((buttonView, isChecked) -> {
@@ -2783,7 +2785,7 @@ public class SettingsActivity extends Activity {
         preferRow.addView(preferLabels, new LinearLayout.LayoutParams(
                 0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
 
-        Switch preferSwitch = new Switch(this);
+        MaterialSwitch preferSwitch = new MaterialSwitch(this);
         preferSwitch.setChecked(existing == null || existing.preferFirst);
         styleSwitch(preferSwitch);
         preferRow.addView(preferSwitch, new LinearLayout.LayoutParams(dp(64), dp(48)));
@@ -2987,7 +2989,7 @@ public class SettingsActivity extends Activity {
      * Makes the checked state vibrant and the unchecked state visibly dimmed,
      * so a setting's current state is readable at a glance.
      */
-    private void styleSwitch(Switch toggle) {
+    private void styleSwitch(MaterialSwitch toggle) {
         M3Ui.styleSwitch(toggle, palette);
     }
 
@@ -3138,7 +3140,7 @@ public class SettingsActivity extends Activity {
         row.addView(labels, new LinearLayout.LayoutParams(
                 0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
 
-        Switch toggle = new Switch(this);
+        MaterialSwitch toggle = new MaterialSwitch(this);
         toggle.setChecked(enabled);
         styleSwitch(toggle);
         toggle.setOnCheckedChangeListener((buttonView, isChecked) -> {
@@ -3632,7 +3634,7 @@ public class SettingsActivity extends Activity {
         return M3Ui.tonalButton(this, palette, label, 0);
     }
 
-    private GradientDrawable cardBackground() {
+    private Drawable cardBackground() {
         return M3Ui.card(this, palette);
     }
 

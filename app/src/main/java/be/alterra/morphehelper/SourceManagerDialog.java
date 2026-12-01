@@ -28,6 +28,8 @@ import androidx.core.view.ViewCompat;
 import androidx.core.view.WindowInsetsCompat;
 import androidx.core.view.WindowInsetsControllerCompat;
 
+import com.google.android.material.materialswitch.MaterialSwitch;
+
 import java.util.ArrayList;
 import java.util.List;
 
@@ -260,7 +262,7 @@ final class SourceManagerDialog {
         down.setOnClickListener(v -> move(key, 1));
         row.addView(down, new LinearLayout.LayoutParams(dp(26), dp(40)));
 
-        Switch toggle = new Switch(activity);
+        MaterialSwitch toggle = new MaterialSwitch(activity);
         toggle.setChecked(enabled);
         styleSwitch(toggle);
         toggle.setOnCheckedChangeListener((buttonView, checked) -> {
@@ -360,7 +362,7 @@ final class SourceManagerDialog {
     }
 
 
-    private void styleSwitch(Switch toggle) {
+    private void styleSwitch(MaterialSwitch toggle) {
         M3Ui.styleSwitch(toggle, palette);
     }
 

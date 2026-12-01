@@ -164,6 +164,38 @@ Not yet checked:
   was tried and reverted because the platform thumb/track sizing clipped.
 - Some framework `ProgressBar` and `AlertDialog` internals remain.
 
+## Expressive migration branch (2026-12-01)
+
+Branch `feature/expressive-migration`, not merged.
+
+Migration pass:
+
+- Material Components **1.14.0** moved from `debugImplementation` to `implementation`; the debug-only `M3PocActivity` preview is removed.
+- `AppTheme` now uses `Theme.Material3Expressive.DayNight.NoActionBar`.
+- Fresh Android 12+ installs default to **Material You**; upgrades keep their
+  existing accent (verified by checking `theme_accent` before and after install).
+- **All `ThemeManager.dialog` dialogs** now use `MaterialAlertDialogBuilder`. The
+  palette styles the surface, title, message and buttons; a custom
+  `M3SingleChoiceAdapter` restores visible radio rows for single-choice dialogs.
+- **All switches** across Home, Settings, Appearance, Sources and the Patches
+  screen are `MaterialSwitch`; checked thumbs use `onPrimary` so they stay
+  visible against the accent track.
+- **Card backgrounds** use `MaterialShapeDrawable`; the Patches scan card is a
+  real `MaterialCardView`. This upgrades every custom card container without
+  rewriting each layout.
+- **Tonal and outlined buttons** are `MaterialButton`; the primary brand CTA
+  keeps the gradient by design.
+- Verified on the API 36 emulator: Home, Patches (scan off/on), Settings,
+  Appearance, Material switches, radio/list dialogs, custom-view dialogs, the
+  download-failure screen, and the Manual links form.
+- Release APK size is **3.93 MB** (2.03 MB before), with R8 and resource
+  shrinking enabled.
+
+Residual work: the custom text fields and top app bars are still app-drawn,
+the primary brand CTA intentionally keeps its gradient, and the accessibility /
+device matrix (font scale, TalkBack, RTL, tablets, API 23/31, Light/AMOLED)
+still needs a full pass. The optional #57 Morphe theme is deferred in `IDEAS.md`.
+
 ## Remaining #49 / #57 work (2026-12-01)
 
 The release app already uses **Material 3 Expressive tokens**: M3 colour roles,
@@ -235,3 +267,4 @@ git switch main
 ```
 
 Delete the branch only after the design review.
+
