@@ -15,6 +15,8 @@ import android.view.animation.OvershootInterpolator;
 import android.widget.Switch;
 import android.widget.TextView;
 
+import com.google.android.material.materialswitch.MaterialSwitch;
+
 /**
  * Material 3 Expressive design tokens and lightweight component helpers.
  *
@@ -352,7 +354,25 @@ final class M3Ui {
                         new int[]{android.R.attr.state_checked},
                         new int[]{}
                 },
-                new int[]{palette.switchThumb, palette.muted}
+                new int[]{palette.onPrimary, palette.muted}
+        ));
+        toggle.setTrackTintList(new ColorStateList(
+                new int[][]{
+                        new int[]{android.R.attr.state_checked},
+                        new int[]{}
+                },
+                new int[]{palette.primaryStart, palette.secondaryBorder}
+        ));
+    }
+
+    /** MaterialSwitch uses its own theme colors unless we override its tints. */
+    static void styleMaterialSwitch(MaterialSwitch toggle, ThemePalette palette) {
+        toggle.setThumbTintList(new ColorStateList(
+                new int[][]{
+                        new int[]{android.R.attr.state_checked},
+                        new int[]{}
+                },
+                new int[]{palette.onPrimary, palette.muted}
         ));
         toggle.setTrackTintList(new ColorStateList(
                 new int[][]{

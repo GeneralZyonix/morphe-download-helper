@@ -658,6 +658,16 @@ final class ThemeManager {
                 : Math.pow((channel + 0.055) / 1.055, 2.4);
     }
 
+    /** Uses Material You for a fresh install on Android 12+, never for upgrades. */
+    static void applyFirstRunDynamicColor(Context context) {
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.S) {
+            return;
+        }
+        if (!AppSettings.hasSavedSettings(context)) {
+            AppSettings.setThemeAccent(context, ACCENT_MATERIAL);
+        }
+    }
+
     static void reset(Context context) {
         AppSettings.setThemeMode(context, MODE_SYSTEM);
         AppSettings.setThemeAccent(context, ACCENT_AURORA);

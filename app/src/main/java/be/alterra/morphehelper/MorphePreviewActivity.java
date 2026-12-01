@@ -69,6 +69,8 @@ import androidx.core.view.ViewCompat;
 import androidx.core.view.WindowInsetsCompat;
 import androidx.core.view.WindowInsetsControllerCompat;
 
+import com.google.android.material.materialswitch.MaterialSwitch;
+
 import java.io.File;
 import java.io.FileOutputStream;
 import java.io.OutputStream;
@@ -181,12 +183,13 @@ public class MorphePreviewActivity extends Activity {
     private boolean patchDetailsLoading;
     private boolean patchDetailsFailed;
     private View patchShowUninstalledRow;
-    private Switch patchShowUninstalledSwitch;
+    private MaterialSwitch patchShowUninstalledSwitch;
     private int patchNotInstalledLimit = 40;
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
+        ThemeManager.applyFirstRunDynamicColor(this);
         PublicSettings.apply(this);
         AppSettings.migrateLegacyDesign(this);
         AppSettings.ensureLauncherIconState(this);
@@ -2951,9 +2954,9 @@ public class MorphePreviewActivity extends Activity {
         scanLabels.addView(scanDetail);
         scanRow.addView(scanLabels, new LinearLayout.LayoutParams(
                 0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
-        Switch scanSwitch = new Switch(this);
+        MaterialSwitch scanSwitch = new MaterialSwitch(this);
         scanSwitch.setChecked(AppSettings.scanInstalledPatches(this));
-        M3Ui.styleSwitch(scanSwitch, palette);
+        M3Ui.styleMaterialSwitch(scanSwitch, palette);
         scanRow.addView(scanSwitch, new LinearLayout.LayoutParams(
                 dp(64), dp(48)));
         scanCard.addView(scanRow);
@@ -2981,9 +2984,9 @@ public class MorphePreviewActivity extends Activity {
         uninstalledLabels.addView(uninstalledDetail);
         uninstalledRow.addView(uninstalledLabels, new LinearLayout.LayoutParams(
                 0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
-        Switch uninstalledSwitch = new Switch(this);
+        MaterialSwitch uninstalledSwitch = new MaterialSwitch(this);
         uninstalledSwitch.setChecked(AppSettings.showUninstalledPatches(this));
-        M3Ui.styleSwitch(uninstalledSwitch, palette);
+        M3Ui.styleMaterialSwitch(uninstalledSwitch, palette);
         uninstalledRow.addView(uninstalledSwitch, new LinearLayout.LayoutParams(
                 dp(64), dp(48)));
         scanCard.addView(uninstalledRow);

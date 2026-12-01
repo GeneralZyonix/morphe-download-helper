@@ -526,6 +526,11 @@ final class AppSettings {
                 .apply();
     }
 
+    /** True once the app has stored any setting, used to detect a fresh install. */
+    static boolean hasSavedSettings(Context context) {
+        return !prefs(context).getAll().isEmpty();
+    }
+
     static String themeMode(Context context) {
         return prefs(context).getString(KEY_THEME_MODE, ThemeManager.MODE_SYSTEM);
     }

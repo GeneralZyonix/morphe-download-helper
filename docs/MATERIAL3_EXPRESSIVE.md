@@ -164,6 +164,24 @@ Not yet checked:
   was tried and reverted because the platform thumb/track sizing clipped.
 - Some framework `ProgressBar` and `AlertDialog` internals remain.
 
+## Expressive migration branch (2026-12-01)
+
+Branch `feature/expressive-migration`, not merged. First slice:
+
+- Material Components **1.14.0** moved from `debugImplementation` to `implementation`.
+- `AppTheme` now uses `Theme.Material3Expressive.DayNight.NoActionBar`.
+- Fresh Android 12+ installs default to **Material You**; upgrades keep their
+  existing accent (verified by checking `theme_accent` before and after install).
+- The Patches scan switches are now `MaterialSwitch`; the checked thumb uses
+  `onPrimary` so it stays visible against the accent track.
+- Verified on the API 36 emulator: Home, Patches (scan off/on), Settings,
+  Appearance, and the download-failure screen.
+- Release APK size is **3.82 MB** (2.03 MB before), with R8 and resource
+  shrinking enabled.
+
+Next: `MaterialCardView`, `MaterialButton`, `MaterialAlertDialogBuilder`, then
+the Settings sheets and `DownloadActivity` last.
+
 ## Remaining #49 / #57 work (2026-12-01)
 
 The release app already uses **Material 3 Expressive tokens**: M3 colour roles,
