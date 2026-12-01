@@ -59,13 +59,18 @@ public class GitHubSourceImporterTest {
         GitHubSourceImporter.Result result =
                 GitHubSourceImporter.importJson(context, json);
 
-        assertEquals(1, result.imported);
-        assertEquals(2, result.skipped);
+        assertEquals(2, result.imported);
+        assertEquals(1, result.skipped);
         GitHubAppStore.Entry entry = GitHubAppStore.get(context, "com.example.one");
         assertNotNull(entry);
         assertEquals("owner/one", entry.repo);
         assertEquals("One", entry.label);
         assertTrue(entry.manual);
+        GitHubAppStore.Entry gitlab = GitHubAppStore.get(context, "com.example.two");
+        assertNotNull(gitlab);
+        assertEquals("https://gitlab.com/owner/two", gitlab.repo);
+        assertEquals("Two", gitlab.label);
+        assertTrue(gitlab.manual);
     }
 
     @Test
@@ -106,11 +111,15 @@ public class GitHubSourceImporterTest {
     }
 
     @Test
-    public void ignoresExportsWithoutGitHubEntries() {
+    public void importsGitLabEntries() {
         GitHubSourceImporter.Result result = GitHubSourceImporter.importJson(context,
                 "{\"apps\":[{\"id\":\"com.example.app\","
                         + "\"url\":\"https://gitlab.com/owner/repo\"}]}");
-        assertEquals(0, result.imported);
-        assertEquals(1, result.skipped);
+        assertEquals(1, result.imported);
+        assertEquals(0, result.skipped);
+        GitHubAppStore.Entry entry = GitHubAppStore.get(context, "com.example.app");
+        assertNotNull(entry);
+        assertEquals("https://gitlab.com/owner/repo", entry.repo);
+        assertEquals("gitlab.com/owner/repo", entry.label);
     }
 }
