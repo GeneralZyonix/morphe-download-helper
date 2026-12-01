@@ -844,6 +844,97 @@ public class SettingsActivity extends Activity {
         });
         fastRow.addView(fastSwitch, new LinearLayout.LayoutParams(dp(64), dp(48)));
         card.addView(fastRow);
+
+        addSubsectionDivider(card);
+        OfficialApps.Registry officialRegistry = OfficialApps.get(this);
+        LinearLayout officialRow = new LinearLayout(this);
+        officialRow.setOrientation(LinearLayout.HORIZONTAL);
+        officialRow.setGravity(Gravity.CENTER_VERTICAL);
+        officialRow.setPadding(0, dp(10), 0, dp(4));
+        LinearLayout officialLabels = new LinearLayout(this);
+        officialLabels.setOrientation(LinearLayout.VERTICAL);
+        officialLabels.addView(text(
+                getString(R.string.settings_official_apps), 14, TEXT, true));
+        TextView officialDetail = text(
+                getString(R.string.settings_official_apps_detail), 11,
+                MUTED, false);
+        officialDetail.setLineSpacing(dp(2), 1f);
+        officialDetail.setPadding(0, dp(3), 0, 0);
+        officialLabels.addView(officialDetail);
+        officialRow.addView(officialLabels, new LinearLayout.LayoutParams(
+                0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
+        MaterialSwitch officialSwitch = new MaterialSwitch(this);
+        officialSwitch.setChecked(AppSettings.officialAppsEnabled(this));
+        styleSwitch(officialSwitch);
+        officialSwitch.setOnCheckedChangeListener((buttonView, isChecked) -> {
+            AppSettings.setOfficialAppsEnabled(this, isChecked);
+            PublicSettings.write(this);
+        });
+        officialRow.addView(officialSwitch,
+                new LinearLayout.LayoutParams(dp(64), dp(48)));
+        card.addView(officialRow);
+
+        String officialCount = getResources().getQuantityString(
+                R.plurals.settings_official_apps_count,
+                officialRegistry.apps.size(), officialRegistry.apps.size());
+        LinearLayout supportedRow = settingRow(
+                getString(R.string.settings_official_apps_view), officialCount);
+        supportedRow.setOnClickListener(v -> showOfficialAppsDialog());
+        card.addView(supportedRow);
+    }
+
+    private void showOfficialAppsDialog() {
+        OfficialApps.Registry registry = OfficialApps.get(this);
+        StringBuilder message = new StringBuilder();
+        if (registry.apps.isEmpty()) {
+            message.append(getString(R.string.settings_official_apps_empty));
+        } else {
+            for (OfficialApps.Entry entry : registry.apps.values()) {
+                if (message.length() > 0) {
+                    message.append("\n\n");
+                }
+                message.append(entry.name)
+                        .append("\n")
+                        .append(entry.packageName)
+                        .append(" · ")
+                        .append(entry.kind);
+                if (!TextUtils.isEmpty(entry.latestVersionName)) {
+                    message.append(" · ").append(entry.latestVersionName);
+                }
+            }
+            if (!TextUtils.isEmpty(registry.updatedAt)) {
+                message.append("\n\n")
+                        .append(getString(R.string.settings_official_apps_updated,
+                                registry.updatedAt));
+            }
+        }
+        ThemeManager.dialog(this)
+                .setTitle(R.string.settings_official_apps)
+                .setMessage(message.toString())
+                .setNeutralButton(R.string.settings_official_apps_refresh,
+                        (dialog, which) -> refreshOfficialApps())
+                .setPositiveButton(R.string.common_close, null)
+                .show();
+    }
+
+    private void refreshOfficialApps() {
+        OfficialApps.refresh(this, new OfficialApps.Callback() {
+            @Override
+            public void onRegistry(OfficialApps.Registry registry) {
+                Toast.makeText(SettingsActivity.this,
+                        getString(R.string.settings_official_apps_refreshed,
+                                registry.apps.size()),
+                        Toast.LENGTH_SHORT).show();
+                scheduleSourcesRebuild();
+            }
+
+            @Override
+            public void onError(String message) {
+                Toast.makeText(SettingsActivity.this,
+                        R.string.settings_official_apps_refresh_failed,
+                        Toast.LENGTH_LONG).show();
+            }
+        });
     }
 
     /** Enabled sources in saved order, followed by disabled sources. */

@@ -1058,4 +1058,20 @@
     <string name="patches_no_installed">Yama diziniyle eşleşen yüklü uygulama yok. Tam dizine göz atmak için “Yüklü olmayan uygulamaları göster” seçeneğini açın.</string>
     <string name="download_error_source_timeout">Bir kaynak dosyayı buldu ancak indirme zaman aşımına uğradı. Wi-Fi, VPN veya başka bir kaynak deneyin.</string>
     <string name="patches_update_available">APK güncellemesi</string>
+    <string name="source_official">Resmî site</string>
+    <string name="source_official_desc">Geliştiricinin en son resmî APK sürümü.</string>
+    <string name="settings_official_apps">Resmî uygulama kaynakları</string>
+    <string name="settings_official_apps_detail">Desteklenen uygulamalar için en son resmî sürümler. Liste çevrimiçi alınır ve paket, sürüm ve imza doğrulamasından geçer.</string>
+    <plurals name="settings_official_apps_count">
+        <item quantity="one">%1$d desteklenen uygulama</item>
+        <item quantity="other">%1$d desteklenen uygulama</item>
+    </plurals>
+    <string name="settings_official_apps_updated">Liste %1$s tarihinde güncellendi</string>
+    <string name="settings_official_apps_bundled">Paket içindeki liste kullanılıyor; çevrimiçi yenileme başarısız.</string>
+    <string name="settings_official_apps_empty">Henüz resmî uygulama yapılandırılmadı.</string>
+    <string name="settings_official_apps_refresh">Listeyi yenile</string>
+    <string name="settings_official_apps_view">Desteklenen uygulamalar</string>
+    <string name="settings_official_apps_refreshed">Resmî liste yenilendi: %1$d uygulama.</string>
+    <string name="settings_official_apps_refresh_failed">Resmî liste yenilenemedi.</string>
+    <string name="download_resolving_official">Resmî site kontrol ediliyor…</string>
 </resources>

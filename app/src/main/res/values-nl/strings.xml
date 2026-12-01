@@ -1032,4 +1032,20 @@
     <string name="patches_no_installed">Geen geïnstalleerde apps gevonden in de patchindex. Zet ‘Apps tonen die niet geïnstalleerd zijn’ aan om de volledige index te bekijken.</string>
     <string name="download_error_source_timeout">Een bron heeft het bestand gevonden, maar de download is verlopen. Probeer wifi, een VPN of een andere bron.</string>
     <string name="patches_update_available">APK-update</string>
+    <string name="source_official">Officiële site</string>
+    <string name="source_official_desc">Nieuwste officiële APK van de ontwikkelaar.</string>
+    <string name="settings_official_apps">Officiële appbronnen</string>
+    <string name="settings_official_apps_detail">Nieuwste officiële versies voor ondersteunde apps. De lijst wordt online opgehaald en gaat nog steeds door pakket-, versie- en handtekeningcontrole.</string>
+    <plurals name="settings_official_apps_count">
+        <item quantity="one">%1$d ondersteunde app</item>
+        <item quantity="other">%1$d ondersteunde apps</item>
+    </plurals>
+    <string name="settings_official_apps_updated">Lijst bijgewerkt op %1$s</string>
+    <string name="settings_official_apps_bundled">Ingebouwde lijst wordt gebruikt; online vernieuwen is niet gelukt.</string>
+    <string name="settings_official_apps_empty">Er zijn nog geen officiële apps ingesteld.</string>
+    <string name="settings_official_apps_refresh">Lijst vernieuwen</string>
+    <string name="settings_official_apps_view">Ondersteunde apps</string>
+    <string name="settings_official_apps_refreshed">Officiële lijst vernieuwd: %1$d apps.</string>
+    <string name="settings_official_apps_refresh_failed">Kon de officiële lijst niet vernieuwen.</string>
+    <string name="download_resolving_official">Officiële site controleren…</string>
 </resources>

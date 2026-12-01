@@ -218,6 +218,19 @@
     <string name="settings_dns_custom_url_clear">Clear</string>
     <string name="settings_dns_custom_url_not_set">Not set</string>
     <string name="settings_fast_source_checks">Fast source checks</string>
+    <string name="settings_official_apps">Official app sources</string>
+    <string name="settings_official_apps_detail">Latest official builds for supported apps. The list is fetched online and still goes through package, version and signature checks.</string>
+    <plurals name="settings_official_apps_count">
+        <item quantity="one">%1$d supported app</item>
+        <item quantity="other">%1$d supported apps</item>
+    </plurals>
+    <string name="settings_official_apps_updated">List updated %1$s</string>
+    <string name="settings_official_apps_bundled">Using the bundled list; online refresh unavailable.</string>
+    <string name="settings_official_apps_empty">No official apps are configured yet.</string>
+    <string name="settings_official_apps_refresh">Refresh list</string>
+    <string name="settings_official_apps_view">Supported apps</string>
+    <string name="settings_official_apps_refreshed">Official app list refreshed: %1$d apps.</string>
+    <string name="settings_official_apps_refresh_failed">Could not refresh the official app list.</string>
     <string name="settings_fast_source_checks_detail">Probes APKPure, Uptodown, APKMirror, F-Droid, and Aptoide together, skips recent not-found sources, and avoids APKCube/APKMirror pages that already report no match. Sources are still tried in your order. Uses a little more data.</string>
     <string name="settings_multi_thread">Faster multi-connection downloads</string>
     <string name="settings_multi_thread_detail">Splits large files across multiple connections when the server supports HTTP Range. The maximum is set under Maximum connections. Falls back automatically. APKMirror stays single-stream. On by default for new installs; an existing settings file can override it.</string>
@@ -564,6 +577,7 @@
     <string name="download_trying_apkpure_direct">Trying APKPure direct…</string>
     <string name="download_resolving_apkpure_api">Resolving APKPure API…</string>
     <string name="download_resolving_uptodown">Resolving Uptodown API…</string>
+    <string name="download_resolving_official">Checking the official site…</string>
     <string name="download_using_cached_resolver">Using cached resolver…</string>
     <string name="download_checking_resolver">Checking Morphe resolver…</string>
     <string name="download_resolver_found">Resolver found %1$s…</string>
@@ -639,6 +653,8 @@
     <string name="download_checking_user_github">Checking user GitHub release.</string>
     <string name="source_detail_user_github_missing">No user GitHub mapping</string>
     <string name="source_manual_link">Manual link</string>
+    <string name="source_official">Official site</string>
+    <string name="source_official_desc">Latest official APK from the vendor.</string>
     <string name="source_label_manual_link">Manual link (%1$s)</string>
     <string name="source_manual_link_picker">Manual link - %1$s</string>
     <string name="download_checking_manual_link">Trying the manual link for this app.</string>

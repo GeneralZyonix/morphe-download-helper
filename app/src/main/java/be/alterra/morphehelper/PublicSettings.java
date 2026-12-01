@@ -249,6 +249,8 @@ final class PublicSettings {
                 AppSettings::setBlockWebAds);
         applyBoolean(context, values, "fast_source_checks",
                 AppSettings::setFastSourceChecks);
+        applyBoolean(context, values, "official_apps_enabled",
+                AppSettings::setOfficialAppsEnabled);
         applyBoolean(context, values, "multi_thread_downloads",
                 AppSettings::setMultiThreadDownloads);
         String maxConnections = values.get("max_connections");
@@ -536,6 +538,8 @@ final class PublicSettings {
                 .append(AppSettings.blockWebAds(context)).append('\n');
         text.append("fast_source_checks=")
                 .append(AppSettings.fastSourceChecks(context)).append('\n');
+        text.append("official_apps_enabled=")
+                .append(AppSettings.officialAppsEnabled(context)).append('\n');
         text.append("multi_thread_downloads=")
                 .append(AppSettings.multiThreadDownloads(context)).append('\n');
         text.append("max_connections=")

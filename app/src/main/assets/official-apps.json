@@ -1,0 +1,17 @@
+{
+  "version": 1,
+  "updatedAt": "2026-12-01T21:36:00Z",
+  "allowedHosts": [
+    "proton.me"
+  ],
+  "apps": {
+    "proton.android.pass": {
+      "name": "Proton Pass",
+      "kind": "direct",
+      "url": "https://proton.me/download/PassAndroid/ProtonPass-Android.apk",
+      "latestOnly": true,
+      "latestVersionName": "1.43.0",
+      "latestVersionCode": 14300433
+    }
+  }
+}

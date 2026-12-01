@@ -6146,6 +6146,15 @@ public class DownloadActivity extends Activity {
             }
         }
 
+        // Official-site registry is a last-resort fallback. It is not part of
+        // the visible source order; it only runs for packages with an entry.
+        if (AppSettings.officialAppsEnabled(this)) {
+            File official = customOfficial(pkg, version, codes, fileType, abis);
+            if (official != null) {
+                return official;
+            }
+        }
+
         // A package/version/signature rejection is not a network problem. Opening
         // the APKPure WebView in that case only hides the reason and usually
         // cannot produce a matching APK either. Show the verification error.
@@ -6174,6 +6183,44 @@ public class DownloadActivity extends Activity {
                     getString(R.string.download_error_no_standalone_apk));
         }
         throw new IOException("No enabled download source found an APK");
+    }
+
+    /**
+     * Tries an official-site registry entry for this package. Entries are
+     * latest-only by default; a version mismatch is skipped without downloading
+     * the whole file when the registry carries version metadata.
+     */
+    private File customOfficial(String pkg, String version, long[] codes,
+                                String fileType, String[] abis) {
+        OfficialApps.Entry entry = OfficialApps.find(this, pkg);
+        if (entry == null) {
+            return null;
+        }
+        if (isSplitType(fileType)) {
+            HelperLog.info("Official site skipped: split request for " + pkg);
+            return null;
+        }
+        if (!OfficialApps.matchesVersion(entry, version, codes)) {
+            String latest = TextUtils.isEmpty(entry.latestVersionName)
+                    ? String.valueOf(entry.latestVersionCode)
+                    : entry.latestVersionName;
+            markSourceSkipped(OfficialApps.SOURCE_KEY,
+                    "Official build is " + latest + "; requested " + version);
+            return null;
+        }
+        setSourceLabel(R.string.source_official);
+        setStatus(R.string.download_resolving_official);
+        try {
+            String url = OfficialApps.resolveDownloadUrl(this, entry);
+            setStatus(getString(R.string.download_downloading_from, entry.name));
+            File file = downloadFile(url, entry.pageUrl, pkg, version, "apk");
+            markSource(OfficialApps.SOURCE_KEY, true, entry.name);
+            return file;
+        } catch (Exception error) {
+            HelperLog.error("Official site failed for " + pkg, error);
+            markSource(OfficialApps.SOURCE_KEY, false, error.getMessage());
+            return null;
+        }
     }
 
     private File customApkPure(String pkg, String version, long[] codes, boolean hasCodes,
