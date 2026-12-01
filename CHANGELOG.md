@@ -19,6 +19,25 @@ and your patches are not affected.
 The full steps are in [SIGNING.md](SIGNING.md). Include this notice in stable
 release notes until the migration is complete.
 
+## [3.3.4-rc.14] - 2026-12-01
+
+<!-- prerelease -->
+Fourteenth release candidate. 3.3.3 remains the latest stable release. Expands
+the online official-app registry from one app to six.
+
+### Added
+
+- Official sources for Proton Calendar, Proton Drive, Proton Wallet, Telegram
+  and Viber, alongside Proton Pass. Telegram uses
+  `org.telegram.messenger.web`, the package of the direct APK from telegram.org.
+- Every new entry was downloaded and validated end-to-end through the official
+  resolver with the normal sources disabled. The bundled offline fallback now
+  contains all six apps.
+
+TeraBox, Quetta and Telegram's Play package remain unsupported: TeraBox has no
+stable APK URL, Quetta only publishes an `arm64-v8a` APK, and
+`org.telegram.messenger` has no official direct APK.
+
 ## [3.3.4-rc.13] - 2026-12-01
 
 <!-- prerelease -->

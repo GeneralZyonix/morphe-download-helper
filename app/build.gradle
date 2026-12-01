@@ -39,8 +39,8 @@ android {
         testInstrumentationRunner "androidx.test.runner.AndroidJUnitRunner"
 
         // Bump both values for every public release.
-        versionCode 112
-        versionName "3.3.4-rc.13"
+        versionCode 113
+        versionName "3.3.4-rc.14"
 
         // true for pre-release builds; set false only for a stable release.
         // Drives the P/R badge and the Auto update channel.
