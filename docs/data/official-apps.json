@@ -1,8 +1,10 @@
 {
   "version": 1,
-  "updatedAt": "2026-12-01T21:36:00Z",
+  "updatedAt": "2026-12-01T22:30:00Z",
   "allowedHosts": [
-    "proton.me"
+    "proton.me",
+    "telegram.org",
+    "download.cdn.viber.com"
   ],
   "apps": {
     "proton.android.pass": {
@@ -12,6 +14,46 @@
       "latestOnly": true,
       "latestVersionName": "1.43.0",
       "latestVersionCode": 14300433
+    },
+    "me.proton.android.calendar": {
+      "name": "Proton Calendar",
+      "kind": "direct",
+      "url": "https://proton.me/download/calendar/android/ProtonCalendar-Android.apk",
+      "latestOnly": true,
+      "latestVersionName": "2.34.2",
+      "latestVersionCode": 361
+    },
+    "me.proton.android.drive": {
+      "name": "Proton Drive",
+      "kind": "direct",
+      "url": "https://proton.me/download/DriveAndroid/ProtonDrive-Android.apk",
+      "latestOnly": true,
+      "latestVersionName": "3.4.0",
+      "latestVersionCode": 48931
+    },
+    "me.proton.wallet.android": {
+      "name": "Proton Wallet",
+      "kind": "direct",
+      "url": "https://proton.me/download/WalletAndroid/ProtonWallet-Android.apk",
+      "latestOnly": true,
+      "latestVersionName": "1.3.5",
+      "latestVersionCode": 126
+    },
+    "org.telegram.messenger.web": {
+      "name": "Telegram",
+      "kind": "direct",
+      "url": "https://telegram.org/dl/android/apk",
+      "latestOnly": true,
+      "latestVersionName": "13.4.2",
+      "latestVersionCode": 73949
+    },
+    "com.viber.voip": {
+      "name": "Viber",
+      "kind": "direct",
+      "url": "https://download.cdn.viber.com/android/android_32_64/viber-lst.apk",
+      "latestOnly": true,
+      "latestVersionName": "29.6.0.0",
+      "latestVersionCode": 1290600
     }
   }
 }
