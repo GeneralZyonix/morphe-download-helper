@@ -3,7 +3,6 @@ package be.alterra.morphehelper;
 import android.Manifest;
 import android.annotation.TargetApi;
 import android.app.Activity;
-import android.app.AlertDialog;
 import android.app.Dialog;
 import android.content.ClipData;
 import android.content.ClipboardManager;
@@ -69,6 +68,8 @@ import androidx.core.view.ViewCompat;
 import androidx.core.view.WindowInsetsCompat;
 import androidx.core.view.WindowInsetsControllerCompat;
 
+import androidx.appcompat.app.AlertDialog;
+import com.google.android.material.dialog.MaterialAlertDialogBuilder;
 import com.google.android.material.materialswitch.MaterialSwitch;
 import com.google.android.material.card.MaterialCardView;
 
@@ -1386,7 +1387,7 @@ public class MorphePreviewActivity extends Activity {
 
         ScrollView scroll = new ScrollView(this);
         scroll.addView(content);
-        AlertDialog.Builder builder = ThemeManager.dialog(this)
+        MaterialAlertDialogBuilder builder = ThemeManager.dialog(this)
                 .setTitle(R.string.preview_history_details)
                 .setView(scroll)
                 .setPositiveButton(R.string.common_close, null);
@@ -2206,7 +2207,7 @@ public class MorphePreviewActivity extends Activity {
         row.addView(labels, new LinearLayout.LayoutParams(
                 0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
 
-        Switch toggle = new Switch(this);
+        MaterialSwitch toggle = new MaterialSwitch(this);
         toggle.setChecked(entry.enabled);
         M3Ui.styleSwitch(toggle, palette);
         toggle.setContentDescription(getString(
@@ -2384,7 +2385,7 @@ public class MorphePreviewActivity extends Activity {
         preferLabels.addView(preferDetail);
         preferRow.addView(preferLabels, new LinearLayout.LayoutParams(
                 0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
-        Switch preferSwitch = new Switch(this);
+        MaterialSwitch preferSwitch = new MaterialSwitch(this);
         preferSwitch.setChecked(existing == null || existing.preferFirst);
         M3Ui.styleSwitch(preferSwitch, palette);
         preferRow.addView(preferSwitch, new LinearLayout.LayoutParams(dp(56), dp(44)));
@@ -2405,7 +2406,7 @@ public class MorphePreviewActivity extends Activity {
         enabledLabels.addView(enabledDetail);
         enabledRow.addView(enabledLabels, new LinearLayout.LayoutParams(
                 0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
-        Switch enabledSwitch = new Switch(this);
+        MaterialSwitch enabledSwitch = new MaterialSwitch(this);
         enabledSwitch.setChecked(existing == null || existing.enabled);
         M3Ui.styleSwitch(enabledSwitch, palette);
         enabledRow.addView(enabledSwitch, new LinearLayout.LayoutParams(dp(56), dp(44)));
@@ -2577,7 +2578,7 @@ public class MorphePreviewActivity extends Activity {
         });
         row.addView(test, new LinearLayout.LayoutParams(dp(44), dp(44)));
 
-        Switch toggle = new Switch(this);
+        MaterialSwitch toggle = new MaterialSwitch(this);
         toggle.setChecked(enabled);
         M3Ui.styleSwitch(toggle, palette);
         toggle.setOnCheckedChangeListener((buttonView, checked) -> {

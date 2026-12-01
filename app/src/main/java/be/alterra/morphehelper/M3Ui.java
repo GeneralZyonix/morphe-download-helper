@@ -18,6 +18,8 @@ import android.widget.TextView;
 import com.google.android.material.button.MaterialButton;
 import com.google.android.material.card.MaterialCardView;
 import com.google.android.material.materialswitch.MaterialSwitch;
+import com.google.android.material.shape.CornerFamily;
+import com.google.android.material.shape.MaterialShapeDrawable;
 
 /**
  * Material 3 Expressive design tokens and lightweight component helpers.
@@ -125,14 +127,24 @@ final class M3Ui {
     // Shapes
     // ------------------------------------------------------------------
 
-    static GradientDrawable card(Context context, ThemePalette palette) {
-        return filled(context, surfaceContainer(palette), SHAPE_XL,
-                Math.max(1, dp(context, 1)), outlineVariant(palette));
+    static MaterialShapeDrawable card(Context context, ThemePalette palette) {
+        return cardShape(context, palette, surfaceContainer(palette));
     }
 
-    static GradientDrawable cardHigh(Context context, ThemePalette palette) {
-        return filled(context, surfaceContainerHigh(palette), SHAPE_XL,
-                Math.max(1, dp(context, 1)), outlineVariant(palette));
+    static MaterialShapeDrawable cardHigh(Context context, ThemePalette palette) {
+        return cardShape(context, palette, surfaceContainerHigh(palette));
+    }
+
+    private static MaterialShapeDrawable cardShape(Context context,
+                                                   ThemePalette palette,
+                                                   int fill) {
+        MaterialShapeDrawable shape = new MaterialShapeDrawable();
+        shape.setFillColor(ColorStateList.valueOf(fill));
+        shape.setStroke(Math.max(1, dp(context, 1)), outlineVariant(palette));
+        shape.setShapeAppearanceModel(shape.getShapeAppearanceModel().toBuilder()
+                .setAllCorners(CornerFamily.ROUNDED, dp(context, SHAPE_XL))
+                .build());
+        return shape;
     }
 
     /** Material card for screens that are moving to real M3 components. */
@@ -292,49 +304,42 @@ final class M3Ui {
     }
 
     /** Filled tonal button for secondary actions. */
-    static TextView tonalButton(Context context, ThemePalette palette,
-                                String label, int iconRes) {
-        int fill = secondaryContainer(palette);
-        int foreground = onSecondaryContainer(palette);
-        TextView button = text(context, label, 14, foreground, 500, 0.01f);
-        button.setGravity(Gravity.CENTER);
-        button.setClickable(true);
-        button.setFocusable(true);
-        button.setPadding(dp(context, 16), dp(context, 12), dp(context, 16), dp(context, 12));
-        button.setBackground(ripple(context, pill(context, fill), palette.ripple));
-        if (iconRes != 0) {
-            Drawable icon = context.getDrawable(iconRes);
-            if (icon != null) {
-                icon.setTint(foreground);
-                button.setCompoundDrawablesRelativeWithIntrinsicBounds(icon, null, null, null);
-                button.setCompoundDrawablePadding(dp(context, 8));
-            }
-        }
+    static MaterialButton tonalButton(Context context, ThemePalette palette,
+                                      String label, int iconRes) {
+        MaterialButton button = materialButton(context, palette, label,
+                ButtonStyle.TONAL);
+        applyButtonIcon(button, context, iconRes,
+                onSecondaryContainer(palette));
         motion(button);
         return button;
     }
 
     /** Outlined button for low-emphasis actions. */
-    static TextView outlinedButton(Context context, ThemePalette palette,
-                                   String label, int iconRes, int foreground) {
-        TextView button = text(context, label, 13, foreground, 500, 0.01f);
-        button.setGravity(Gravity.CENTER);
-        button.setClickable(true);
-        button.setFocusable(true);
-        button.setPadding(dp(context, 16), dp(context, 12), dp(context, 16), dp(context, 12));
-        button.setBackground(ripple(context, filled(context,
-                surfaceContainerHigh(palette), SHAPE_FULL,
-                Math.max(1, dp(context, 1)), outlineVariant(palette)), palette.ripple));
-        if (iconRes != 0) {
-            Drawable icon = context.getDrawable(iconRes);
-            if (icon != null) {
-                icon.setTint(foreground);
-                button.setCompoundDrawablesRelativeWithIntrinsicBounds(icon, null, null, null);
-                button.setCompoundDrawablePadding(dp(context, 8));
-            }
+    static MaterialButton outlinedButton(Context context, ThemePalette palette,
+                                         String label, int iconRes, int foreground) {
+        MaterialButton button = materialButton(context, palette, label,
+                ButtonStyle.OUTLINED);
+        if (foreground != 0) {
+            button.setTextColor(foreground);
         }
+        applyButtonIcon(button, context, iconRes, foreground);
         motion(button);
         return button;
+    }
+
+    private static void applyButtonIcon(MaterialButton button, Context context,
+                                        int iconRes, int tint) {
+        if (iconRes == 0) {
+            return;
+        }
+        Drawable icon = context.getDrawable(iconRes);
+        if (icon == null) {
+            return;
+        }
+        icon.setTint(tint);
+        button.setIcon(icon);
+        button.setIconGravity(MaterialButton.ICON_GRAVITY_TEXT_START);
+        button.setIconPadding(dp(context, 8));
     }
 
     /** Borderless text button. */
@@ -440,6 +445,11 @@ final class M3Ui {
                 },
                 new int[]{palette.primaryStart, palette.secondaryBorder}
         ));
+    }
+
+    /** Overload for migrated screens that use the real Material switch. */
+    static void styleSwitch(MaterialSwitch toggle, ThemePalette palette) {
+        styleMaterialSwitch(toggle, palette);
     }
 
     static TextView versionBadge(Context context, ThemePalette palette, String version) {

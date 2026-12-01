@@ -166,25 +166,35 @@ Not yet checked:
 
 ## Expressive migration branch (2026-12-01)
 
-Branch `feature/expressive-migration`, not merged. First slice:
+Branch `feature/expressive-migration`, not merged.
 
-- Material Components **1.14.0** moved from `debugImplementation` to `implementation`.
+Migration pass:
+
+- Material Components **1.14.0** moved from `debugImplementation` to `implementation`; the debug-only `M3PocActivity` preview is removed.
 - `AppTheme` now uses `Theme.Material3Expressive.DayNight.NoActionBar`.
 - Fresh Android 12+ installs default to **Material You**; upgrades keep their
   existing accent (verified by checking `theme_accent` before and after install).
-- The Patches scan card is now a `MaterialCardView`; the Appearance navigation
-  reset and scheme apply buttons are `MaterialButton`.
-- The Appearance reset confirmation is a `MaterialAlertDialogBuilder` with a
-  Material3 dialog theme overlay; the existing palette still styles its surface,
-  title, message and buttons.
+- **All `ThemeManager.dialog` dialogs** now use `MaterialAlertDialogBuilder`. The
+  palette styles the surface, title, message and buttons; a custom
+  `M3SingleChoiceAdapter` restores visible radio rows for single-choice dialogs.
+- **All switches** across Home, Settings, Appearance, Sources and the Patches
+  screen are `MaterialSwitch`; checked thumbs use `onPrimary` so they stay
+  visible against the accent track.
+- **Card backgrounds** use `MaterialShapeDrawable`; the Patches scan card is a
+  real `MaterialCardView`. This upgrades every custom card container without
+  rewriting each layout.
+- **Tonal and outlined buttons** are `MaterialButton`; the primary brand CTA
+  keeps the gradient by design.
 - Verified on the API 36 emulator: Home, Patches (scan off/on), Settings,
-  Appearance (dark and reset dialog), and the download-failure screen.
+  Appearance, Material switches, radio/list dialogs, custom-view dialogs, the
+  download-failure screen, and the Manual links form.
 - Release APK size is **3.82 MB** (2.03 MB before), with R8 and resource
   shrinking enabled.
 
-Next: `MaterialCardView` for the remaining cards, `MaterialButton` for the
-Settings sheets, and `MaterialAlertDialogBuilder` for the remaining dialogs,
-then `DownloadActivity` last.
+Residual work: the custom text fields and top app bars are still app-drawn,
+the primary brand CTA intentionally keeps its gradient, and the accessibility /
+device matrix (font scale, TalkBack, RTL, tablets, API 23/31, Light/AMOLED)
+still needs a full pass. The optional #57 Morphe theme is deferred in `IDEAS.md`.
 
 ## Remaining #49 / #57 work (2026-12-01)
 

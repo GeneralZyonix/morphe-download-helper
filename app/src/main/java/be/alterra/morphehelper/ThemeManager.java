@@ -3,6 +3,7 @@ package be.alterra.morphehelper;
 import android.app.Activity;
 import android.app.AlertDialog;
 import android.content.Context;
+import android.content.DialogInterface;
 import android.content.res.Configuration;
 import android.graphics.Color;
 import android.graphics.Typeface;
@@ -326,9 +327,9 @@ final class ThemeManager {
         window.getDecorView().setSystemUiVisibility(flags);
     }
 
-    /** Opens a dialog whose accent buttons follow the active theme. */
-    static AlertDialog.Builder dialog(Context context) {
-        return new ThemedBuilder(context);
+    /** Opens a Material dialog whose surface and buttons follow the active theme. */
+    static MaterialAlertDialogBuilder dialog(Context context) {
+        return new MaterialThemedBuilder(context);
     }
 
     /** Material dialog used by the expressive migration. */
@@ -380,17 +381,6 @@ final class ThemeManager {
         }
     }
 
-    /** Applies the themed surface, title, message, and button colours to a dialog. */
-    static AlertDialog styleDialog(AlertDialog dialog, Context context) {
-        ThemePalette palette = palette(context);
-        int accent = palette.accentText;
-        tint(dialog, AlertDialog.BUTTON_POSITIVE, accent);
-        tint(dialog, AlertDialog.BUTTON_NEGATIVE, accent);
-        tint(dialog, AlertDialog.BUTTON_NEUTRAL, accent);
-        styleDialogChrome(dialog, context);
-        return dialog;
-    }
-
     /** Same chrome for a Material/AppCompat dialog during the migration. */
     private static androidx.appcompat.app.AlertDialog styleMaterialDialog(
             androidx.appcompat.app.AlertDialog dialog, Context context) {
@@ -435,16 +425,6 @@ final class ThemeManager {
         }
     }
 
-    private static void tint(AlertDialog dialog, int which, int color) {
-        Button button = dialog.getButton(which);
-        if (button != null) {
-            button.setTextColor(color);
-            button.setAllCaps(false);
-            button.setTextSize(14);
-            button.setTypeface(Typeface.create("sans-serif-medium", Typeface.NORMAL));
-        }
-    }
-
     private static void tintMaterial(androidx.appcompat.app.AlertDialog dialog,
                                      int which, int color) {
         Button button = dialog.getButton(which);
@@ -453,21 +433,6 @@ final class ThemeManager {
             button.setAllCaps(false);
             button.setTextSize(14);
             button.setTypeface(Typeface.create("sans-serif-medium", Typeface.NORMAL));
-        }
-    }
-
-    private static final class ThemedBuilder extends AlertDialog.Builder {
-
-        private final Context context;
-
-        private ThemedBuilder(Context context) {
-            super(new ContextThemeWrapper(context, dialogTheme(context)));
-            this.context = context;
-        }
-
-        @Override
-        public AlertDialog show() {
-            return styleDialog(super.show(), context);
         }
     }
 
@@ -486,6 +451,14 @@ final class ThemeManager {
         @Override
         public androidx.appcompat.app.AlertDialog show() {
             return styleMaterialDialog(super.show(), context);
+        }
+
+        @Override
+        public MaterialAlertDialogBuilder setSingleChoiceItems(
+                CharSequence[] items, int checkedItem,
+                DialogInterface.OnClickListener listener) {
+            return setAdapter(new M3SingleChoiceAdapter(
+                    context, items, checkedItem, palette(context)), listener);
         }
     }
 

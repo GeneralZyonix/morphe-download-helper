@@ -13,15 +13,18 @@
         <item name="colorOnPrimary">#FFFFFF</item>
         <item name="colorSurface">#0B1220</item>
         <item name="colorOnSurface">#E2E8F0</item>
+        <item name="colorControlActivated">#6366F1</item>
     </style>
 
     <!-- Material dialog overlay for the migration; ThemeManager styles the surface. -->
     <style name="AppMaterialDialogTheme" parent="Theme.Material3.Dark.Dialog.Alert">
         <item name="colorPrimary">#6366F1</item>
+        <item name="colorControlActivated">#6366F1</item>
     </style>
 
     <style name="AppMaterialDialogTheme.Light" parent="Theme.Material3.Light.Dialog.Alert">
         <item name="colorPrimary">#4F46E5</item>
+        <item name="colorControlActivated">#4F46E5</item>
     </style>
 
     <!--

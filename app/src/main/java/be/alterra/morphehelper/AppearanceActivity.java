@@ -6,6 +6,7 @@ import android.content.res.ColorStateList;
 import android.content.res.XmlResourceParser;
 import android.graphics.Color;
 import android.graphics.Typeface;
+import android.graphics.drawable.Drawable;
 import android.graphics.drawable.GradientDrawable;
 import android.graphics.drawable.RippleDrawable;
 import android.os.Build;
@@ -27,6 +28,8 @@ import android.widget.TextView;
 import android.widget.Toast;
 
 import androidx.core.view.ViewCompat;
+
+import com.google.android.material.materialswitch.MaterialSwitch;
 import androidx.core.view.WindowInsetsCompat;
 
 import com.google.android.material.button.MaterialButton;
@@ -314,7 +317,7 @@ public class AppearanceActivity extends Activity {
         row.addView(labels, new LinearLayout.LayoutParams(
                 0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
 
-        Switch toggle = new Switch(this);
+        MaterialSwitch toggle = new MaterialSwitch(this);
         toggle.setChecked(AppSettings.themeTintSurfaces(this));
         styleSwitch(toggle);
         toggle.setOnCheckedChangeListener((buttonView, isChecked) -> {
@@ -329,7 +332,7 @@ public class AppearanceActivity extends Activity {
         card.addView(row);
     }
 
-    private void styleSwitch(Switch toggle) {
+    private void styleSwitch(MaterialSwitch toggle) {
         M3Ui.styleSwitch(toggle, palette);
     }
 
@@ -827,7 +830,7 @@ public class AppearanceActivity extends Activity {
         return M3Ui.primaryButton(this, palette, label, 0);
     }
 
-    private GradientDrawable cardBackground() {
+    private Drawable cardBackground() {
         return M3Ui.card(this, palette);
     }
 

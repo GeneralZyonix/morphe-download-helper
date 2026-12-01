@@ -4089,7 +4089,7 @@ public class DownloadActivity extends Activity {
     }
 
     /** Rounded, subtly bordered card background used by the status card. */
-    private GradientDrawable cardBackground() {
+    private Drawable cardBackground() {
         return M3Ui.card(this, palette);
     }
 
