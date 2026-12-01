@@ -52,11 +52,13 @@ final class ReleaseRepo {
 
         String host;
         String path;
+        int port = -1;
         if (raw.contains("://")) {
             try {
                 URI uri = new URI(raw);
                 host = uri.getHost();
                 path = uri.getPath();
+                port = uri.getPort();
             } catch (URISyntaxException error) {
                 return null;
             }
@@ -65,6 +67,7 @@ final class ReleaseRepo {
                 URI uri = new URI("https://" + raw);
                 host = uri.getHost();
                 path = uri.getPath();
+                port = uri.getPort();
             } catch (URISyntaxException error) {
                 return null;
             }
@@ -76,6 +79,7 @@ final class ReleaseRepo {
             return null;
         }
         host = host.toLowerCase(Locale.US);
+        String authority = port > 0 ? host + ":" + port : host;
         while (path.startsWith("/")) {
             path = path.substring(1);
         }
@@ -94,7 +98,7 @@ final class ReleaseRepo {
         }
         // Any other host is treated as a Gitea/Forgejo instance. That covers
         // Codeberg clones and self-hosted Forgejo, the case in issue #77.
-        return gitea("https://" + host, path);
+        return gitea("https://" + authority, path);
     }
 
     private static ReleaseRepo github(String path) {

@@ -55,6 +55,15 @@ public class ReleaseRepoTest {
     }
 
     @Test
+    public void selfHostedPortIsPreserved() {
+        ReleaseRepo repo = ReleaseRepo.parse(
+                "https://forge.example:8443/owner/repo");
+        assertEquals(ReleaseRepo.Kind.GITEA, repo.kind);
+        assertEquals("https://forge.example:8443/api/v1", repo.apiBase());
+        assertEquals("https://forge.example:8443/owner/repo", repo.canonical);
+    }
+
+    @Test
     public void invalidValuesAreRejected() {
         assertNull(ReleaseRepo.parse(""));
         assertNull(ReleaseRepo.parse("not a repository"));
