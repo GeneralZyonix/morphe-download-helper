@@ -1047,10 +1047,10 @@
     <string name="patches_scan_installed_detail">Opcional. El ayudante solo lee los paquetes de apps instaladas en este dispositivo; no se sube nada.</string>
     <string name="patches_installed_patched">Versión parcheada</string>
     <string name="patches_update_available">Actualizar APK</string>
-    <string name="patches_patched">Parcheadas en este teléfono</string>
-    <string name="patches_patched_detail">Versiones instaladas que ya tienen parches aplicados.</string>
-    <string name="patches_unpatched">Instaladas, sin parchear</string>
-    <string name="patches_unpatched_detail">Aplicaciones instaladas con fuentes de parches en el índice.</string>
+    <string name="patches_patched">Parcheadas con otro nombre de paquete</string>
+    <string name="patches_patched_detail">Versiones parcheadas confirmadas que usan su propio nombre de paquete, como Morphe YouTube.</string>
+    <string name="patches_unpatched">Instaladas (estado de parche desconocido)</string>
+    <string name="patches_unpatched_detail">Aplicaciones instaladas con fuentes de parches. Las apps parcheadas que conservan el paquete original aparecen aquí porque no se puede leer su estado.</string>
     <string name="patches_not_installed">No instaladas</string>
     <string name="patches_not_installed_detail">Aplicaciones del índice que no están instaladas en este dispositivo.</string>
     <string name="patches_show_uninstalled">Mostrar apps no instaladas</string>

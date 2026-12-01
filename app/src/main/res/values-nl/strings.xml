@@ -1020,10 +1020,10 @@
     <string name="preview_downloads_delete_selected_title">Geselecteerde APK\'s verwijderen?</string>
     <string name="preview_downloads_delete_selected_message">%1$d APK\'s van dit toestel verwijderen? De geschiedenis blijft staan en toont Verwijderd.</string>
     <string name="preview_downloads_delete_selected_done">%1$d APK\'s verwijderd.</string>
-    <string name="patches_patched">Gepatcht op deze telefoon</string>
-    <string name="patches_patched_detail">Geïnstalleerde versies waarop al patches zijn toegepast.</string>
-    <string name="patches_unpatched">Geïnstalleerd, niet gepatcht</string>
-    <string name="patches_unpatched_detail">Geïnstalleerde apps met patchbronnen in de index.</string>
+    <string name="patches_patched">Gepatcht met een nieuwe pakketnaam</string>
+    <string name="patches_patched_detail">Bevestigde gepatchte versies met een eigen pakketnaam, zoals Morphe YouTube.</string>
+    <string name="patches_unpatched">Geïnstalleerd (patchstatus onbekend)</string>
+    <string name="patches_unpatched_detail">Geïnstalleerde apps met patchbronnen. Gepatchte apps die de oorspronkelijke pakketnaam behouden, staan hier omdat hun patchstatus niet leesbaar is.</string>
     <string name="patches_not_installed">Niet geïnstalleerd</string>
     <string name="patches_not_installed_detail">Apps uit de index die niet op dit toestel zijn geïnstalleerd.</string>
     <string name="patches_show_uninstalled">Apps tonen die niet geïnstalleerd zijn</string>
