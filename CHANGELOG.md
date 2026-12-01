@@ -19,6 +19,33 @@ and your patches are not affected.
 The full steps are in [SIGNING.md](SIGNING.md). Include this notice in stable
 release notes until the migration is complete.
 
+## [3.3.4-rc.12] - 2026-12-01
+
+<!-- prerelease -->
+Twelfth release candidate. 3.3.3 remains the latest stable release. Moves the
+app to the Material 3 Expressive component set and clarifies the Patches scan.
+
+### Added
+
+- Material 3 Expressive component migration: all dialogs, switches, tonal and
+  outlined buttons, and card surfaces now use the Material Components widgets.
+  The primary brand CTA keeps its gradient by design.
+- Fresh Android 12+ installs default to Material You; existing installs keep
+  their saved accent. Dark, AMOLED, Light, System, custom schemes and the accent
+  presets still work.
+- Single-choice dialogs now use explicit radio rows, and custom-view dialogs
+  keep their existing layouts.
+- The Patches tab now distinguishes **Patched with a new package name** from
+  **Installed (patch status unknown)**. Apps patched in place with the stock
+  package name are no longer described as “not patched”.
+
+### Changed
+
+- The app theme now uses `Theme.Material3Expressive.DayNight.NoActionBar`; the
+  debug-only Material preview activity was removed.
+- Release APK size increased from about 2.03 MB to 3.93 MB due to the Material
+  Components resources; R8 and resource shrinking remain enabled.
+
 ## [3.3.4-rc.11] - 2026-12-01
 
 <!-- prerelease -->
