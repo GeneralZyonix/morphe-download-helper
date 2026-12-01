@@ -188,7 +188,7 @@ Migration pass:
 - Verified on the API 36 emulator: Home, Patches (scan off/on), Settings,
   Appearance, Material switches, radio/list dialogs, custom-view dialogs, the
   download-failure screen, and the Manual links form.
-- Release APK size is **3.82 MB** (2.03 MB before), with R8 and resource
+- Release APK size is **3.93 MB** (2.03 MB before), with R8 and resource
   shrinking enabled.
 
 Residual work: the custom text fields and top app bars are still app-drawn,
@@ -267,3 +267,4 @@ git switch main
 ```
 
 Delete the branch only after the design review.
+
