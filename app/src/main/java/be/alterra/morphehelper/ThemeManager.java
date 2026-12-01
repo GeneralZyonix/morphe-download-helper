@@ -19,6 +19,8 @@ import android.widget.TextView;
 import androidx.core.view.ViewCompat;
 import androidx.core.view.WindowInsetsControllerCompat;
 
+import com.google.android.material.dialog.MaterialAlertDialogBuilder;
+
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
@@ -329,6 +331,11 @@ final class ThemeManager {
         return new ThemedBuilder(context);
     }
 
+    /** Material dialog used by the expressive migration. */
+    static MaterialAlertDialogBuilder materialDialog(Context context) {
+        return new MaterialThemedBuilder(context);
+    }
+
     private static int dialogTheme(Context context) {
         boolean light = MODE_LIGHT.equals(mode(context));
         switch (accent(context)) {
@@ -380,8 +387,30 @@ final class ThemeManager {
         tint(dialog, AlertDialog.BUTTON_POSITIVE, accent);
         tint(dialog, AlertDialog.BUTTON_NEGATIVE, accent);
         tint(dialog, AlertDialog.BUTTON_NEUTRAL, accent);
+        styleDialogChrome(dialog, context);
+        return dialog;
+    }
 
+    /** Same chrome for a Material/AppCompat dialog during the migration. */
+    private static androidx.appcompat.app.AlertDialog styleMaterialDialog(
+            androidx.appcompat.app.AlertDialog dialog, Context context) {
+        ThemePalette palette = palette(context);
+        int accent = palette.accentText;
+        tintMaterial(dialog, AlertDialog.BUTTON_POSITIVE, accent);
+        tintMaterial(dialog, AlertDialog.BUTTON_NEGATIVE, accent);
+        tintMaterial(dialog, AlertDialog.BUTTON_NEUTRAL, accent);
+        styleDialogChrome(dialog, context);
+        return dialog;
+    }
+
+    private static void styleDialogChrome(android.app.Dialog dialog,
+                                          Context context) {
+        ThemePalette palette = palette(context);
         TextView title = dialog.findViewById(android.R.id.title);
+        if (title == null) {
+            title = dialog.findViewById(
+                    com.google.android.material.R.id.alertTitle);
+        }
         if (title != null) {
             title.setTextColor(palette.text);
             title.setTextSize(20);
@@ -404,10 +433,20 @@ final class ThemeManager {
             window.setBackgroundDrawable(new InsetDrawable(
                     background, inset, inset, inset, inset));
         }
-        return dialog;
     }
 
     private static void tint(AlertDialog dialog, int which, int color) {
+        Button button = dialog.getButton(which);
+        if (button != null) {
+            button.setTextColor(color);
+            button.setAllCaps(false);
+            button.setTextSize(14);
+            button.setTypeface(Typeface.create("sans-serif-medium", Typeface.NORMAL));
+        }
+    }
+
+    private static void tintMaterial(androidx.appcompat.app.AlertDialog dialog,
+                                     int which, int color) {
         Button button = dialog.getButton(which);
         if (button != null) {
             button.setTextColor(color);
@@ -429,6 +468,24 @@ final class ThemeManager {
         @Override
         public AlertDialog show() {
             return styleDialog(super.show(), context);
+        }
+    }
+
+    private static final class MaterialThemedBuilder
+            extends MaterialAlertDialogBuilder {
+
+        private final Context context;
+
+        private MaterialThemedBuilder(Context context) {
+            super(new ContextThemeWrapper(context, palette(context).light
+                    ? R.style.AppMaterialDialogTheme_Light
+                    : R.style.AppMaterialDialogTheme));
+            this.context = context;
+        }
+
+        @Override
+        public androidx.appcompat.app.AlertDialog show() {
+            return styleMaterialDialog(super.show(), context);
         }
     }
 

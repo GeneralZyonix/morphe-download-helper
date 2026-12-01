@@ -815,6 +815,7 @@
     <string name="appearance_tint">Arka planları vurgudan renklendir</string>
     <string name="appearance_tint_detail">Arka planı, kartları, kenarlıkları ve kontrolleri seçilen vurgudan renklendirir. Nötr mavi-siyah veya açık yüzeyler için kapatın. Özel şema her zaman tonlamasını korur.</string>
     <string name="appearance_reset">Görünümü sıfırla</string>
+    <string name="appearance_reset_confirm">Tema modu, vurgu, özel şema ve yüzey tonu varsayılanlara sıfırlansın mı?</string>
     <string name="appearance_reset_detail">Aurora ile Sisteme dön.</string>
     <string name="appearance_reset_done">Görünüm sıfırlandı.</string>
     <string name="appearance_current">Geçerli: %1$s</string>

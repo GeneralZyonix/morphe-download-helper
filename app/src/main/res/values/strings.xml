@@ -864,6 +864,7 @@
     <string name="appearance_tint">Tint backgrounds from accent</string>
     <string name="appearance_tint_detail">Colours the background, cards, borders, and controls from the selected accent. Turn off for the neutral blue-black or light surfaces. Custom scheme always keeps its tint.</string>
     <string name="appearance_reset">Reset appearance</string>
+    <string name="appearance_reset_confirm">Reset the theme mode, accent, custom scheme and surface tint to their defaults?</string>
     <string name="appearance_reset_detail">Back to System with Aurora.</string>
     <string name="appearance_reset_done">Appearance reset.</string>
     <string name="appearance_current">Current: %1$s</string>

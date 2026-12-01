@@ -29,6 +29,8 @@ import android.widget.Toast;
 import androidx.core.view.ViewCompat;
 import androidx.core.view.WindowInsetsCompat;
 
+import com.google.android.material.button.MaterialButton;
+
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
@@ -173,14 +175,15 @@ public class AppearanceActivity extends Activity {
         card.addView(navigationRows);
         rebuildNavigationRows();
 
-        TextView reset = M3Ui.outlinedButton(this, palette,
-                getString(R.string.appearance_navigation_reset), 0, TEXT);
+        MaterialButton reset = M3Ui.materialButton(this, palette,
+                getString(R.string.appearance_navigation_reset),
+                M3Ui.ButtonStyle.OUTLINED);
         reset.setOnClickListener(v -> {
             AppSettings.resetHotbarOrder(this);
             rebuildNavigationRows();
         });
         LinearLayout.LayoutParams resetParams = new LinearLayout.LayoutParams(
-                ViewGroup.LayoutParams.MATCH_PARENT, dp(44));
+                ViewGroup.LayoutParams.MATCH_PARENT, dp(46));
         resetParams.topMargin = dp(10);
         card.addView(reset, resetParams);
     }
@@ -410,8 +413,9 @@ public class AppearanceActivity extends Activity {
         row.addView(schemeHex, new LinearLayout.LayoutParams(
                 0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
 
-        TextView save = M3Ui.tonalButton(this, palette,
-                getString(R.string.appearance_scheme_apply), 0);
+        MaterialButton save = M3Ui.materialButton(this, palette,
+                getString(R.string.appearance_scheme_apply),
+                M3Ui.ButtonStyle.TONAL);
         save.setOnClickListener(v -> applySchemeHex());
         LinearLayout.LayoutParams saveParams = new LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
@@ -646,7 +650,7 @@ public class AppearanceActivity extends Activity {
                 M3Ui.card(this, palette), RIPPLE));
         card.setClickable(true);
         card.setFocusable(true);
-        card.setOnClickListener(v -> resetAppearance());
+        card.setOnClickListener(v -> confirmResetAppearance());
         M3Ui.motion(card);
 
         TextView reset = text(getString(R.string.appearance_reset), 14, ACCENT_TEXT, true);
@@ -655,6 +659,16 @@ public class AppearanceActivity extends Activity {
         TextView detail = text(getString(R.string.appearance_reset_detail), 12, MUTED, false);
         detail.setPadding(0, dp(4), 0, 0);
         card.addView(detail);
+    }
+
+    private void confirmResetAppearance() {
+        ThemeManager.materialDialog(this)
+                .setTitle(R.string.appearance_reset)
+                .setMessage(R.string.appearance_reset_confirm)
+                .setNegativeButton(R.string.common_cancel, null)
+                .setPositiveButton(R.string.appearance_reset,
+                        (dialog, which) -> resetAppearance())
+                .show();
     }
 
     private void resetAppearance() {

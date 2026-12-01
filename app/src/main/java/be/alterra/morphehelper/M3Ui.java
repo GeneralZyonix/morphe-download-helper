@@ -15,6 +15,8 @@ import android.view.animation.OvershootInterpolator;
 import android.widget.Switch;
 import android.widget.TextView;
 
+import com.google.android.material.button.MaterialButton;
+import com.google.android.material.card.MaterialCardView;
 import com.google.android.material.materialswitch.MaterialSwitch;
 
 /**
@@ -37,6 +39,12 @@ final class M3Ui {
     static final int SHAPE_M = 16;
     /** Fully rounded pill. */
     static final int SHAPE_FULL = 999;
+
+    enum ButtonStyle {
+        FILLED,
+        TONAL,
+        OUTLINED
+    }
 
     private M3Ui() {
     }
@@ -127,6 +135,19 @@ final class M3Ui {
                 Math.max(1, dp(context, 1)), outlineVariant(palette));
     }
 
+    /** Material card for screens that are moving to real M3 components. */
+    static MaterialCardView cardView(Context context, ThemePalette palette) {
+        MaterialCardView card = new MaterialCardView(context);
+        card.setCardBackgroundColor(surfaceContainer(palette));
+        card.setRadius(dp(context, SHAPE_XL));
+        card.setStrokeColor(outlineVariant(palette));
+        card.setStrokeWidth(Math.max(1, dp(context, 1)));
+        card.setCardElevation(0f);
+        card.setUseCompatPadding(false);
+        card.setPreventCornerOverlap(true);
+        return card;
+    }
+
     static GradientDrawable hero(Context context, ThemePalette palette) {
         return filled(context, primaryContainer(palette), SHAPE_XL,
                 Math.max(1, dp(context, 1)),
@@ -206,6 +227,44 @@ final class M3Ui {
     // ------------------------------------------------------------------
     // Buttons
     // ------------------------------------------------------------------
+
+    /**
+     * Real Material button for screens that are migrating off the hand-drawn
+     * pill backgrounds. The brand gradient stays on {@link #primaryButton}.
+     */
+    static MaterialButton materialButton(Context context, ThemePalette palette,
+                                         String label, ButtonStyle style) {
+        MaterialButton button = new MaterialButton(context);
+        button.setText(label);
+        button.setAllCaps(false);
+        button.setTextSize(14);
+        button.setTypeface(Typeface.create("sans-serif-medium", Typeface.NORMAL));
+        button.setCornerRadius(dp(context, SHAPE_FULL));
+        button.setInsetTop(0);
+        button.setInsetBottom(0);
+        button.setMinHeight(dp(context, 46));
+        button.setMinimumHeight(dp(context, 46));
+        int fill;
+        int foreground;
+        boolean outlined = style == ButtonStyle.OUTLINED;
+        if (style == ButtonStyle.TONAL) {
+            fill = secondaryContainer(palette);
+            foreground = onSecondaryContainer(palette);
+        } else if (outlined) {
+            fill = surfaceContainerHigh(palette);
+            foreground = palette.text;
+        } else {
+            fill = primary(palette);
+            foreground = onPrimary(palette);
+        }
+        button.setBackgroundTintList(ColorStateList.valueOf(fill));
+        button.setTextColor(foreground);
+        button.setStrokeWidth(outlined ? Math.max(1, dp(context, 1)) : 0);
+        button.setStrokeColor(ColorStateList.valueOf(outlineVariant(palette)));
+        button.setRippleColor(ColorStateList.valueOf(palette.ripple));
+        button.setStateListAnimator(null);
+        return button;
+    }
 
     /**
      * Filled brand button. The accent gradient is intentionally preserved: it is

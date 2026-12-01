@@ -70,6 +70,7 @@ import androidx.core.view.WindowInsetsCompat;
 import androidx.core.view.WindowInsetsControllerCompat;
 
 import com.google.android.material.materialswitch.MaterialSwitch;
+import com.google.android.material.card.MaterialCardView;
 
 import java.io.File;
 import java.io.FileOutputStream;
@@ -2934,10 +2935,13 @@ public class MorphePreviewActivity extends Activity {
         statusRow.addView(patchRetry);
         root.addView(statusRow);
 
-        LinearLayout scanCard = new LinearLayout(this);
-        scanCard.setOrientation(LinearLayout.VERTICAL);
-        scanCard.setPadding(dp(10), dp(4), dp(10), dp(4));
-        scanCard.setBackground(M3Ui.card(this, palette));
+        MaterialCardView scanCard = M3Ui.cardView(this, palette);
+        LinearLayout scanContent = new LinearLayout(this);
+        scanContent.setOrientation(LinearLayout.VERTICAL);
+        scanContent.setPadding(dp(10), dp(4), dp(10), dp(4));
+        scanCard.addView(scanContent, new MaterialCardView.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT,
+                ViewGroup.LayoutParams.WRAP_CONTENT));
 
         LinearLayout scanRow = new LinearLayout(this);
         scanRow.setOrientation(LinearLayout.HORIZONTAL);
@@ -2959,7 +2963,7 @@ public class MorphePreviewActivity extends Activity {
         M3Ui.styleMaterialSwitch(scanSwitch, palette);
         scanRow.addView(scanSwitch, new LinearLayout.LayoutParams(
                 dp(64), dp(48)));
-        scanCard.addView(scanRow);
+        scanContent.addView(scanRow);
 
         View scanDivider = new View(this);
         scanDivider.setBackgroundColor(M3Ui.outlineVariant(palette));
@@ -2967,7 +2971,7 @@ public class MorphePreviewActivity extends Activity {
                 ViewGroup.LayoutParams.MATCH_PARENT, Math.max(1, dp(1)));
         scanDividerParams.leftMargin = dp(4);
         scanDividerParams.rightMargin = dp(4);
-        scanCard.addView(scanDivider, scanDividerParams);
+        scanContent.addView(scanDivider, scanDividerParams);
 
         LinearLayout uninstalledRow = new LinearLayout(this);
         uninstalledRow.setOrientation(LinearLayout.HORIZONTAL);
@@ -2989,7 +2993,7 @@ public class MorphePreviewActivity extends Activity {
         M3Ui.styleMaterialSwitch(uninstalledSwitch, palette);
         uninstalledRow.addView(uninstalledSwitch, new LinearLayout.LayoutParams(
                 dp(64), dp(48)));
-        scanCard.addView(uninstalledRow);
+        scanContent.addView(uninstalledRow);
 
         patchShowUninstalledRow = uninstalledRow;
         patchShowUninstalledSwitch = uninstalledSwitch;

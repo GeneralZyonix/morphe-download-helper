@@ -795,6 +795,7 @@
     <string name="appearance_tint">Tint achtergronden van accent</string>
     <string name="appearance_tint_detail">Kleurt de achtergrond, kaarten, randen en besturingselementen van het geselecteerde accent. Schakel uit voor de neutrale blauwzwarte of lichte vlakken. Aangepast schema behoudt altijd zijn tint.</string>
     <string name="appearance_reset">Uiterlijk resetten</string>
+    <string name="appearance_reset_confirm">Themamodus, accent, aangepast schema en oppervlaktetint terugzetten naar de standaardwaarden?</string>
     <string name="appearance_reset_detail">Terug naar Systeem met Aurora.</string>
     <string name="appearance_reset_done">Uiterlijk gereset.</string>
     <string name="appearance_current">Huidig: %1$s</string>

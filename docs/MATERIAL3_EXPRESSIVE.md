@@ -172,15 +172,19 @@ Branch `feature/expressive-migration`, not merged. First slice:
 - `AppTheme` now uses `Theme.Material3Expressive.DayNight.NoActionBar`.
 - Fresh Android 12+ installs default to **Material You**; upgrades keep their
   existing accent (verified by checking `theme_accent` before and after install).
-- The Patches scan switches are now `MaterialSwitch`; the checked thumb uses
-  `onPrimary` so it stays visible against the accent track.
+- The Patches scan card is now a `MaterialCardView`; the Appearance navigation
+  reset and scheme apply buttons are `MaterialButton`.
+- The Appearance reset confirmation is a `MaterialAlertDialogBuilder` with a
+  Material3 dialog theme overlay; the existing palette still styles its surface,
+  title, message and buttons.
 - Verified on the API 36 emulator: Home, Patches (scan off/on), Settings,
-  Appearance, and the download-failure screen.
+  Appearance (dark and reset dialog), and the download-failure screen.
 - Release APK size is **3.82 MB** (2.03 MB before), with R8 and resource
   shrinking enabled.
 
-Next: `MaterialCardView`, `MaterialButton`, `MaterialAlertDialogBuilder`, then
-the Settings sheets and `DownloadActivity` last.
+Next: `MaterialCardView` for the remaining cards, `MaterialButton` for the
+Settings sheets, and `MaterialAlertDialogBuilder` for the remaining dialogs,
+then `DownloadActivity` last.
 
 ## Remaining #49 / #57 work (2026-12-01)
 

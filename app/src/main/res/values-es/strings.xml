@@ -815,6 +815,7 @@
     <string name="appearance_tint">Teñir fondos con el acento</string>
     <string name="appearance_tint_detail">Colorea el fondo, las tarjetas, los bordes y los controles con el acento seleccionado. Desactívalo para usar superficies neutras azul-negro o claras. El esquema personalizado siempre conserva su tinte.</string>
     <string name="appearance_reset">Restablecer apariencia</string>
+    <string name="appearance_reset_confirm">¿Restablecer el modo, el acento, el esquema personalizado y el tinte de superficie a sus valores predeterminados?</string>
     <string name="appearance_reset_detail">Volver a Sistema con Aurora.</string>
     <string name="appearance_reset_done">Apariencia restablecida.</string>
     <string name="appearance_current">Actual: %1$s</string>
