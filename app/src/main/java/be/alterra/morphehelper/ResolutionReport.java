@@ -50,6 +50,7 @@ final class ResolutionReport {
     private long lastAttemptAt;
     private boolean finished;
     private boolean success;
+    private boolean timeoutFailure;
     private String failureReason;
     private File file;
     private String sha256;
@@ -77,6 +78,11 @@ final class ResolutionReport {
             failedKeys.remove(key);
         } else {
             failedKeys.add(key);
+            String lower = detail == null ? ""
+                    : detail.toLowerCase(Locale.US);
+            if (lower.contains("timeout") || lower.contains("timed out")) {
+                timeoutFailure = true;
+            }
         }
     }
 
@@ -122,6 +128,11 @@ final class ResolutionReport {
 
     synchronized Set<String> failedKeys() {
         return new LinkedHashSet<>(failedKeys);
+    }
+
+    /** True when at least one source failed with a transfer timeout. */
+    synchronized boolean hasTimeoutFailure() {
+        return timeoutFailure;
     }
 
     /** Label of the most recent successful source, for download history. */

@@ -10,6 +10,7 @@ import android.content.ClipboardManager;
 import android.content.ContentUris;
 import android.content.Intent;
 import android.content.pm.PackageManager;
+import android.content.pm.PackageInfo;
 import android.content.pm.ResolveInfo;
 import android.content.res.ColorStateList;
 import android.database.Cursor;
@@ -173,6 +174,15 @@ public class MorphePreviewActivity extends Activity {
     private List<PatchSourceCatalog.App> patchInstalledApps;
     private String patchInstalledHash;
     private final Set<String> patchInstalledPatched = new HashSet<>();
+    private final Map<String, String> patchInstalledPackages = new LinkedHashMap<>();
+    private final Map<String, String> patchInstalledVersions = new LinkedHashMap<>();
+    private final Set<String> patchUpdateApps = new HashSet<>();
+    private Map<String, Map<String, List<PatchDetailsCatalog.Detail>>> patchDetailsIndex;
+    private boolean patchDetailsLoading;
+    private boolean patchDetailsFailed;
+    private View patchShowUninstalledRow;
+    private Switch patchShowUninstalledSwitch;
+    private int patchNotInstalledLimit = 40;
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -289,6 +299,16 @@ public class MorphePreviewActivity extends Activity {
         finishAfterTransition();
     }
 
+    private String firstHttpsUrl(String text) {
+        if (text == null) {
+            return "";
+        }
+        java.util.regex.Matcher matcher = java.util.regex.Pattern
+                .compile("https://\\S+", java.util.regex.Pattern.CASE_INSENSITIVE)
+                .matcher(text);
+        return matcher.find() ? matcher.group() : "";
+    }
+
     /** A shared GitHub link still opens the Sources import flow. */
     private void handleSharedText(Intent intent) {
         if (intent == null) {
@@ -296,6 +316,18 @@ public class MorphePreviewActivity extends Activity {
         }
         String text = intent.getStringExtra(Intent.EXTRA_TEXT);
         if (TextUtils.isEmpty(text)) {
+            return;
+        }
+        String url = firstHttpsUrl(text);
+        String lower = url.toLowerCase(Locale.US);
+        boolean fileLink = lower.contains(".apk") || lower.contains(".xapk")
+                || lower.contains(".apks") || lower.contains(".apkm")
+                || lower.contains("/download/") || lower.contains("/api/");
+        if (!url.isEmpty() && fileLink
+                && ApkLinkInspector.looksLikeDirectFile(url)) {
+            selectTab(TAB_SOURCES, false);
+            showManualLinkDialog(null, url, true);
+            intent.removeExtra(Intent.EXTRA_TEXT);
             return;
         }
         Intent settings = new Intent(this, SettingsActivity.class);
@@ -2215,6 +2247,11 @@ public class MorphePreviewActivity extends Activity {
     }
 
     private void showManualLinkDialog(ManualLinkStore.Entry existing) {
+        showManualLinkDialog(existing, "", false);
+    }
+
+    private void showManualLinkDialog(ManualLinkStore.Entry existing,
+                                      String prefillUrl, boolean autoInspect) {
         LinearLayout content = new LinearLayout(this);
         content.setOrientation(LinearLayout.VERTICAL);
         int padding = dp(20);
@@ -2260,13 +2297,18 @@ public class MorphePreviewActivity extends Activity {
         if (existing != null) {
             urlInput.setText(existing.url);
             urlInput.setSelection(urlInput.getText().length());
+        } else if (!TextUtils.isEmpty(prefillUrl)) {
+            urlInput.setText(prefillUrl);
+            urlInput.setSelection(urlInput.getText().length());
         }
         content.addView(urlInput);
         content.addView(dialogFieldHelp(getString(R.string.manual_links_url_help)));
 
+        TextView inspectAction = null;
         if (existing == null) {
             TextView inspectLink = M3Ui.text(this,
                     getString(R.string.manual_links_inspect), 12, ACCENT, 600);
+            inspectAction = inspectLink;
             inspectLink.setPadding(0, dp(10), 0, 0);
             inspectLink.setClickable(true);
             inspectLink.setFocusable(true);
@@ -2279,13 +2321,6 @@ public class MorphePreviewActivity extends Activity {
                 if (url.isEmpty()) {
                     Toast.makeText(this, R.string.manual_links_url_invalid,
                             Toast.LENGTH_SHORT).show();
-                    return;
-                }
-                String lower = url.toLowerCase(java.util.Locale.US);
-                if (lower.contains(".xapk") || lower.contains(".apks")
-                        || lower.contains(".apkm")) {
-                    Toast.makeText(this, R.string.manual_links_inspect_split,
-                            Toast.LENGTH_LONG).show();
                     return;
                 }
                 inspectLink.setEnabled(false);
@@ -2382,6 +2417,11 @@ public class MorphePreviewActivity extends Activity {
                 .setNegativeButton(R.string.common_cancel, null)
                 .setPositiveButton(R.string.common_save, null)
                 .show();
+
+        final TextView autoInspectAction = inspectAction;
+        if (autoInspect && autoInspectAction != null) {
+            autoInspectAction.post(autoInspectAction::performClick);
+        }
 
         dialog.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener(v -> {
             String packageName = packageInput.getText().toString().trim();
@@ -2891,11 +2931,15 @@ public class MorphePreviewActivity extends Activity {
         statusRow.addView(patchRetry);
         root.addView(statusRow);
 
+        LinearLayout scanCard = new LinearLayout(this);
+        scanCard.setOrientation(LinearLayout.VERTICAL);
+        scanCard.setPadding(dp(10), dp(4), dp(10), dp(4));
+        scanCard.setBackground(M3Ui.card(this, palette));
+
         LinearLayout scanRow = new LinearLayout(this);
         scanRow.setOrientation(LinearLayout.HORIZONTAL);
         scanRow.setGravity(Gravity.CENTER_VERTICAL);
-        scanRow.setPadding(dp(10), dp(8), dp(10), dp(8));
-        scanRow.setBackground(M3Ui.card(this, palette));
+        scanRow.setPadding(0, dp(8), 0, dp(8));
         LinearLayout scanLabels = new LinearLayout(this);
         scanLabels.setOrientation(LinearLayout.VERTICAL);
         scanLabels.addView(M3Ui.text(this,
@@ -2910,19 +2954,66 @@ public class MorphePreviewActivity extends Activity {
         Switch scanSwitch = new Switch(this);
         scanSwitch.setChecked(AppSettings.scanInstalledPatches(this));
         M3Ui.styleSwitch(scanSwitch, palette);
+        scanRow.addView(scanSwitch, new LinearLayout.LayoutParams(
+                dp(64), dp(48)));
+        scanCard.addView(scanRow);
+
+        View scanDivider = new View(this);
+        scanDivider.setBackgroundColor(M3Ui.outlineVariant(palette));
+        LinearLayout.LayoutParams scanDividerParams = new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, Math.max(1, dp(1)));
+        scanDividerParams.leftMargin = dp(4);
+        scanDividerParams.rightMargin = dp(4);
+        scanCard.addView(scanDivider, scanDividerParams);
+
+        LinearLayout uninstalledRow = new LinearLayout(this);
+        uninstalledRow.setOrientation(LinearLayout.HORIZONTAL);
+        uninstalledRow.setGravity(Gravity.CENTER_VERTICAL);
+        uninstalledRow.setPadding(0, dp(8), 0, dp(8));
+        LinearLayout uninstalledLabels = new LinearLayout(this);
+        uninstalledLabels.setOrientation(LinearLayout.VERTICAL);
+        uninstalledLabels.addView(M3Ui.text(this,
+                getString(R.string.patches_show_uninstalled), 14, TEXT, 600));
+        TextView uninstalledDetail = M3Ui.text(this,
+                getString(R.string.patches_show_uninstalled_detail), 11, MUTED, 400);
+        uninstalledDetail.setLineSpacing(dp(2), 1f);
+        uninstalledDetail.setPadding(0, dp(3), 0, 0);
+        uninstalledLabels.addView(uninstalledDetail);
+        uninstalledRow.addView(uninstalledLabels, new LinearLayout.LayoutParams(
+                0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
+        Switch uninstalledSwitch = new Switch(this);
+        uninstalledSwitch.setChecked(AppSettings.showUninstalledPatches(this));
+        M3Ui.styleSwitch(uninstalledSwitch, palette);
+        uninstalledRow.addView(uninstalledSwitch, new LinearLayout.LayoutParams(
+                dp(64), dp(48)));
+        scanCard.addView(uninstalledRow);
+
+        patchShowUninstalledRow = uninstalledRow;
+        patchShowUninstalledSwitch = uninstalledSwitch;
+        updatePatchUninstalledRow();
+
         scanSwitch.setOnCheckedChangeListener((buttonView, checked) -> {
             AppSettings.setScanInstalledPatches(this, checked);
             patchInstalledApps = null;
             patchInstalledPatched.clear();
+            patchInstalledPackages.clear();
+            patchInstalledVersions.clear();
+            patchUpdateApps.clear();
+            patchDetailsFailed = false;
+            patchNotInstalledLimit = 40;
+            updatePatchUninstalledRow();
             renderPatchResults(false);
         });
-        scanRow.addView(scanSwitch, new LinearLayout.LayoutParams(
-                dp(64), dp(48)));
+        uninstalledSwitch.setOnCheckedChangeListener((buttonView, checked) -> {
+            AppSettings.setShowUninstalledPatches(this, checked);
+            patchNotInstalledLimit = 40;
+            renderPatchResults(false);
+        });
         LinearLayout.LayoutParams scanParams = new LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT,
                 ViewGroup.LayoutParams.WRAP_CONTENT);
         scanParams.topMargin = dp(10);
-        root.addView(scanRow, scanParams);
+        root.addView(scanCard, scanParams);
 
         patchResults = new LinearLayout(this);
         patchResults.setOrientation(LinearLayout.VERTICAL);
@@ -3048,20 +3139,56 @@ public class MorphePreviewActivity extends Activity {
         patchResults.addView(view);
     }
 
+    private void updatePatchUninstalledRow() {
+        boolean scan = AppSettings.scanInstalledPatches(this);
+        if (patchShowUninstalledRow != null) {
+            patchShowUninstalledRow.setVisibility(scan ? View.VISIBLE : View.GONE);
+        }
+        if (patchShowUninstalledSwitch != null) {
+            patchShowUninstalledSwitch.setEnabled(scan);
+        }
+    }
+
     private void renderPatchBrowse() {
         if (patchCatalog == null) {
             addPatchMessage(getString(R.string.patches_status_loading));
             return;
         }
         Set<String> seen = new HashSet<>();
-        boolean any = addPatchBrowseSection(R.string.patches_installed,
-                R.string.patches_installed_detail, installedPatchApps(), seen);
+        boolean any = false;
+        if (AppSettings.scanInstalledPatches(this)) {
+            ensurePatchDetailsIndex();
+            any |= addPatchBrowseSection(R.string.patches_patched,
+                    R.string.patches_patched_detail, patchedPatchApps(), seen);
+            any |= addPatchBrowseSection(R.string.patches_unpatched,
+                    R.string.patches_unpatched_detail, unpatchedPatchApps(), seen);
+            if (AppSettings.showUninstalledPatches(this)) {
+                any |= addNotInstalledSection(seen);
+            }
+            if (!any) {
+                addPatchMessage(getString(R.string.patches_no_installed));
+            }
+            return;
+        }
         any |= addPatchBrowseSection(R.string.patches_popular, 0,
                 patchCatalog.popular(5), seen);
         any |= addPatchBrowseSection(R.string.patches_recent, 0,
                 recentPatchApps(), seen);
         if (!any) {
             addPatchMessage(getString(R.string.patches_search_empty_body));
+        }
+    }
+
+    private void addPatchSectionHeader(int titleRes, int detailRes) {
+        TextView title = M3Ui.overline(this, getString(titleRes), ACCENT);
+        title.setPadding(dp(8), dp(14), dp(8), dp(4));
+        patchResults.addView(title);
+        if (detailRes != 0) {
+            TextView detail = M3Ui.text(this, getString(detailRes), 10,
+                    palette.footer, 400);
+            detail.setLineSpacing(dp(2), 1f);
+            detail.setPadding(dp(8), 0, dp(8), dp(6));
+            patchResults.addView(detail);
         }
     }
 
@@ -3077,21 +3204,47 @@ public class MorphePreviewActivity extends Activity {
         if (filtered.isEmpty()) {
             return false;
         }
-        TextView title = M3Ui.overline(this, getString(titleRes), ACCENT);
-        title.setPadding(dp(8), dp(14), dp(8), dp(4));
-        patchResults.addView(title);
-        if (detailRes != 0) {
-            TextView detail = M3Ui.text(this, getString(detailRes), 10,
-                    palette.footer, 400);
-            detail.setLineSpacing(dp(2), 1f);
-            detail.setPadding(dp(8), 0, dp(8), dp(6));
-            patchResults.addView(detail);
-        }
+        addPatchSectionHeader(titleRes, detailRes);
         for (int i = 0; i < filtered.size(); i++) {
             patchResults.addView(patchQuickRow(filtered.get(i)));
             if (i < filtered.size() - 1) {
                 patchResults.addView(patchDivider(dp(52)));
             }
+        }
+        return true;
+    }
+
+    private boolean addNotInstalledSection(Set<String> seen) {
+        List<PatchSourceCatalog.App> apps = notInstalledPatchApps();
+        List<PatchSourceCatalog.App> filtered = new ArrayList<>();
+        for (PatchSourceCatalog.App app : apps) {
+            if (seen.add(app.packageName)) {
+                filtered.add(app);
+            }
+        }
+        if (filtered.isEmpty()) {
+            return false;
+        }
+        addPatchSectionHeader(R.string.patches_not_installed,
+                R.string.patches_not_installed_detail);
+        int count = Math.min(filtered.size(), patchNotInstalledLimit);
+        for (int i = 0; i < count; i++) {
+            patchResults.addView(patchQuickRow(filtered.get(i)));
+            if (i < count - 1) {
+                patchResults.addView(patchDivider(dp(52)));
+            }
+        }
+        if (filtered.size() > count) {
+            TextView more = M3Ui.text(this,
+                    getString(R.string.patches_show_more), 12, ACCENT, 600);
+            more.setGravity(Gravity.CENTER);
+            more.setPadding(dp(8), dp(14), dp(8), dp(14));
+            more.setBackground(M3Ui.ripple(this, null, palette.ripple));
+            more.setOnClickListener(v -> {
+                patchNotInstalledLimit += 40;
+                renderPatchResults(true);
+            });
+            patchResults.addView(more);
         }
         return true;
     }
@@ -3106,7 +3259,20 @@ public class MorphePreviewActivity extends Activity {
         row.setBackground(M3Ui.ripple(this, null, palette.ripple));
 
         PatchIconView icon = new PatchIconView(this, 36);
-        icon.bind(app.iconUrl, app.name);
+        String installedPackage = patchInstalledPackages.get(app.packageName);
+        boolean installedIcon = false;
+        if (installedPackage != null) {
+            try {
+                icon.bind(getPackageManager().getApplicationIcon(installedPackage),
+                        app.name);
+                installedIcon = true;
+            } catch (Exception ignored) {
+                // Fall back to the catalog icon.
+            }
+        }
+        if (!installedIcon) {
+            icon.bind(app.iconUrl, app.name);
+        }
         LinearLayout.LayoutParams iconParams = new LinearLayout.LayoutParams(
                 dp(36), dp(36));
         iconParams.setMarginEnd(dp(10));
@@ -3117,7 +3283,38 @@ public class MorphePreviewActivity extends Activity {
         TextView name = M3Ui.text(this, app.name, 14, TEXT, 600);
         name.setSingleLine(true);
         name.setEllipsize(TextUtils.TruncateAt.END);
-        labels.addView(name);
+        LinearLayout nameRow = new LinearLayout(this);
+        nameRow.setOrientation(LinearLayout.HORIZONTAL);
+        nameRow.setGravity(Gravity.CENTER_VERTICAL);
+        nameRow.addView(name, new LinearLayout.LayoutParams(
+                0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
+        if (patchInstalledPatched.contains(app.packageName)) {
+            TextView chip = M3Ui.chip(this, palette,
+                    getString(R.string.patches_installed_patched), true);
+            chip.setTextSize(TypedValue.COMPLEX_UNIT_SP, 10);
+            chip.setPadding(dp(8), dp(2), dp(8), dp(2));
+            LinearLayout.LayoutParams chipParams = new LinearLayout.LayoutParams(
+                    ViewGroup.LayoutParams.WRAP_CONTENT,
+                    ViewGroup.LayoutParams.WRAP_CONTENT);
+            chipParams.setMarginStart(dp(8));
+            nameRow.addView(chip, chipParams);
+        }
+        if (patchUpdateApps.contains(app.packageName)) {
+            TextView update = M3Ui.text(this,
+                    getString(R.string.patches_update_available), 10,
+                    palette.warnTitle, 600);
+            update.setPadding(dp(8), dp(2), dp(8), dp(2));
+            update.setBackground(M3Ui.filled(this, palette.warnBg,
+                    M3Ui.SHAPE_FULL, Math.max(1, dp(1)), palette.warnBorder));
+            LinearLayout.LayoutParams updateParams =
+                    new LinearLayout.LayoutParams(
+                            ViewGroup.LayoutParams.WRAP_CONTENT,
+                            ViewGroup.LayoutParams.WRAP_CONTENT);
+            updateParams.setMarginStart(dp(6));
+            nameRow.addView(update, updateParams);
+        }
+        labels.addView(nameRow);
+
         String detailText = getResources().getQuantityString(
                 R.plurals.patches_source_count,
                 app.sources.size(), app.sources.size())
@@ -3125,9 +3322,9 @@ public class MorphePreviewActivity extends Activity {
                 + getString(R.string.patches_source_updated,
                 PatchSourceCatalog.formatRelativeDate(this,
                         app.latestUpdate()));
-        if (patchInstalledPatched.contains(app.packageName)) {
-            detailText = getString(R.string.patches_installed_patched)
-                    + " \u00b7 " + detailText;
+        String installedVersion = patchInstalledVersions.get(app.packageName);
+        if (!TextUtils.isEmpty(installedVersion)) {
+            detailText = "v" + installedVersion + " \u00b7 " + detailText;
         }
         TextView detail = M3Ui.text(this, detailText, 11, MUTED, 400);
         detail.setSingleLine(true);
@@ -3147,51 +3344,197 @@ public class MorphePreviewActivity extends Activity {
         return row;
     }
 
-    private List<PatchSourceCatalog.App> installedPatchApps() {
+    /**
+     * Scans every installed package once and maps it to a catalog app. The
+     * actual installed package is kept because patched builds use their own
+     * package name (Morphe YouTube, the .morphe clone suffix, and similar).
+     */
+    private void ensureInstalledPatchScan() {
         if (patchCatalog == null || !AppSettings.scanInstalledPatches(this)) {
-            return Collections.emptyList();
+            patchInstalledApps = null;
+            patchInstalledPatched.clear();
+            patchInstalledPackages.clear();
+            patchInstalledVersions.clear();
+            patchUpdateApps.clear();
+            return;
         }
         if (patchInstalledApps != null
                 && patchCatalogHash != null
                 && patchCatalogHash.equals(patchInstalledHash)) {
-            return patchInstalledApps;
+            return;
         }
-        Set<String> launcherPackages = new HashSet<>();
-        Intent intent = new Intent(Intent.ACTION_MAIN)
-                .addCategory(Intent.CATEGORY_LAUNCHER);
-        for (ResolveInfo info : getPackageManager()
-                .queryIntentActivities(intent, 0)) {
-            if (info.activityInfo != null) {
-                launcherPackages.add(info.activityInfo.packageName);
-            }
-        }
-        List<PatchSourceCatalog.App> installed = new ArrayList<>();
+        patchInstalledApps = null;
         patchInstalledPatched.clear();
-        for (String packageName : launcherPackages) {
-            if (packageName.equals(getPackageName())) {
+        patchInstalledPackages.clear();
+        patchInstalledVersions.clear();
+
+        List<PackageInfo> packages;
+        try {
+            packages = getPackageManager().getInstalledPackages(0);
+        } catch (Exception error) {
+            HelperLog.error("Could not list installed packages", error);
+            packages = Collections.emptyList();
+        }
+        for (PackageInfo info : packages) {
+            if (info == null || info.packageName == null
+                    || info.packageName.equals(getPackageName())) {
                 continue;
             }
-            PatchSourceCatalog.App app = patchCatalog.findApp(packageName);
-            boolean patched = false;
-            if (app == null) {
-                app = patchCatalog.findInstalledApp(packageName);
-                patched = app != null;
+            PatchSourceCatalog.App exact = patchCatalog.findApp(info.packageName);
+            if (exact != null) {
+                if (!patchInstalledPatched.contains(exact.packageName)) {
+                    patchInstalledPackages.put(exact.packageName,
+                            info.packageName);
+                    patchInstalledVersions.put(exact.packageName,
+                            info.versionName == null ? "" : info.versionName.trim());
+                }
+                continue;
             }
+            PatchSourceCatalog.App app =
+                    patchCatalog.findInstalledApp(info.packageName);
+            if (app == null) {
+                continue;
+            }
+            patchInstalledPatched.add(app.packageName);
+            patchInstalledPackages.put(app.packageName, info.packageName);
+            patchInstalledVersions.put(app.packageName,
+                    info.versionName == null ? "" : info.versionName.trim());
+        }
+
+        List<PatchSourceCatalog.App> installed = new ArrayList<>();
+        for (String packageName : patchInstalledPackages.keySet()) {
+            PatchSourceCatalog.App app = patchCatalog.findApp(packageName);
             if (app != null) {
                 installed.add(app);
-                if (patched) {
-                    patchInstalledPatched.add(app.packageName);
-                }
             }
         }
-        installed.sort((left, right) ->
-                Long.compare(right.installs, left.installs));
-        if (installed.size() > 40) {
-            installed = new ArrayList<>(installed.subList(0, 40));
-        }
+        installed.sort((left, right) -> {
+            boolean leftPatched = patchInstalledPatched.contains(left.packageName);
+            boolean rightPatched = patchInstalledPatched.contains(right.packageName);
+            if (leftPatched != rightPatched) {
+                return leftPatched ? -1 : 1;
+            }
+            int installs = Long.compare(right.installs, left.installs);
+            return installs != 0 ? installs
+                    : left.name.compareToIgnoreCase(right.name);
+        });
         patchInstalledApps = installed;
         patchInstalledHash = patchCatalogHash;
-        return installed;
+        if (patchDetailsIndex != null) {
+            computePatchUpdates();
+        }
+    }
+
+    private List<PatchSourceCatalog.App> installedPatchApps() {
+        ensureInstalledPatchScan();
+        return patchInstalledApps == null
+                ? Collections.emptyList() : patchInstalledApps;
+    }
+
+    private List<PatchSourceCatalog.App> patchedPatchApps() {
+        List<PatchSourceCatalog.App> patched = new ArrayList<>();
+        for (PatchSourceCatalog.App app : installedPatchApps()) {
+            if (patchInstalledPatched.contains(app.packageName)) {
+                patched.add(app);
+            }
+        }
+        return patched;
+    }
+
+    private List<PatchSourceCatalog.App> unpatchedPatchApps() {
+        List<PatchSourceCatalog.App> unpatched = new ArrayList<>();
+        for (PatchSourceCatalog.App app : installedPatchApps()) {
+            if (!patchInstalledPatched.contains(app.packageName)) {
+                unpatched.add(app);
+            }
+        }
+        return unpatched;
+    }
+
+    private List<PatchSourceCatalog.App> notInstalledPatchApps() {
+        if (patchCatalog == null) {
+            return Collections.emptyList();
+        }
+        List<PatchSourceCatalog.App> apps = new ArrayList<>();
+        for (PatchSourceCatalog.App app : patchCatalog.apps.values()) {
+            if (!patchInstalledPackages.containsKey(app.packageName)) {
+                apps.add(app);
+            }
+        }
+        apps.sort((left, right) -> {
+            int installs = Long.compare(right.installs, left.installs);
+            return installs != 0 ? installs
+                    : left.name.compareToIgnoreCase(right.name);
+        });
+        return apps;
+    }
+
+    private void ensurePatchDetailsIndex() {
+        if (patchDetailsIndex != null || patchDetailsLoading
+                || patchDetailsFailed) {
+            return;
+        }
+        patchDetailsLoading = true;
+        PatchDetailsCatalog.loadIndex(this,
+                new PatchDetailsCatalog.IndexCallback() {
+                    @Override
+                    public void onIndex(Map<String, Map<String,
+                            List<PatchDetailsCatalog.Detail>>> index) {
+                        patchDetailsLoading = false;
+                        patchDetailsIndex = index;
+                        computePatchUpdates();
+                        renderPatchResults(true);
+                    }
+
+                    @Override
+                    public void onError(String message) {
+                        patchDetailsLoading = false;
+                        patchDetailsFailed = true;
+                    }
+                });
+    }
+
+    /**
+     * Marks installed apps when the patch sources list a newer compatible APK
+     * version. The full patch-details index is only loaded after the user opts
+     * into the device scan.
+     */
+    private void computePatchUpdates() {
+        patchUpdateApps.clear();
+        if (patchDetailsIndex == null || patchInstalledApps == null) {
+            return;
+        }
+        for (PatchSourceCatalog.App app : patchInstalledApps) {
+            String installed = patchInstalledVersions.get(app.packageName);
+            if (TextUtils.isEmpty(installed)) {
+                continue;
+            }
+            String latest = null;
+            for (PatchSourceCatalog.SourceEntry entry : app.sources) {
+                Map<String, List<PatchDetailsCatalog.Detail>> repo =
+                        patchDetailsIndex.get(entry.source.repo);
+                if (repo == null) {
+                    continue;
+                }
+                List<PatchDetailsCatalog.Detail> details =
+                        repo.get(app.packageName);
+                if (details == null) {
+                    continue;
+                }
+                for (PatchDetailsCatalog.Detail detail : details) {
+                    for (String version : detail.versions) {
+                        if (latest == null || PatchDetailsCatalog
+                                .compareVersionNames(version, latest) > 0) {
+                            latest = version;
+                        }
+                    }
+                }
+            }
+            if (latest != null && PatchDetailsCatalog.compareVersionNames(
+                    installed, latest) < 0) {
+                patchUpdateApps.add(app.packageName);
+            }
+        }
     }
 
     private List<PatchSourceCatalog.App> recentPatchApps() {

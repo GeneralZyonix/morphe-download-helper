@@ -60,6 +60,7 @@ final class AppSettings {
     private static final String KEY_BLOCK_WEB_ADS = "block_web_ads";
     private static final String KEY_FAST_SOURCE_CHECKS = "fast_source_checks";
     private static final String KEY_PATCH_SCAN_INSTALLED = "patch_scan_installed";
+    private static final String KEY_PATCH_SHOW_UNINSTALLED = "patch_show_uninstalled";
     private static final String KEY_MULTI_THREAD = "multi_thread_downloads";
     private static final String KEY_MAX_CONNECTIONS = "max_connections";
     private static final String KEY_METERED_POLICY = "metered_policy";
@@ -472,6 +473,16 @@ final class AppSettings {
 
     static void setScanInstalledPatches(Context context, boolean enabled) {
         prefs(context).edit().putBoolean(KEY_PATCH_SCAN_INSTALLED, enabled).apply();
+    }
+
+    /** Include apps that are not installed when the Patches scan is on. */
+    static boolean showUninstalledPatches(Context context) {
+        return prefs(context).getBoolean(KEY_PATCH_SHOW_UNINSTALLED, false);
+    }
+
+    static void setShowUninstalledPatches(Context context, boolean enabled) {
+        prefs(context).edit().putBoolean(KEY_PATCH_SHOW_UNINSTALLED, enabled)
+                .apply();
     }
 
     static boolean multiThreadDownloads(Context context) {

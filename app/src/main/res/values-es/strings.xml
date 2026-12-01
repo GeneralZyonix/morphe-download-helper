@@ -1006,10 +1006,10 @@
     <string name="preview_no_source_link">No se registró ningún enlace de fuente para esta descarga.</string>
     <string name="manual_links_inspect">Inspeccionar enlace</string>
     <string name="manual_links_inspecting">Inspeccionando…</string>
-    <string name="manual_links_inspect_help">Descarga el enlace una vez para leer el paquete, el nombre de la app y el icono.</string>
+    <string name="manual_links_inspect_help">Descarga el enlace una vez para leer el paquete, el nombre de la app y el icono. Se admiten enlaces APK directos y archivos divididos.</string>
     <string name="manual_links_inspect_done">Detectado: %1$s (%2$s).</string>
     <string name="manual_links_inspect_failed">No se pudo inspeccionar este enlace: %1$s</string>
-    <string name="manual_links_inspect_split">Por ahora solo se pueden inspeccionar enlaces APK directos; los archivos divididos no son compatibles.</string>
+    <string name="manual_links_inspect_split">Este archivo dividido no contiene un APK base legible.</string>
     <string name="settings_search_hint">Buscar ajustes</string>
     <string name="settings_search_title">Buscar ajustes</string>
     <string name="settings_search_empty">Ning&#250;n ajuste coincide con esa b&#250;squeda.</string>
@@ -1045,4 +1045,16 @@
     <string name="patches_scan_installed">Escanear apps instaladas</string>
     <string name="patches_scan_installed_detail">Opcional. El ayudante solo lee los paquetes de apps instaladas en este dispositivo; no se sube nada.</string>
     <string name="patches_installed_patched">Versión parcheada</string>
+    <string name="patches_update_available">Actualizar APK</string>
+    <string name="patches_patched">Parcheadas en este teléfono</string>
+    <string name="patches_patched_detail">Versiones instaladas que ya tienen parches aplicados.</string>
+    <string name="patches_unpatched">Instaladas, sin parchear</string>
+    <string name="patches_unpatched_detail">Aplicaciones instaladas con fuentes de parches en el índice.</string>
+    <string name="patches_not_installed">No instaladas</string>
+    <string name="patches_not_installed_detail">Aplicaciones del índice que no están instaladas en este dispositivo.</string>
+    <string name="patches_show_uninstalled">Mostrar apps no instaladas</string>
+    <string name="patches_show_uninstalled_detail">Incluye el índice completo debajo de tus apps instaladas.</string>
+    <string name="patches_show_more">Mostrar más</string>
+    <string name="patches_no_installed">Ninguna app instalada coincide con el índice. Activa «Mostrar apps no instaladas» para ver el índice completo.</string>
+    <string name="download_error_source_timeout">Una fuente encontró el archivo, pero la descarga agotó el tiempo. Prueba con wifi, una VPN u otra fuente.</string>
 </resources>

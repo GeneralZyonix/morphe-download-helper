@@ -15,10 +15,13 @@ import java.io.IOException;
 import java.io.InputStream;
 import java.io.OutputStream;
 import java.net.URLDecoder;
+import java.util.Enumeration;
 import java.util.List;
 import java.util.Locale;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
+import java.util.zip.ZipEntry;
+import java.util.zip.ZipFile;
 
 import okhttp3.OkHttpClient;
 import okhttp3.Request;
@@ -26,9 +29,9 @@ import okhttp3.Response;
 import okhttp3.ResponseBody;
 
 /**
- * Downloads a direct APK URL and reads its package, display name and icon so
- * the manual-link dialog can pre-fill them. This is intentionally limited to
- * plain APK files; split archives would need their base APK extracted first.
+ * Downloads a direct APK or split archive and reads the package, display name
+ * and icon so the manual-link dialog can pre-fill them. Split archives are
+ * inspected by extracting their base APK first.
  */
 final class ApkLinkInspector {
 
@@ -65,7 +68,8 @@ final class ApkLinkInspector {
         if (!dir.exists() && !dir.mkdirs()) {
             throw new IOException("Could not create the inspection cache");
         }
-        File temp = File.createTempFile("inspect-", ".apk", dir);
+        File temp = File.createTempFile("inspect-", ".bin", dir);
+        File baseApk = null;
         try {
             Request request = new Request.Builder()
                     .url(downloadUrl)
@@ -98,48 +102,189 @@ final class ApkLinkInspector {
                 }
             }
 
-            PackageManager manager = context.getPackageManager();
-            PackageInfo info = manager.getPackageArchiveInfo(
-                    temp.getAbsolutePath(), PackageManager.GET_META_DATA);
-            if (info == null || info.applicationInfo == null) {
+            Result result = parseApk(context, temp);
+            if (result == null) {
+                // A split archive is a zip whose base APK carries the manifest.
+                baseApk = File.createTempFile("inspect-base-", ".apk", dir);
+                extractBaseApk(temp, baseApk);
+                result = parseApk(context, baseApk);
+            }
+            if (result == null) {
                 throw new IOException("Not a readable APK");
             }
-            ApplicationInfo app = info.applicationInfo;
-            app.sourceDir = temp.getAbsolutePath();
-            app.publicSourceDir = temp.getAbsolutePath();
-            String label;
-            try {
-                label = String.valueOf(app.loadLabel(manager)).trim();
-            } catch (Exception ignored) {
-                label = info.packageName;
-            }
-            if (label.isEmpty()) {
-                label = info.packageName;
-            }
-            Bitmap icon = null;
-            try {
-                icon = toBitmap(app.loadIcon(manager), 96);
-            } catch (Exception ignored) {
-            }
-            return new Result(info.packageName, label, icon);
+            return result;
         } finally {
             //noinspection ResultOfMethodCallIgnored
             temp.delete();
+            if (baseApk != null) {
+                //noinspection ResultOfMethodCallIgnored
+                baseApk.delete();
+            }
         }
     }
 
-    private static String resolveDownloadUrl(String url) throws IOException {
-        String lower = url.toLowerCase(Locale.US);
-        String path = lower.split("[?#]", 2)[0];
-        if (path.endsWith(".apk")) {
-            return url;
+    /** Reads package metadata from a plain APK, or null when it is not an APK. */
+    private static Result parseApk(Context context, File apk) {
+        PackageManager manager = context.getPackageManager();
+        PackageInfo info = manager.getPackageArchiveInfo(
+                apk.getAbsolutePath(), PackageManager.GET_META_DATA);
+        if (info == null || info.applicationInfo == null) {
+            return null;
         }
-        if (path.endsWith(".xapk") || path.endsWith(".apks") || path.endsWith(".apkm")) {
-            throw new IOException("Split archives are not supported");
+        ApplicationInfo app = info.applicationInfo;
+        app.sourceDir = apk.getAbsolutePath();
+        app.publicSourceDir = apk.getAbsolutePath();
+        String label;
+        try {
+            label = String.valueOf(app.loadLabel(manager)).trim();
+        } catch (Exception ignored) {
+            label = info.packageName;
+        }
+        if (label.isEmpty()) {
+            label = info.packageName;
+        }
+        Bitmap icon = null;
+        try {
+            icon = toBitmap(app.loadIcon(manager), 96);
+        } catch (Exception ignored) {
+        }
+        return new Result(info.packageName, label, icon);
+    }
+
+    /** True for the archive formats that contain a base APK plus splits. */
+    static boolean isSplitArchive(String url) {
+        String path = pathOf(url);
+        return path.endsWith(".xapk") || path.endsWith(".apks")
+                || path.endsWith(".apkm");
+    }
+
+    /** Lower-case URL path without the scheme, query or fragment. */
+    private static String pathOf(String url) {
+        try {
+            String path = new java.net.URI(url).getPath();
+            return path == null ? "" : path.toLowerCase(Locale.US);
+        } catch (Exception ignored) {
+            return url.toLowerCase(Locale.US).split("[?#]", 2)[0];
+        }
+    }
+
+    /**
+     * Copies the base APK out of an XAPK/APKS/APKM archive. The base APK has
+     * the package manifest and the app icon; the config splits are not needed
+     * just to read metadata.
+     */
+    private static void extractBaseApk(File archive, File target)
+            throws IOException {
+        try (ZipFile zip = new ZipFile(archive)) {
+            String name = findBaseApkEntry(zip);
+            if (name == null) {
+                throw new IOException("No base APK in split archive");
+            }
+            ZipEntry entry = zip.getEntry(name);
+            if (entry == null) {
+                throw new IOException("No base APK in split archive");
+            }
+            try (InputStream input = zip.getInputStream(entry);
+                 OutputStream output = new FileOutputStream(target)) {
+                byte[] buffer = new byte[64 * 1024];
+                int read;
+                while ((read = input.read(buffer)) != -1) {
+                    output.write(buffer, 0, read);
+                }
+            }
+        }
+    }
+
+    /** Finds the best metadata-bearing APK entry in a split archive. */
+    static String findBaseApkEntry(ZipFile zip) {
+        String nestedBase = null;
+        String master = null;
+        String universal = null;
+        String first = null;
+        Enumeration<? extends ZipEntry> entries = zip.entries();
+        while (entries.hasMoreElements()) {
+            ZipEntry entry = entries.nextElement();
+            if (entry.isDirectory()) {
+                continue;
+            }
+            String name = entry.getName();
+            String lower = name.toLowerCase(Locale.US);
+            if (!lower.endsWith(".apk")) {
+                continue;
+            }
+            String file = lower.substring(lower.lastIndexOf('/') + 1);
+            if ("base.apk".equals(file)) {
+                if (!lower.contains("/")) {
+                    return name;
+                }
+                if (nestedBase == null) {
+                    nestedBase = name;
+                }
+            } else if ("base-master.apk".equals(file)) {
+                if (master == null) {
+                    master = name;
+                }
+            } else if ("universal.apk".equals(file)) {
+                if (universal == null) {
+                    universal = name;
+                }
+            } else if (first == null && !file.startsWith("config.")) {
+                first = name;
+            }
+        }
+        if (nestedBase != null) {
+            return nestedBase;
+        }
+        if (master != null) {
+            return master;
+        }
+        if (universal != null) {
+            return universal;
+        }
+        return first;
+    }
+
+    /**
+     * Distinguishes a direct file/API endpoint from a repository root or
+     * release page. Direct links are returned as-is; repository links are
+     * resolved to their best APK asset.
+     */
+    static boolean looksLikeDirectFile(String url) {
+        String path = pathOf(url);
+        if (path.endsWith(".apk") || isSplitArchive(url)) {
+            return true;
+        }
+        if (path.contains("/api/") || path.contains("/download/")
+                || path.contains("/files/")) {
+            return true;
+        }
+        if (path.contains("/releases") || path.contains("/tags")) {
+            return false;
+        }
+        String host;
+        try {
+            host = new java.net.URI(url).getHost();
+        } catch (Exception ignored) {
+            host = null;
+        }
+        host = host == null ? "" : host.toLowerCase(Locale.US);
+        if (host.equals("github.com") || host.equals("www.github.com")
+                || host.equals("gitlab.com") || host.equals("www.gitlab.com")
+                || host.equals("codeberg.org")
+                || host.equals("www.codeberg.org")) {
+            return false;
+        }
+        String trimmed = path.replaceAll("^/+|/+$", "");
+        return trimmed.split("/").length > 2;
+    }
+
+    private static String resolveDownloadUrl(String url) throws IOException {
+        if (looksLikeDirectFile(url)) {
+            return url;
         }
         ReleaseRepo repo = ReleaseRepo.parse(url);
         if (repo == null) {
-            throw new IOException("Not a direct APK or repository release URL");
+            return url;
         }
         String version = "";
         Matcher matcher = RELEASE_VERSION.matcher(url);
@@ -151,7 +296,7 @@ final class ApkLinkInspector {
             }
         }
         List<GitHubReleaseResolver.Candidate> candidates =
-                GitHubReleaseResolver.findInRepo(repo.canonical, version, "apk",
+                GitHubReleaseResolver.findInRepo(repo.canonical, version, "",
                         Build.SUPPORTED_ABIS, "");
         if (candidates.isEmpty()) {
             throw new IOException("No APK asset found in that release");

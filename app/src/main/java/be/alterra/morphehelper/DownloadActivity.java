@@ -6166,6 +6166,10 @@ public class DownloadActivity extends Activity {
             throw new UptodownHandoffException();
         }
         if ("apk".equalsIgnoreCase(fileType)) {
+            if (report != null && report.hasTimeoutFailure()) {
+                throw new IOException(
+                        getString(R.string.download_error_source_timeout));
+            }
             throw new IOException(
                     getString(R.string.download_error_no_standalone_apk));
         }
@@ -7967,7 +7971,10 @@ public class DownloadActivity extends Activity {
                 || isHost(downloadHost, "uptodown.net")) {
             // Some Uptodown CDN edges open an HTTP/2 stream but never send headers.
             // HTTP/1.1 avoids that stall and is also better for Range requests.
+            // The CDN can also take longer than 20 s to start on a slow mobile
+            // connection, so give it a wider stall window before retrying.
             downloadBuilder.protocols(Collections.singletonList(Protocol.HTTP_1_1));
+            downloadBuilder.readTimeout(45, TimeUnit.SECONDS);
         }
         OkHttpClient downloadClient = downloadBuilder.build();
         Call call = downloadClient.newCall(builder.build());
