@@ -59,6 +59,7 @@ final class AppSettings {
     private static final String KEY_APP_VERSION = "app_version";
     private static final String KEY_BLOCK_WEB_ADS = "block_web_ads";
     private static final String KEY_FAST_SOURCE_CHECKS = "fast_source_checks";
+    private static final String KEY_OFFICIAL_APPS = "official_apps_enabled";
     private static final String KEY_PATCH_SCAN_INSTALLED = "patch_scan_installed";
     private static final String KEY_PATCH_SHOW_UNINSTALLED = "patch_show_uninstalled";
     private static final String KEY_MULTI_THREAD = "multi_thread_downloads";
@@ -464,6 +465,15 @@ final class AppSettings {
 
     static void setFastSourceChecks(Context context, boolean enabled) {
         prefs(context).edit().putBoolean(KEY_FAST_SOURCE_CHECKS, enabled).apply();
+    }
+
+    /** Automatic official-site downloads for packages in the online registry. */
+    static boolean officialAppsEnabled(Context context) {
+        return prefs(context).getBoolean(KEY_OFFICIAL_APPS, true);
+    }
+
+    static void setOfficialAppsEnabled(Context context, boolean enabled) {
+        prefs(context).edit().putBoolean(KEY_OFFICIAL_APPS, enabled).apply();
     }
 
     /** Opt-in device scan for installed apps in the Patches tab. */
@@ -1383,6 +1393,8 @@ final class AppSettings {
                 return context.getString(R.string.source_github_user);
             case ManualLinkStore.SOURCE_KEY:
                 return context.getString(R.string.source_manual_link);
+            case OfficialApps.SOURCE_KEY:
+                return context.getString(R.string.source_official);
             case SourceSettings.CACHE:
                 return context.getString(R.string.source_cache);
             default:

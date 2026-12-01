@@ -1058,4 +1058,20 @@
     <string name="patches_show_more">Mostrar más</string>
     <string name="patches_no_installed">Ninguna app instalada coincide con el índice. Activa «Mostrar apps no instaladas» para ver el índice completo.</string>
     <string name="download_error_source_timeout">Una fuente encontró el archivo, pero la descarga agotó el tiempo. Prueba con wifi, una VPN u otra fuente.</string>
+    <string name="source_official">Sitio oficial</string>
+    <string name="source_official_desc">Último APK oficial del desarrollador.</string>
+    <string name="settings_official_apps">Fuentes oficiales de apps</string>
+    <string name="settings_official_apps_detail">Últimas versiones oficiales de las apps compatibles. La lista se obtiene en línea y sigue pasando por la validación de paquete, versión y firma.</string>
+    <plurals name="settings_official_apps_count">
+        <item quantity="one">%1$d app compatible</item>
+        <item quantity="other">%1$d apps compatibles</item>
+    </plurals>
+    <string name="settings_official_apps_updated">Lista actualizada el %1$s</string>
+    <string name="settings_official_apps_bundled">Usando la lista incluida; no se pudo actualizar en línea.</string>
+    <string name="settings_official_apps_empty">Aún no hay apps oficiales configuradas.</string>
+    <string name="settings_official_apps_refresh">Actualizar lista</string>
+    <string name="settings_official_apps_view">Apps compatibles</string>
+    <string name="settings_official_apps_refreshed">Lista oficial actualizada: %1$d apps.</string>
+    <string name="settings_official_apps_refresh_failed">No se pudo actualizar la lista oficial.</string>
+    <string name="download_resolving_official">Comprobando el sitio oficial…</string>
 </resources>
