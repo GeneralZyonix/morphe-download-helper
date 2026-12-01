@@ -30,6 +30,7 @@ release notes until the migration is complete.
 - The manual-link dialog can inspect a direct APK URL or a repository release
   URL and prefill the package, app name and icon. Split archives are rejected
   with a clear message for now.
+- The Spanish translation is now complete.
 
 ## [3.3.4-rc.9] - 2026-11-30
 
