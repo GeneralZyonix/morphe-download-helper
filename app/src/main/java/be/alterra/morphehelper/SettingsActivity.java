@@ -2602,9 +2602,19 @@ public class SettingsActivity extends Activity {
                 ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
         userBadgeParams.setMarginStart(dp(8));
         titleRow.addView(userBadge, userBadgeParams);
+        ReleaseRepo parsedRepo = ReleaseRepo.parse(entry.repo);
+        if (parsedRepo != null && !parsedRepo.isGitHub()) {
+            TextView providerBadge = githubBadge(parsedRepo.providerLabel(), MUTED);
+            LinearLayout.LayoutParams providerParams =
+                    new LinearLayout.LayoutParams(
+                            ViewGroup.LayoutParams.WRAP_CONTENT,
+                            ViewGroup.LayoutParams.WRAP_CONTENT);
+            providerParams.setMarginStart(dp(6));
+            titleRow.addView(providerBadge, providerParams);
+        }
         labels.addView(titleRow);
 
-        TextView repo = text(entry.repo, 12, MUTED, false);
+        TextView repo = text(GitHubAppStore.displayName(entry.repo), 12, MUTED, false);
         repo.setPadding(0, dp(3), 0, 0);
         labels.addView(repo);
 
@@ -2741,6 +2751,8 @@ public class SettingsActivity extends Activity {
             repoInput.setSelection(repoInput.getText().length());
         }
         content.addView(repoInput);
+        content.addView(dialogFieldHelp(
+                getString(R.string.settings_github_app_repo_help)));
 
         content.addView(dialogFieldLabel(getString(R.string.settings_github_app_filter)));
         EditText filterInput = dialogFieldInput(

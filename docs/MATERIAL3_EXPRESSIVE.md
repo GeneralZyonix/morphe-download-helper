@@ -1,8 +1,9 @@
 # Material 3 Expressive test branch
 
-Status: **v3.0.0 release candidate, built from `v3-design-poc`.** Not yet
-published; `main` remains on the stable v2.3.10 release until the 3.0 merge.
-Branch: `material3-poc`  
+Status: **shipped in 3.0.0.** The release app uses the `M3Ui` token layer
+described below; Material Components is not a release dependency. This document
+records the original branch. The remaining #49/#57 gap list is at the end.
+Branch: `material3-poc` (historical)
 Base: `main` at v2.3.10 (`a05fea2`)
 
 This branch keeps the existing theme system and rebuilds the visual language around
@@ -154,8 +155,7 @@ Not yet checked:
 ## Known limitations
 
 - The app is still Views-based. Material Components is in maintenance mode, so
-  this is a one-time visual modernisation rather than a long-term Compose plan.
-- Material Components is a **debug-only** dependency for the POC; the production
+  this is a one-time visual modernisation rather than a long-term Compose plan.- Material Components is a **debug-only** dependency for the POC; the production
   screens use the token layer because a Material theme would override the app’s
   manual Dark/AMOLED/Light/System modes. The release APK is 3.54 MB; the debug
   APK with the POC is 9.4 MB.
@@ -163,6 +163,33 @@ Not yet checked:
 - Switches remain framework `Switch` widgets with M3 tints; a custom M3 switch
   was tried and reverted because the platform thumb/track sizing clipped.
 - Some framework `ProgressBar` and `AlertDialog` internals remain.
+
+## Remaining #49 / #57 work (2026-12-01)
+
+The release app already uses **Material 3 Expressive tokens**: M3 colour roles,
+28 dp cards, pill buttons and chips, display/title/overline type, expressive
+press motion, dynamic colour as an accent option, and Dark/AMOLED/Light/System
+plus custom schemes and 12 accents. That is the "partial expressive" baseline.
+
+**#49 is not complete as a component migration.** Still to do:
+
+- Add Material Components to the release build and move `AppTheme` to a stable
+  `Theme.Material3Expressive` descendant; keep the token layer as the bridge.
+- Replace framework `Switch`, hand-drawn buttons/cards, and `AlertDialog` with
+  `MaterialSwitch`, `MaterialButton`, `MaterialCardView`, and
+  `MaterialAlertDialogBuilder` screen by screen.
+- Turn dynamic colour on by default for new installs on Android 12+, while
+  existing users keep their choice.
+- Move the remaining screens in the documented risk order, with
+  `DownloadActivity` last.
+- Add the accessibility/motion test matrix (font scale, TalkBack, RTL, tablets,
+  reduce-motion) and measure APK size with R8/resource shrinking.
+
+**#57 is still a separate, optional design** rather than another accent: deep
+navy surfaces, gradient cards, a four-tab pill shell, and Morphe Manager-style
+components and animations. The `v3-design-poc` prototype was never merged into
+the release line; `main` uses the single M3 shell. It remains a 3.0-scale
+design-system project.
 
 ## Build
 

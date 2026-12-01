@@ -121,8 +121,23 @@ final class GitHubReleaseResolver {
 
     static List<Candidate> findInRepo(String repo, String version, String fileType,
                                       String[] abis, String assetFilter) throws IOException {
-        String url = API + "/repos/" + repo + "/releases?per_page=100";
-        JSONArray releases = getArray(url);
+        ReleaseRepo target = ReleaseRepo.parse(repo);
+        if (target == null) {
+            throw new IOException("Invalid repository: " + repo);
+        }
+        String url;
+        if (target.kind == ReleaseRepo.Kind.GITLAB) {
+            url = target.apiBase() + "/projects/"
+                    + URLEncoder.encode(target.path, "UTF-8")
+                    + "/releases?per_page=100";
+        } else if (target.kind == ReleaseRepo.Kind.GITEA) {
+            url = target.apiBase() + "/repos/" + target.path
+                    + "/releases?limit=50";
+        } else {
+            url = target.apiBase() + "/repos/" + target.path
+                    + "/releases?per_page=100";
+        }
+        JSONArray releases = getArray(url, target.kind);
         List<Candidate> candidates = new ArrayList<>();
         String filter = assetFilter == null ? "" : assetFilter.trim().toLowerCase(Locale.US);
         for (int i = 0; i < releases.length(); i++) {
@@ -134,7 +149,8 @@ final class GitHubReleaseResolver {
                     release.optString("name"), version)) {
                 continue;
             }
-            Candidate candidate = assetFor(release, repo, fileType, abis, filter);
+            Candidate candidate = assetFor(release, target.canonical, fileType, abis,
+                    filter, target.kind);
             if (candidate != null) {
                 candidates.add(candidate);
                 if (noVersion(version)) {
@@ -145,9 +161,16 @@ final class GitHubReleaseResolver {
         return candidates;
     }
 
-    private static Candidate assetFor(JSONObject release, String repo, String fileType,
-                                      String[] abis, String assetFilter) {
-        JSONArray assets = release.optJSONArray("assets");
+    static Candidate assetFor(JSONObject release, String repo, String fileType,
+                                      String[] abis, String assetFilter,
+                                      ReleaseRepo.Kind kind) {
+        JSONArray assets;
+        if (kind == ReleaseRepo.Kind.GITLAB) {
+            JSONObject group = release.optJSONObject("assets");
+            assets = group == null ? null : group.optJSONArray("links");
+        } else {
+            assets = release.optJSONArray("assets");
+        }
         if (assets == null) {
             return null;
         }
@@ -172,7 +195,9 @@ final class GitHubReleaseResolver {
                     continue;
                 }
                 String name = asset.optString("name", "");
-                String url = asset.optString("browser_download_url", "");
+                String url = kind == ReleaseRepo.Kind.GITLAB
+                        ? asset.optString("url", "")
+                        : asset.optString("browser_download_url", "");
                 if (!name.toLowerCase(Locale.US).endsWith("." + extension)
                         || !url.startsWith("https://")) {
                     continue;
@@ -274,30 +299,39 @@ final class GitHubReleaseResolver {
     }
 
     private static JSONObject getObject(String url) throws IOException {
-        String body = get(url);
+        return getObject(url, ReleaseRepo.Kind.GITHUB);
+    }
+
+    private static JSONObject getObject(String url, ReleaseRepo.Kind kind)
+            throws IOException {
+        String body = get(url, kind);
         try {
             return new JSONObject(body);
         } catch (JSONException error) {
-            throw new IOException("GitHub returned invalid JSON", error);
+            throw new IOException("Repository returned invalid JSON", error);
         }
     }
 
-    private static JSONArray getArray(String url) throws IOException {
-        String body = get(url);
+    private static JSONArray getArray(String url, ReleaseRepo.Kind kind)
+            throws IOException {
+        String body = get(url, kind);
         try {
             return new JSONArray(body);
         } catch (JSONException error) {
-            throw new IOException("GitHub returned invalid JSON", error);
+            throw new IOException("Repository returned invalid JSON", error);
         }
     }
 
-    private static String get(String url) throws IOException {
-        Request request = new Request.Builder()
+    private static String get(String url, ReleaseRepo.Kind kind) throws IOException {
+        Request.Builder builder = new Request.Builder()
                 .url(url)
                 .header("User-Agent", USER_AGENT)
-                .header("Accept", "application/vnd.github+json")
-                .header("X-GitHub-Api-Version", "2022-11-28")
-                .build();
+                .header("Accept", kind == ReleaseRepo.Kind.GITHUB
+                        ? "application/vnd.github+json" : "application/json");
+        if (kind == ReleaseRepo.Kind.GITHUB) {
+            builder.header("X-GitHub-Api-Version", "2022-11-28");
+        }
+        Request request = builder.build();
         try (Response response = HTTP.newCall(request).execute()) {
             String body = "";
             ResponseBody responseBody = response.body();
@@ -310,13 +344,14 @@ final class GitHubReleaseResolver {
                     detail = new JSONObject(body).optString("message", "");
                 } catch (JSONException ignored) {
                 }
-                throw new IOException("GitHub API HTTP " + response.code()
+                throw new IOException("Repository API HTTP " + response.code()
                         + (detail.isEmpty() ? "" : ": " + detail));
             }
             return body;
         }
     }
 }
+
 
 
 

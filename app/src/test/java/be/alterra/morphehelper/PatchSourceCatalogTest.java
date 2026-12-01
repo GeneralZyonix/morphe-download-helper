@@ -69,6 +69,41 @@ public class PatchSourceCatalogTest {
     }
 
     @Test
+    public void findInstalledAppResolvesPatchedPackageNames() throws Exception {
+        PatchSourceCatalog catalog = PatchSourceCatalog.parse(SAMPLE);
+
+        assertEquals("com.google.android.youtube",
+                catalog.findInstalledApp("app.morphe.android.youtube")
+                        .packageName);
+        assertEquals("com.google.android.youtube",
+                catalog.findInstalledApp("app.revanced.android.youtube")
+                        .packageName);
+        assertEquals("com.google.android.youtube",
+                catalog.findInstalledApp("anddea.youtube").packageName);
+        assertEquals("com.spotify.music",
+                catalog.findInstalledApp("com.spotify.music.morphe")
+                        .packageName);
+        assertEquals("com.spotify.music",
+                catalog.findInstalledApp("com.spotify.music").packageName);
+        assertNull(catalog.findInstalledApp("com.example.unknown"));
+    }
+
+    @Test
+    public void cloneSuffixIsStrippedBeforeTheCatalogLookup() throws Exception {
+        PatchSourceCatalog catalog = PatchSourceCatalog.parse(SAMPLE);
+
+        assertEquals("com.spotify.music",
+                PatchSourceCatalog.canonicalPackage("com.spotify.music.morphe"));
+        assertEquals("com.example",
+                PatchSourceCatalog.canonicalPackage("com.example.morphe"));
+        assertNull(catalog.findInstalledApp("com.example.morphe"));
+        assertEquals("com.google.android.youtube",
+                PatchSourceCatalog.canonicalPackage(
+                        "app.morphe.android.youtube"));
+        assertNull(PatchSourceCatalog.canonicalPackage("com.spotify.music"));
+    }
+
+    @Test
     public void searchRanksExactPrefixAndPackageMatches() throws Exception {
         PatchSourceCatalog catalog = PatchSourceCatalog.parse(SAMPLE);
 

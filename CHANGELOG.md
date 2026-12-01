@@ -19,6 +19,35 @@ and your patches are not affected.
 The full steps are in [SIGNING.md](SIGNING.md). Include this notice in stable
 release notes until the migration is complete.
 
+## [Unreleased]
+
+### Added
+
+- Repository sources now accept GitLab and Codeberg/Forgejo repositories in
+  addition to GitHub. Existing GitHub `owner/repo` entries keep working.
+- The Patches tab has an opt-in **Scan installed apps** toggle. It is off by
+  default and only reads installed app packages on the device. Installed apps
+  are grouped into **Patched on this phone**, **Installed, not patched**, and an
+  optional **Not installed** list. Patched builds that use their own package
+  name, such as Morphe YouTube (`app.morphe.android.youtube`), are matched to
+  the catalog app, shown with the real installed icon, and marked with a
+  **Patched build** chip. A second chip points out when a patch source lists a
+  newer compatible APK version.
+- The manual-link dialog can inspect a direct APK URL, a split archive, or a
+  repository release URL and prefill the package, app name and icon. Sharing an
+  APK link to the helper opens the manual-link form prefilled and inspects it
+  automatically.
+- The Spanish, Dutch and Turkish translations are complete for all current
+  strings.
+
+### Fixed
+
+- A failed request that timed out while downloading now says so instead of
+  reporting that no standalone APK exists. Uptodown transfers get a longer
+  stall window before the helper retries.
+- Manual-link inspection no longer mistakes an arbitrary HTTPS file URL for a
+  Forgejo repository.
+
 ## [3.3.4-rc.9] - 2026-11-30
 
 <!-- prerelease -->

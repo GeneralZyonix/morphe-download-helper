@@ -4,6 +4,7 @@ import android.content.Context;
 import android.graphics.Bitmap;
 import android.graphics.BitmapFactory;
 import android.graphics.Outline;
+import android.graphics.drawable.Drawable;
 import android.os.Handler;
 import android.os.Looper;
 import android.util.LruCache;
@@ -119,6 +120,22 @@ final class PatchIconView extends FrameLayout {
                 }
             });
         });
+    }
+
+    /** Shows the launcher icon of an installed app instead of a remote image. */
+    void bind(Drawable drawable, String label) {
+        currentUrl = "";
+        setContentDescription(label == null ? "" : label);
+        if (drawable == null) {
+            image.setVisibility(View.GONE);
+            image.setImageDrawable(null);
+            monogram.setVisibility(View.VISIBLE);
+            monogram.setText(initial(label));
+            return;
+        }
+        image.setImageDrawable(drawable);
+        image.setVisibility(View.VISIBLE);
+        monogram.setVisibility(View.GONE);
     }
 
     private void show(Bitmap bitmap) {

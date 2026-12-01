@@ -4342,7 +4342,8 @@ public class DownloadActivity extends Activity {
                     ? null : GitHubAppStore.get(this, requestPkg);
             return entry == null
                     ? getString(R.string.source_github_user)
-                    : getString(R.string.source_label_user_github, entry.repo);
+                    : getString(R.string.source_label_user_github,
+                            GitHubAppStore.displayName(entry.repo));
         }
         if (SourceSettings.APPTEKA.equals(key)) {
             return getString(R.string.source_label_appteka);
@@ -4524,7 +4525,8 @@ public class DownloadActivity extends Activity {
                 ? null : GitHubAppStore.get(this, requestPkg);
         if (userEntry != null && userEntry.manual) {
             keys.add(GitHubAppStore.SOURCE_KEY);
-            labels.add(getString(R.string.source_github_user_picker, userEntry.repo));
+            labels.add(getString(R.string.source_github_user_picker,
+                    GitHubAppStore.displayName(userEntry.repo)));
         }
         for (String key : AppSettings.sourceOrder(this)) {
             if (SourceSettings.isEnabled(this, key)) {
@@ -4973,7 +4975,8 @@ public class DownloadActivity extends Activity {
 
         if (manualUser && !userEntry.preferFirst && userLatest == null && !userActive) {
             TextView fallbackNote = text(getString(
-                    R.string.download_user_github_available, userEntry.repo),
+                    R.string.download_user_github_available,
+                    GitHubAppStore.displayName(userEntry.repo)),
                     11, MUTED, false);
             fallbackNote.setLineSpacing(dp(2), 1f);
             fallbackNote.setPadding(0, dp(4), 0, dp(2));
@@ -5070,7 +5073,8 @@ public class DownloadActivity extends Activity {
                 labelColumn.addView(text(detail, 10, MUTED, false));
             }
             if (GitHubAppStore.SOURCE_KEY.equals(key) && userEntry != null) {
-                labelColumn.addView(text(userEntry.repo, 10, MUTED, false));
+                labelColumn.addView(text(GitHubAppStore.displayName(userEntry.repo),
+                    10, MUTED, false));
             }
             row.addView(labelColumn, new LinearLayout.LayoutParams(
                     0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
@@ -5888,7 +5892,8 @@ public class DownloadActivity extends Activity {
             try {
                 File file = downloadFromRememberedGitHub(
                         remembered, pkg, version, fileType, abis);
-                markSource(SourceSettings.GITHUB, true, remembered.repo);
+                markSource(SourceSettings.GITHUB, true,
+                        GitHubAppStore.displayName(remembered.repo));
                 return file;
             } catch (Exception error) {
                 HelperLog.error("Remembered GitHub repo failed", error);
@@ -5929,7 +5934,8 @@ public class DownloadActivity extends Activity {
                 GitHubReleaseResolver.findInRepo(entry.repo, version, fileType, abis,
                         entry.assetFilter);
         if (candidates.isEmpty()) {
-            throw new IOException("No matching release in " + entry.repo);
+            throw new IOException("No matching release in "
+                    + GitHubAppStore.displayName(entry.repo));
         }
         IOException last = null;
         for (GitHubReleaseResolver.Candidate candidate : candidates) {
@@ -6000,12 +6006,14 @@ public class DownloadActivity extends Activity {
         }
         pendingSourceKey = GitHubAppStore.SOURCE_KEY;
         main.post(this::renderSourceSteps);
-        setSourceLabel(getString(R.string.source_label_user_github, entry.repo));
+        setSourceLabel(getString(R.string.source_label_user_github,
+                GitHubAppStore.displayName(entry.repo)));
         setStatus(R.string.download_checking_user_github);
         HelperLog.info("Trying user GitHub repo " + entry.repo + " for " + pkg);
         try {
             File file = downloadFromRememberedGitHub(entry, pkg, version, fileType, abis);
-            markSource(GitHubAppStore.SOURCE_KEY, true, entry.repo);
+            markSource(GitHubAppStore.SOURCE_KEY, true,
+                    GitHubAppStore.displayName(entry.repo));
             return file;
         } catch (Exception error) {
             HelperLog.error("User GitHub repo failed", error);
@@ -6158,6 +6166,10 @@ public class DownloadActivity extends Activity {
             throw new UptodownHandoffException();
         }
         if ("apk".equalsIgnoreCase(fileType)) {
+            if (report != null && report.hasTimeoutFailure()) {
+                throw new IOException(
+                        getString(R.string.download_error_source_timeout));
+            }
             throw new IOException(
                     getString(R.string.download_error_no_standalone_apk));
         }
@@ -7959,7 +7971,10 @@ public class DownloadActivity extends Activity {
                 || isHost(downloadHost, "uptodown.net")) {
             // Some Uptodown CDN edges open an HTTP/2 stream but never send headers.
             // HTTP/1.1 avoids that stall and is also better for Range requests.
+            // The CDN can also take longer than 20 s to start on a slow mobile
+            // connection, so give it a wider stall window before retrying.
             downloadBuilder.protocols(Collections.singletonList(Protocol.HTTP_1_1));
+            downloadBuilder.readTimeout(45, TimeUnit.SECONDS);
         }
         OkHttpClient downloadClient = downloadBuilder.build();
         Call call = downloadClient.newCall(builder.build());
