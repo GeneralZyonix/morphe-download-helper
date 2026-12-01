@@ -50,6 +50,12 @@
     <string name="manual_links_url">Direct file URL</string>
     <string name="manual_links_url_hint">https://example.com/app.apk</string>
     <string name="manual_links_url_help">Use a direct HTTPS link to an APK, APKM, XAPK, or APKS file. The helper still checks the package and version before handing the file to Morphe. Only add links you trust.</string>
+    <string name="manual_links_inspect">Inspect link</string>
+    <string name="manual_links_inspecting">Inspecting…</string>
+    <string name="manual_links_inspect_help">Downloads the link once to read the package, app name and icon.</string>
+    <string name="manual_links_inspect_done">Detected %1$s (%2$s).</string>
+    <string name="manual_links_inspect_failed">Could not inspect this link: %1$s</string>
+    <string name="manual_links_inspect_split">Only direct APK links can be inspected for now; split archives are not supported.</string>
     <string name="manual_links_prefer">Try before other sources</string>
     <string name="manual_links_prefer_detail">Use this link first for the package above. When off, it is tried after the enabled sources.</string>
     <string name="manual_links_enabled">Enabled</string>

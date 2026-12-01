@@ -46,6 +46,12 @@
     <string name="manual_links_url">Directe bestands-URL</string>
     <string name="manual_links_url_hint">https://example.com/app.apk</string>
     <string name="manual_links_url_help">Gebruik een directe HTTPS-link naar een APK-, APKM-, XAPK- of APKS-bestand. De helper controleert nog steeds het pakket en de versie voordat het bestand naar Morphe gaat. Voeg alleen links toe die u vertrouwt.</string>
+    <string name="manual_links_inspect">Link inspecteren</string>
+    <string name="manual_links_inspecting">Bezig met inspecteren…</string>
+    <string name="manual_links_inspect_help">Downloadt de link één keer om het pakket, de appnaam en het pictogram te lezen.</string>
+    <string name="manual_links_inspect_done">Gedetecteerd: %1$s (%2$s).</string>
+    <string name="manual_links_inspect_failed">Kon deze link niet inspecteren: %1$s</string>
+    <string name="manual_links_inspect_split">Alleen directe APK-links kunnen voorlopig worden geïnspecteerd; splitarchieven worden niet ondersteund.</string>
     <string name="manual_links_prefer">Vóór andere bronnen proberen</string>
     <string name="manual_links_prefer_detail">Gebruik deze link eerst voor het bovenstaande pakket. Als dit uit staat, wordt de link na de ingeschakelde bronnen geprobeerd.</string>
     <string name="manual_links_enabled">Ingeschakeld</string>

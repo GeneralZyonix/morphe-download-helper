@@ -2229,6 +2229,13 @@ public class MorphePreviewActivity extends Activity {
         }
         content.addView(labelInput);
 
+        ImageView iconPreview = new ImageView(this);
+        iconPreview.setVisibility(View.GONE);
+        LinearLayout.LayoutParams iconParams = new LinearLayout.LayoutParams(
+                dp(48), dp(48));
+        iconParams.topMargin = dp(8);
+        content.addView(iconPreview, iconParams);
+
         content.addView(dialogFieldLabel(getString(R.string.manual_links_package)));
         EditText packageInput = dialogFieldInput(
                 getString(R.string.manual_links_package_hint));
@@ -2255,6 +2262,72 @@ public class MorphePreviewActivity extends Activity {
         }
         content.addView(urlInput);
         content.addView(dialogFieldHelp(getString(R.string.manual_links_url_help)));
+
+        if (existing == null) {
+            TextView inspectLink = M3Ui.text(this,
+                    getString(R.string.manual_links_inspect), 12, ACCENT, 600);
+            inspectLink.setPadding(0, dp(10), 0, 0);
+            inspectLink.setClickable(true);
+            inspectLink.setFocusable(true);
+            content.addView(inspectLink);
+            content.addView(dialogFieldHelp(
+                    getString(R.string.manual_links_inspect_help)));
+            inspectLink.setOnClickListener(v -> {
+                String url = ManualLinkStore.normalizeUrl(
+                        urlInput.getText().toString());
+                if (url.isEmpty()) {
+                    Toast.makeText(this, R.string.manual_links_url_invalid,
+                            Toast.LENGTH_SHORT).show();
+                    return;
+                }
+                String lower = url.toLowerCase(java.util.Locale.US);
+                if (lower.contains(".xapk") || lower.contains(".apks")
+                        || lower.contains(".apkm")) {
+                    Toast.makeText(this, R.string.manual_links_inspect_split,
+                            Toast.LENGTH_LONG).show();
+                    return;
+                }
+                inspectLink.setEnabled(false);
+                inspectLink.setText(R.string.manual_links_inspecting);
+                new Thread(() -> {
+                    try {
+                        ApkLinkInspector.Result result =
+                                ApkLinkInspector.inspect(this, url);
+                        runOnUiThread(() -> {
+                            if (isFinishing()) {
+                                return;
+                            }
+                            packageInput.setText(result.packageName);
+                            labelInput.setText(result.label);
+                            if (result.icon != null) {
+                                iconPreview.setImageBitmap(result.icon);
+                                iconPreview.setVisibility(View.VISIBLE);
+                            }
+                            inspectLink.setEnabled(true);
+                            inspectLink.setText(R.string.manual_links_inspect);
+                            Toast.makeText(this,
+                                    getString(R.string.manual_links_inspect_done,
+                                            result.label, result.packageName),
+                                    Toast.LENGTH_SHORT).show();
+                        });
+                    } catch (Exception error) {
+                        runOnUiThread(() -> {
+                            if (isFinishing()) {
+                                return;
+                            }
+                            inspectLink.setEnabled(true);
+                            inspectLink.setText(R.string.manual_links_inspect);
+                            String detail = error.getMessage() == null
+                                    ? "unknown error" : error.getMessage();
+                            Toast.makeText(this,
+                                    getString(R.string.manual_links_inspect_failed,
+                                            detail),
+                                    Toast.LENGTH_LONG).show();
+                        });
+                    }
+                }, "apk-link-inspector").start();
+            });
+        }
 
         LinearLayout preferRow = new LinearLayout(this);
         preferRow.setOrientation(LinearLayout.HORIZONTAL);
