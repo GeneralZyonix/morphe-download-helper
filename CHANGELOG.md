@@ -19,6 +19,27 @@ and your patches are not affected.
 The full steps are in [SIGNING.md](SIGNING.md). Include this notice in stable
 release notes until the migration is complete.
 
+## [3.3.4-rc.13] - 2026-12-01
+
+<!-- prerelease -->
+Thirteenth release candidate. 3.3.3 remains the latest stable release. Adds
+online official-app sources, starting with Proton Pass.
+
+### Added
+
+- **Official app sources** in Settings → Sources. The supported-app list is
+  fetched from the project's online registry, so new direct-link apps can be
+  added without an app release.
+- Proton Pass is the first entry. The resolver uses the latest official APK
+  only when the requested version matches, then falls through to the normal
+  sources on a mismatch or failure.
+- The registry supports direct HTTPS URLs and optional page + APK-link
+  patterns. Hosts are allowlisted and every file still goes through package,
+  version and signature validation.
+- The registry has an ETag cache and a bundled offline fallback. The official
+  source does not appear as a normal row in the Sources tab or source order;
+  it only appears in download diagnostics when it is used.
+
 ## [3.3.4-rc.12] - 2026-12-01
 
 <!-- prerelease -->
