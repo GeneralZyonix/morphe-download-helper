@@ -167,42 +167,20 @@ final class GitHubAppStore {
         }
     }
 
-    /** Accepts https://github.com/owner/repo, owner/repo, and release URLs. */
+    /**
+     * Accepts GitHub {@code owner/repo}, a GitHub release URL, or a full
+     * GitLab/Codeberg/Forgejo repository URL. GitHub keeps the historical
+     * shorthand; other providers keep their canonical URL.
+     */
     static String normalizeRepo(String value) {
-        if (value == null) {
-            return "";
-        }
-        String repo = value.trim();
-        if (repo.startsWith("https://github.com/")) {
-            repo = repo.substring("https://github.com/".length());
-        } else if (repo.startsWith("http://github.com/")) {
-            repo = repo.substring("http://github.com/".length());
-        } else if (repo.startsWith("github.com/")) {
-            repo = repo.substring("github.com/".length());
-        }
-        int query = repo.indexOf('?');
-        if (query >= 0) {
-            repo = repo.substring(0, query);
-        }
-        int hash = repo.indexOf('#');
-        if (hash >= 0) {
-            repo = repo.substring(0, hash);
-        }
-        String[] parts = repo.split("/");
-        if (parts.length < 2) {
-            return "";
-        }
-        String owner = parts[0].trim();
-        String name = parts[1].trim();
-        if (name.endsWith(".git")) {
-            name = name.substring(0, name.length() - 4);
-        }
-        if (owner.isEmpty() || name.isEmpty()
-                || !owner.matches("[A-Za-z0-9_.-]+")
-                || !name.matches("[A-Za-z0-9_.-]+")) {
-            return "";
-        }
-        return owner + "/" + name;
+        ReleaseRepo repo = ReleaseRepo.parse(value);
+        return repo == null ? "" : repo.canonical;
+    }
+
+    /** Short repository label for source rows and pickers. */
+    static String displayName(String repo) {
+        ReleaseRepo parsed = ReleaseRepo.parse(repo);
+        return parsed == null ? repo : parsed.displayName();
     }
 
     private static Entry parse(String packageName, String raw) {

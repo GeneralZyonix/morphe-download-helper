@@ -30,6 +30,12 @@ final class GitHubSourceImporter {
     private static final Pattern GITHUB_URL = Pattern.compile(
             "(?i)(?:https?://)?(?:www\\.)?github\\.com/"
                     + "([A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+)");
+    private static final Pattern GITLAB_URL = Pattern.compile(
+            "(?i)(?:https?://)?(?:www\\.)?gitlab\\.com/"
+                    + "([A-Za-z0-9_.-]+(?:/[A-Za-z0-9_.-]+)+)");
+    private static final Pattern GITEA_URL = Pattern.compile(
+            "(?i)(?:https?://)?(?:www\\.)?codeberg\\.org/"
+                    + "([A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+)");
     private static final Pattern PACKAGE_NAME = Pattern.compile(
             "\\b[A-Za-z][A-Za-z0-9_]*(?:\\.[A-Za-z][A-Za-z0-9_]*){2,}\\b");
     private static final Pattern PLAY_ID = Pattern.compile(
@@ -83,7 +89,7 @@ final class GitHubSourceImporter {
             }
             String label = first(app, "name", "label", "title");
             if (label.isEmpty()) {
-                label = repo.substring(repo.indexOf('/') + 1);
+                label = GitHubAppStore.displayName(repo);
             }
             entries.add(new GitHubAppStore.Entry(packageName, repo, label,
                     System.currentTimeMillis(), false, "", true));
@@ -102,16 +108,24 @@ final class GitHubSourceImporter {
         return "";
     }
 
-    /** Returns owner/repo when the shared text contains a GitHub link. */
+    /** Returns a repository URL when the shared text contains a supported link. */
     static String findGitHubRepo(String text) {
         if (TextUtils.isEmpty(text)) {
             return "";
         }
-        Matcher matcher = GITHUB_URL.matcher(text);
-        if (!matcher.find()) {
-            return "";
+        Matcher github = GITHUB_URL.matcher(text);
+        if (github.find()) {
+            return GitHubAppStore.normalizeRepo("github.com/" + github.group(1));
         }
-        return GitHubAppStore.normalizeRepo("github.com/" + matcher.group(1));
+        Matcher gitlab = GITLAB_URL.matcher(text);
+        if (gitlab.find()) {
+            return GitHubAppStore.normalizeRepo("https://gitlab.com/" + gitlab.group(1));
+        }
+        Matcher gitea = GITEA_URL.matcher(text);
+        if (gitea.find()) {
+            return GitHubAppStore.normalizeRepo("https://codeberg.org/" + gitea.group(1));
+        }
+        return "";
     }
 
     /** Returns a package name from a shared link or plain text, if present. */

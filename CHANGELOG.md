@@ -19,6 +19,13 @@ and your patches are not affected.
 The full steps are in [SIGNING.md](SIGNING.md). Include this notice in stable
 release notes until the migration is complete.
 
+## [Unreleased]
+
+### Added
+
+- Repository sources now accept GitLab and Codeberg/Forgejo repositories in
+  addition to GitHub. Existing GitHub `owner/repo` entries keep working.
+
 ## [3.3.4-rc.9] - 2026-11-30
 
 <!-- prerelease -->
