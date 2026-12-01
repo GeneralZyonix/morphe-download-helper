@@ -8210,11 +8210,12 @@ public class DownloadActivity extends Activity {
     private File segmentedDownload(String url, String referer, String pkg,
                                    String versionName, String fileType, String cookie,
                                    File dir, String partBase) throws IOException {
-        // APKMirror's download endpoint rejects the range probe (HTTP 403)
-        // even when its final CDN object supports ranges. Keep the proven
-        // single-stream path for this host.
-        if (isHost(hostOf(url), "apkmirror.com")) {
-            HelperLog.info("Multi download skipped: APKMirror");
+        String host = hostOf(url);
+        if (!supportsSegmentedDownload(host)) {
+            // APKMirror rejects the range probe, and Uptodown's CDN can stall
+            // on the probe even when the single-stream URL works. On a slow
+            // mobile link the parallel path also adds no benefit.
+            HelperLog.info("Multi download skipped: " + host);
             return null;
         }
         OkHttpClient.Builder clientBuilder = DOWNLOAD_HTTP.newBuilder();
@@ -8766,6 +8767,24 @@ public class DownloadActivity extends Activity {
     /** Returns true when the host is the domain itself or a subdomain of it. */
     private boolean isHost(String host, String domain) {
         return host != null && (host.equals(domain) || host.endsWith("." + domain));
+    }
+
+    /**
+     * Multi-connection downloads are skipped for hosts whose range probe is
+     * unreliable. Uptodown CDN edges can open the probe and never answer it,
+     * which used to consume the whole source turn before single-stream ran.
+     */
+    static boolean supportsSegmentedDownload(String host) {
+        if (host == null || host.isEmpty()) {
+            return false;
+        }
+        return !isSameOrSubdomain(host, "uptodown.com")
+                && !isSameOrSubdomain(host, "uptodown.net")
+                && !isSameOrSubdomain(host, "apkmirror.com");
+    }
+
+    private static boolean isSameOrSubdomain(String host, String domain) {
+        return host.equals(domain) || host.endsWith("." + domain);
     }
 
     /** Decodes the small set of HTML entities that APK pages commonly contain. */
