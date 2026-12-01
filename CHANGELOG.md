@@ -26,7 +26,10 @@ release notes until the migration is complete.
 - Repository sources now accept GitLab and Codeberg/Forgejo repositories in
   addition to GitHub. Existing GitHub `owner/repo` entries keep working.
 - The Patches tab has an opt-in **Scan installed apps** toggle. It is off by
-  default and only reads installed app packages on the device.
+  default and only reads installed app packages on the device. Patched builds
+  that use their own package name, such as Morphe YouTube
+  (`app.morphe.android.youtube`), are matched to the catalog app and marked
+  **Patched build**.
 - The manual-link dialog can inspect a direct APK URL or a repository release
   URL and prefill the package, app name and icon. Split archives are rejected
   with a clear message for now.

@@ -1044,4 +1044,5 @@
     <string name="preview_downloads_delete_selected_done">Se borraron %1$d APKs.</string>
     <string name="patches_scan_installed">Escanear apps instaladas</string>
     <string name="patches_scan_installed_detail">Opcional. El ayudante solo lee los paquetes de apps instaladas en este dispositivo; no se sube nada.</string>
+    <string name="patches_installed_patched">Versión parcheada</string>
 </resources>

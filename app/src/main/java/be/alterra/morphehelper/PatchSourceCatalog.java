@@ -53,8 +53,28 @@ final class PatchSourceCatalog {
     private static final String ETAG_NAME = "patch-sources.etag";
     private static final String USER_AGENT = "Morphe-Download-Helper/3.2";
     private static final Map<String, String> SEARCH_ALIASES = new LinkedHashMap<>();
+    private static final Map<String, String> PATCHED_PACKAGES = new LinkedHashMap<>();
+    private static final String CLONE_SUFFIX = ".morphe";
 
     static {
+        // Patched builds that use their own package name next to the stock app.
+        PATCHED_PACKAGES.put("app.morphe.android.youtube",
+                "com.google.android.youtube");
+        PATCHED_PACKAGES.put("app.morphe.android.apps.youtube.music",
+                "com.google.android.apps.youtube.music");
+        PATCHED_PACKAGES.put("app.revanced.android.youtube",
+                "com.google.android.youtube");
+        PATCHED_PACKAGES.put("app.revanced.android.apps.youtube.music",
+                "com.google.android.apps.youtube.music");
+        PATCHED_PACKAGES.put("app.rvx.android.youtube",
+                "com.google.android.youtube");
+        PATCHED_PACKAGES.put("app.rvx.android.apps.youtube.music",
+                "com.google.android.apps.youtube.music");
+        PATCHED_PACKAGES.put("anddea.youtube",
+                "com.google.android.youtube");
+        PATCHED_PACKAGES.put("anddea.youtube.music",
+                "com.google.android.apps.youtube.music");
+
         SEARCH_ALIASES.put("yt", "youtube");
         SEARCH_ALIASES.put("ytm", "youtubemusic");
         SEARCH_ALIASES.put("ytmusic", "youtubemusic");
@@ -258,6 +278,42 @@ final class PatchSourceCatalog {
 
     App findApp(String packageName) {
         return apps.get(packageName);
+    }
+
+    /**
+     * Looks up an installed package, including the package names patched builds
+     * use. Returns null if the package is neither in the index nor a known
+     * patched variant of a catalog app.
+     */
+    App findInstalledApp(String packageName) {
+        App app = findApp(packageName);
+        if (app != null) {
+            return app;
+        }
+        String canonical = canonicalPackage(packageName);
+        return canonical == null ? null : findApp(canonical);
+    }
+
+    /**
+     * Maps a patched package name back to the app package the catalog uses.
+     * Morphe gives YouTube and YouTube Music a fixed package name so they can
+     * be installed next to the pre-installed system apps; the Clone app patch
+     * appends {@code .morphe} to any package.
+     */
+    static String canonicalPackage(String packageName) {
+        if (packageName == null) {
+            return null;
+        }
+        String alias = PATCHED_PACKAGES.get(packageName);
+        if (alias != null) {
+            return alias;
+        }
+        if (packageName.endsWith(CLONE_SUFFIX)
+                && packageName.length() > CLONE_SUFFIX.length()) {
+            return packageName.substring(
+                    0, packageName.length() - CLONE_SUFFIX.length());
+        }
+        return null;
     }
 
     List<App> search(String query, int limit) {

@@ -172,6 +172,7 @@ public class MorphePreviewActivity extends Activity {
     private final Map<String, LinearLayout> patchHeaders = new LinkedHashMap<>();
     private List<PatchSourceCatalog.App> patchInstalledApps;
     private String patchInstalledHash;
+    private final Set<String> patchInstalledPatched = new HashSet<>();
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -2912,6 +2913,7 @@ public class MorphePreviewActivity extends Activity {
         scanSwitch.setOnCheckedChangeListener((buttonView, checked) -> {
             AppSettings.setScanInstalledPatches(this, checked);
             patchInstalledApps = null;
+            patchInstalledPatched.clear();
             renderPatchResults(false);
         });
         scanRow.addView(scanSwitch, new LinearLayout.LayoutParams(
@@ -3116,14 +3118,18 @@ public class MorphePreviewActivity extends Activity {
         name.setSingleLine(true);
         name.setEllipsize(TextUtils.TruncateAt.END);
         labels.addView(name);
-        TextView detail = M3Ui.text(this, getResources().getQuantityString(
-                        R.plurals.patches_source_count,
-                        app.sources.size(), app.sources.size())
-                        + " \u00b7 "
-                        + getString(R.string.patches_source_updated,
-                        PatchSourceCatalog.formatRelativeDate(this,
-                                app.latestUpdate())),
-                11, MUTED, 400);
+        String detailText = getResources().getQuantityString(
+                R.plurals.patches_source_count,
+                app.sources.size(), app.sources.size())
+                + " \u00b7 "
+                + getString(R.string.patches_source_updated,
+                PatchSourceCatalog.formatRelativeDate(this,
+                        app.latestUpdate()));
+        if (patchInstalledPatched.contains(app.packageName)) {
+            detailText = getString(R.string.patches_installed_patched)
+                    + " \u00b7 " + detailText;
+        }
+        TextView detail = M3Ui.text(this, detailText, 11, MUTED, 400);
         detail.setSingleLine(true);
         detail.setEllipsize(TextUtils.TruncateAt.END);
         detail.setPadding(0, dp(2), 0, 0);
@@ -3160,13 +3166,22 @@ public class MorphePreviewActivity extends Activity {
             }
         }
         List<PatchSourceCatalog.App> installed = new ArrayList<>();
+        patchInstalledPatched.clear();
         for (String packageName : launcherPackages) {
             if (packageName.equals(getPackageName())) {
                 continue;
             }
             PatchSourceCatalog.App app = patchCatalog.findApp(packageName);
+            boolean patched = false;
+            if (app == null) {
+                app = patchCatalog.findInstalledApp(packageName);
+                patched = app != null;
+            }
             if (app != null) {
                 installed.add(app);
+                if (patched) {
+                    patchInstalledPatched.add(app.packageName);
+                }
             }
         }
         installed.sort((left, right) ->
