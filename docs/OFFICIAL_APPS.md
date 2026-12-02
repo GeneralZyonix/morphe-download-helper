@@ -43,6 +43,37 @@ The app caches the file with an ETag and keeps the bundled copy at
    }
    ```
 
+   For an app whose official site publishes per-ABI APKs instead of one
+   universal URL, add `variants`. The resolver picks the first variant matching
+   the device's `SUPPORTED_ABIS` order, so a 64-bit phone gets the arm64 build
+   and a 32-bit phone gets the arm build. `url` can be omitted when variants
+   are present; it is used only as a universal fallback:
+
+   ```json
+   "net.example.app": {
+     "name": "Example Browser",
+     "kind": "direct",
+     "latestOnly": true,
+     "latestVersionName": "2.0.9",
+     "variants": [
+       {
+         "abi": "arm64-v8a",
+         "url": "https://example.com/App-2.0.9-arm64-v8a.apk",
+         "latestVersionCode": 5967
+       },
+       {
+         "abi": "armeabi-v7a",
+         "url": "https://example.com/App-2.0.9-arm.apk",
+         "latestVersionCode": 5966
+       }
+     ]
+   }
+   ```
+
+   Variant version metadata is optional; when present it participates in the
+   `latestOnly` check. If no variant matches the request's ABIs and there is no
+   universal `url`, the official source is skipped and the normal sources run.
+
 3. Add every download host to `allowedHosts`. Only HTTPS URLs on an allowed
    host are accepted.
 
@@ -56,8 +87,9 @@ No APK release is needed for a registry-only change.
 - The resolver checks the requested package against the registry.
 - `latestOnly` entries are skipped without downloading when the requested
   version does not match `latestVersionName` or `latestVersionCode`.
-- A direct entry downloads its URL; a page entry fetches the page and extracts
-  the first matching APK link.
+- A direct entry downloads its URL, or the per-ABI variant matching the
+  request's `SUPPORTED_ABIS`; a page entry fetches the page and extracts the
+  first matching APK link.
 - The normal package, version, archive and signature validation still runs.
 - If the official source fails, the helper continues with the normal sources.
 - The master switch is in **Settings → Sources → Official app sources**. The

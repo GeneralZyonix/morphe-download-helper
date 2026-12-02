@@ -74,10 +74,20 @@ final class OfficialApps {
         final boolean latestOnly;
         final String latestVersionName;
         final long latestVersionCode;
+        final List<Variant> variants;
 
         Entry(String packageName, String name, String kind, String url,
               String pageUrl, String apkPattern, boolean latestOnly,
               String latestVersionName, long latestVersionCode) {
+            this(packageName, name, kind, url, pageUrl, apkPattern,
+                    latestOnly, latestVersionName, latestVersionCode,
+                    Collections.emptyList());
+        }
+
+        Entry(String packageName, String name, String kind, String url,
+              String pageUrl, String apkPattern, boolean latestOnly,
+              String latestVersionName, long latestVersionCode,
+              List<Variant> variants) {
             this.packageName = packageName;
             this.name = name;
             this.kind = kind;
@@ -85,6 +95,25 @@ final class OfficialApps {
             this.pageUrl = pageUrl;
             this.apkPattern = apkPattern;
             this.latestOnly = latestOnly;
+            this.latestVersionName = latestVersionName;
+            this.latestVersionCode = latestVersionCode;
+            this.variants = variants == null
+                    ? Collections.emptyList()
+                    : Collections.unmodifiableList(new ArrayList<>(variants));
+        }
+    }
+
+    /** A direct per-ABI URL for an entry. */
+    static final class Variant {
+        final String abi;
+        final String url;
+        final String latestVersionName;
+        final long latestVersionCode;
+
+        Variant(String abi, String url, String latestVersionName,
+                long latestVersionCode) {
+            this.abi = abi;
+            this.url = url;
             this.latestVersionName = latestVersionName;
             this.latestVersionCode = latestVersionCode;
         }
@@ -151,17 +180,41 @@ final class OfficialApps {
         if (!entry.latestOnly) {
             return true;
         }
-        if (isEmpty(entry.latestVersionName)
-                && entry.latestVersionCode <= 0) {
+        boolean known = false;
+        if (hasVersionMetadata(entry.latestVersionName,
+                entry.latestVersionCode)) {
+            known = true;
+            if (matchesMetadata(entry.latestVersionName,
+                    entry.latestVersionCode, versionName, versionCodes)) {
+                return true;
+            }
+        }
+        for (Variant variant : entry.variants) {
+            if (hasVersionMetadata(variant.latestVersionName,
+                    variant.latestVersionCode)) {
+                known = true;
+                if (matchesMetadata(variant.latestVersionName,
+                        variant.latestVersionCode, versionName, versionCodes)) {
+                    return true;
+                }
+            }
+        }
+        return !known;
+    }
+
+    private static boolean hasVersionMetadata(String name, long code) {
+        return !isEmpty(name) || code > 0;
+    }
+
+    private static boolean matchesMetadata(String expectedName, long expectedCode,
+                                           String versionName,
+                                           long[] versionCodes) {
+        if (!isEmpty(expectedName) && expectedName.equals(versionName)) {
             return true;
         }
-        if (!isEmpty(entry.latestVersionName)
-                && entry.latestVersionName.equals(versionName)) {
-            return true;
-        }
-        if (entry.latestVersionCode > 0 && versionCodes != null) {
+        if (expectedCode > 0 && versionCodes != null) {
             for (long code : versionCodes) {
-                if (code == entry.latestVersionCode) {
+                if (code == expectedCode) {
                     return true;
                 }
             }
@@ -275,13 +328,36 @@ final class OfficialApps {
                 if (pattern.length() > MAX_PATTERN_LENGTH) {
                     continue;
                 }
+                List<Variant> variants = new ArrayList<>();
+                JSONArray variantArray = item.optJSONArray("variants");
+                if (variantArray != null) {
+                    for (int i = 0; i < variantArray.length(); i++) {
+                        JSONObject variant = variantArray.optJSONObject(i);
+                        if (variant == null) {
+                            continue;
+                        }
+                        String abi = variant.optString("abi", "")
+                                .trim().toLowerCase(Locale.US);
+                        String variantUrl = variant.optString("url", "").trim();
+                        if (isEmpty(abi) || !isHttps(variantUrl)) {
+                            continue;
+                        }
+                        variants.add(new Variant(
+                                abi,
+                                variantUrl,
+                                variant.optString("latestVersionName", ""),
+                                variant.optLong("latestVersionCode", 0L)
+                        ));
+                    }
+                }
                 if ("page".equals(kind)) {
                     if (!isHttps(pageUrl) || isEmpty(pattern)) {
                         continue;
                     }
+                    variants.clear();
                 } else {
                     kind = "direct";
-                    if (!isHttps(url)) {
+                    if (!isHttps(url) && variants.isEmpty()) {
                         continue;
                     }
                 }
@@ -294,7 +370,8 @@ final class OfficialApps {
                         pattern,
                         item.optBoolean("latestOnly", true),
                         item.optString("latestVersionName", ""),
-                        item.optLong("latestVersionCode", 0L)
+                        item.optLong("latestVersionCode", 0L),
+                        variants
                 ));
             }
         }
@@ -304,20 +381,62 @@ final class OfficialApps {
     /** Resolves an entry to a direct HTTPS APK URL without downloading the APK. */
     static String resolveDownloadUrl(Context context, Entry entry)
             throws IOException {
-        return resolveDownloadUrl(entry, get(context).allowedHosts);
+        return resolveDownloadUrl(context, entry, null);
+    }
+
+    static String resolveDownloadUrl(Context context, Entry entry, String[] abis)
+            throws IOException {
+        return resolveDownloadUrl(entry, get(context).allowedHosts, abis);
     }
 
     static String resolveDownloadUrl(Entry entry, List<String> allowedHosts)
             throws IOException {
+        return resolveDownloadUrl(entry, allowedHosts, null);
+    }
+
+    static String resolveDownloadUrl(Entry entry, List<String> allowedHosts,
+                                     String[] abis) throws IOException {
         if (entry == null) {
             throw new IOException("No official app entry");
         }
         if ("direct".equals(entry.kind)) {
+            if (!entry.variants.isEmpty()) {
+                Variant variant = pickVariant(entry.variants, abis);
+                if (variant != null) {
+                    return requireAllowed(variant.url, allowedHosts);
+                }
+                if (isHttps(entry.url)) {
+                    return requireAllowed(entry.url, allowedHosts);
+                }
+                throw new IOException("No official build for this ABI");
+            }
             return requireAllowed(entry.url, allowedHosts);
         }
         String page = fetchText(entry.pageUrl);
         String candidate = extractApkUrl(entry.pageUrl, entry.apkPattern, page);
         return requireAllowed(candidate, allowedHosts);
+    }
+
+    private static Variant pickVariant(List<Variant> variants, String[] abis) {
+        if (abis != null) {
+            for (String abi : abis) {
+                if (abi == null) {
+                    continue;
+                }
+                String wanted = abi.trim().toLowerCase(Locale.US);
+                for (Variant variant : variants) {
+                    if (variant.abi.equalsIgnoreCase(wanted)) {
+                        return variant;
+                    }
+                }
+            }
+        }
+        for (Variant variant : variants) {
+            if ("universal".equalsIgnoreCase(variant.abi)) {
+                return variant;
+            }
+        }
+        return null;
     }
 
     static String extractApkUrl(String pageUrl, String pattern, String html)

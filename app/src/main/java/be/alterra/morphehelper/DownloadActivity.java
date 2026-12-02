@@ -6213,7 +6213,7 @@ public class DownloadActivity extends Activity {
         setSourceLabel(R.string.source_official);
         setStatus(R.string.download_resolving_official);
         try {
-            String url = OfficialApps.resolveDownloadUrl(this, entry);
+            String url = OfficialApps.resolveDownloadUrl(this, entry, abis);
             setStatus(getString(R.string.download_downloading_from, entry.name));
             File file = downloadFile(url, entry.pageUrl, pkg, version, "apk");
             markSource(OfficialApps.SOURCE_KEY, true, entry.name);

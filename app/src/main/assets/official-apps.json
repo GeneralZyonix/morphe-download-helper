@@ -1,10 +1,11 @@
 {
   "version": 1,
-  "updatedAt": "2026-12-01T22:30:00Z",
+  "updatedAt": "2026-12-02T21:05:00Z",
   "allowedHosts": [
     "proton.me",
     "telegram.org",
-    "download.cdn.viber.com"
+    "download.cdn.viber.com",
+    "assets.quetta.net"
   ],
   "apps": {
     "proton.android.pass": {
@@ -54,6 +55,24 @@
       "latestOnly": true,
       "latestVersionName": "29.6.0.0",
       "latestVersionCode": 1290600
+    },
+    "net.quetta.browser.official": {
+      "name": "Quetta",
+      "kind": "direct",
+      "latestOnly": true,
+      "latestVersionName": "2.0.9",
+      "variants": [
+        {
+          "abi": "arm64-v8a",
+          "url": "https://assets.quetta.net/apks/build/QuettaBrowser-2.0.9-596-arm64-v8a.apk",
+          "latestVersionCode": 5967
+        },
+        {
+          "abi": "armeabi-v7a",
+          "url": "https://assets.quetta.net/apks/build/QuettaBrowser-2.0.9-596-arm.apk",
+          "latestVersionCode": 5966
+        }
+      ]
     }
   }
 }
