@@ -19,6 +19,22 @@ and your patches are not affected.
 The full steps are in [SIGNING.md](SIGNING.md). Include this notice in stable
 release notes until the migration is complete.
 
+## [3.3.4-rc.15] - 2026-12-02
+
+<!-- prerelease -->
+Fifteenth release candidate. 3.3.3 remains the latest stable release. Fixes
+APKCube downloads that stalled after the site's verification.
+
+### Fixed
+
+- APKCube's file CDN (`files.apkcf.com`) puts the real filename in the
+  Content-Disposition query parameter instead of the URL path. The helper
+  treated that navigation as an off-site ad and blocked it, so the site
+  reported that the download had started while the helper kept waiting. Those
+  URLs are now recognised and captured.
+- Content-Disposition filenames are parsed up to the first parameter, so
+  APKS/XAPK files keep their real name instead of a sanitized query string.
+
 ## [3.3.4-rc.14] - 2026-12-01
 
 <!-- prerelease -->
