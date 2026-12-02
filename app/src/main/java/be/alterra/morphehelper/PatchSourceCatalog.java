@@ -54,7 +54,7 @@ final class PatchSourceCatalog {
     private static final String USER_AGENT = "Morphe-Download-Helper/3.2";
     private static final Map<String, String> SEARCH_ALIASES = new LinkedHashMap<>();
     private static final Map<String, String> PATCHED_PACKAGES = new LinkedHashMap<>();
-    private static final String CLONE_SUFFIX = ".morphe";
+    private static final String[] CLONE_SUFFIXES = {".morphe", ".hush"};
 
     static {
         // Patched builds that use their own package name next to the stock app.
@@ -297,8 +297,8 @@ final class PatchSourceCatalog {
     /**
      * Maps a patched package name back to the app package the catalog uses.
      * Morphe gives YouTube and YouTube Music a fixed package name so they can
-     * be installed next to the pre-installed system apps; the Clone app patch
-     * appends {@code .morphe} to any package.
+     * be installed next to the pre-installed system apps; clone patches append
+     * a known suffix such as {@code .morphe} or {@code .hush} to any package.
      */
     static String canonicalPackage(String packageName) {
         if (packageName == null) {
@@ -308,10 +308,12 @@ final class PatchSourceCatalog {
         if (alias != null) {
             return alias;
         }
-        if (packageName.endsWith(CLONE_SUFFIX)
-                && packageName.length() > CLONE_SUFFIX.length()) {
-            return packageName.substring(
-                    0, packageName.length() - CLONE_SUFFIX.length());
+        for (String suffix : CLONE_SUFFIXES) {
+            if (packageName.endsWith(suffix)
+                    && packageName.length() > suffix.length()) {
+                return packageName.substring(
+                        0, packageName.length() - suffix.length());
+            }
         }
         return null;
     }

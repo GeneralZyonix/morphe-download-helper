@@ -880,6 +880,7 @@
     <string name="patches_scan_installed">Ge&#235;nstalleerde apps scannen</string>
     <string name="patches_scan_installed_detail">Opt-in. De helper leest alleen de ge&#239;nstalleerde app-pakketten op dit toestel; er wordt niets ge&#252;pload.</string>
     <string name="patches_installed_patched">Gepatchte versie</string>
+    <string name="patches_clone">Kloon</string>
     <string name="patches_popular">Populaire apps</string>
     <string name="patches_recent">Recent</string>
     <string name="patches_search_empty_body">Typ een app-naam om te zien welke patchbronnen deze momenteel ondersteunen.</string>
@@ -1031,7 +1032,7 @@
     <string name="patches_show_more">Meer tonen</string>
     <string name="patches_no_installed">Geen geïnstalleerde apps gevonden in de patchindex. Zet ‘Apps tonen die niet geïnstalleerd zijn’ aan om de volledige index te bekijken.</string>
     <string name="download_error_source_timeout">Een bron heeft het bestand gevonden, maar de download is verlopen. Probeer wifi, een VPN of een andere bron.</string>
-    <string name="patches_update_available">APK-update</string>
+    <string name="patches_update_available">Nieuwere APK</string>
     <string name="source_official">Officiële site</string>
     <string name="source_official_desc">Nieuwste officiële APK van de ontwikkelaar.</string>
     <string name="settings_official_apps">Officiële appbronnen</string>

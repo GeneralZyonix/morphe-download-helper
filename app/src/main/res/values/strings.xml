@@ -978,7 +978,8 @@
     <string name="patches_scan_installed">Scan installed apps</string>
     <string name="patches_scan_installed_detail">Opt-in. The helper reads installed app packages on this device only; nothing is uploaded.</string>
     <string name="patches_installed_patched">Patched build</string>
-    <string name="patches_update_available">APK update</string>
+    <string name="patches_clone">Clone</string>
+    <string name="patches_update_available">Newer APK</string>
     <string name="patches_patched">Patched with a new package name</string>
     <string name="patches_patched_detail">Confirmed patched builds that use their own package name, such as Morphe YouTube.</string>
     <string name="patches_unpatched">Installed (patch status unknown)</string>

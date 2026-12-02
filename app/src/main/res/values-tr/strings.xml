@@ -1046,6 +1046,7 @@
     <string name="patches_scan_installed">Yüklü uygulamaları tara</string>
     <string name="patches_scan_installed_detail">İsteğe bağlı. Yardımcı yalnızca bu cihazdaki yüklü uygulama paketlerini okur; hiçbir şey yüklenmez.</string>
     <string name="patches_installed_patched">Yamalı sürüm</string>
+    <string name="patches_clone">Klon</string>
     <string name="patches_patched">Yeni paket adıyla yamalandı</string>
     <string name="patches_patched_detail">Morphe YouTube gibi kendi paket adını kullanan doğrulanmış yamalı sürümler.</string>
     <string name="patches_unpatched">Yüklü (yama durumu bilinmiyor)</string>
@@ -1057,7 +1058,7 @@
     <string name="patches_show_more">Daha fazla göster</string>
     <string name="patches_no_installed">Yama diziniyle eşleşen yüklü uygulama yok. Tam dizine göz atmak için “Yüklü olmayan uygulamaları göster” seçeneğini açın.</string>
     <string name="download_error_source_timeout">Bir kaynak dosyayı buldu ancak indirme zaman aşımına uğradı. Wi-Fi, VPN veya başka bir kaynak deneyin.</string>
-    <string name="patches_update_available">APK güncellemesi</string>
+    <string name="patches_update_available">Daha yeni APK</string>
     <string name="source_official">Resmî site</string>
     <string name="source_official_desc">Geliştiricinin en son resmî APK sürümü.</string>
     <string name="settings_official_apps">Resmî uygulama kaynakları</string>

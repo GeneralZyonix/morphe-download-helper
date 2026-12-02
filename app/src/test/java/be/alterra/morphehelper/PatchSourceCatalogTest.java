@@ -96,6 +96,11 @@ public class PatchSourceCatalogTest {
                 PatchSourceCatalog.canonicalPackage("com.spotify.music.morphe"));
         assertEquals("com.example",
                 PatchSourceCatalog.canonicalPackage("com.example.morphe"));
+        assertEquals("org.telegram.messenger",
+                PatchSourceCatalog.canonicalPackage(
+                        "org.telegram.messenger.hush"));
+        assertNull(PatchSourceCatalog.canonicalPackage(
+                "com.example.hush.box"));
         assertNull(catalog.findInstalledApp("com.example.morphe"));
         assertEquals("com.google.android.youtube",
                 PatchSourceCatalog.canonicalPackage(

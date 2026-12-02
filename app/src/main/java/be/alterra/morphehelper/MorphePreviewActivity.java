@@ -178,6 +178,7 @@ public class MorphePreviewActivity extends Activity {
     private List<PatchSourceCatalog.App> patchInstalledApps;
     private String patchInstalledHash;
     private final Set<String> patchInstalledPatched = new HashSet<>();
+    private final Set<String> patchInstalledClones = new HashSet<>();
     private final Map<String, String> patchInstalledPackages = new LinkedHashMap<>();
     private final Map<String, String> patchInstalledVersions = new LinkedHashMap<>();
     private final Set<String> patchUpdateApps = new HashSet<>();
@@ -3004,6 +3005,7 @@ public class MorphePreviewActivity extends Activity {
             AppSettings.setScanInstalledPatches(this, checked);
             patchInstalledApps = null;
             patchInstalledPatched.clear();
+            patchInstalledClones.clear();
             patchInstalledPackages.clear();
             patchInstalledVersions.clear();
             patchUpdateApps.clear();
@@ -3296,9 +3298,13 @@ public class MorphePreviewActivity extends Activity {
         nameRow.setGravity(Gravity.CENTER_VERTICAL);
         nameRow.addView(name, new LinearLayout.LayoutParams(
                 0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
-        if (patchInstalledPatched.contains(app.packageName)) {
+        int badgeRes = patchInstalledClones.contains(app.packageName)
+                ? R.string.patches_clone
+                : patchInstalledPatched.contains(app.packageName)
+                ? R.string.patches_installed_patched : 0;
+        if (badgeRes != 0) {
             TextView chip = M3Ui.chip(this, palette,
-                    getString(R.string.patches_installed_patched), true);
+                    getString(badgeRes), true);
             chip.setTextSize(TypedValue.COMPLEX_UNIT_SP, 10);
             chip.setPadding(dp(8), dp(2), dp(8), dp(2));
             LinearLayout.LayoutParams chipParams = new LinearLayout.LayoutParams(
@@ -3361,6 +3367,7 @@ public class MorphePreviewActivity extends Activity {
         if (patchCatalog == null || !AppSettings.scanInstalledPatches(this)) {
             patchInstalledApps = null;
             patchInstalledPatched.clear();
+            patchInstalledClones.clear();
             patchInstalledPackages.clear();
             patchInstalledVersions.clear();
             patchUpdateApps.clear();
@@ -3373,8 +3380,10 @@ public class MorphePreviewActivity extends Activity {
         }
         patchInstalledApps = null;
         patchInstalledPatched.clear();
+        patchInstalledClones.clear();
         patchInstalledPackages.clear();
         patchInstalledVersions.clear();
+        patchUpdateApps.clear();
 
         List<PackageInfo> packages;
         try {
@@ -3404,6 +3413,9 @@ public class MorphePreviewActivity extends Activity {
                 continue;
             }
             patchInstalledPatched.add(app.packageName);
+            if (!info.packageName.equals(app.packageName)) {
+                patchInstalledClones.add(app.packageName);
+            }
             patchInstalledPackages.put(app.packageName, info.packageName);
             patchInstalledVersions.put(app.packageName,
                     info.versionName == null ? "" : info.versionName.trim());
@@ -3513,6 +3525,9 @@ public class MorphePreviewActivity extends Activity {
             return;
         }
         for (PatchSourceCatalog.App app : patchInstalledApps) {
+            if (!patchInstalledPatched.contains(app.packageName)) {
+                continue;
+            }
             String installed = patchInstalledVersions.get(app.packageName);
             if (TextUtils.isEmpty(installed)) {
                 continue;

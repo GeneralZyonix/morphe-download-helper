@@ -75,13 +75,7 @@ final class PatchIconView extends FrameLayout {
         image = new ImageView(context);
         image.setScaleType(ImageView.ScaleType.CENTER_CROP);
         image.setVisibility(View.GONE);
-        image.setClipToOutline(true);
-        image.setOutlineProvider(new ViewOutlineProvider() {
-            @Override
-            public void getOutline(View view, Outline outline) {
-                outline.setOval(0, 0, view.getWidth(), view.getHeight());
-            }
-        });
+        useRemoteShape();
         addView(image, new FrameLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT,
                 ViewGroup.LayoutParams.MATCH_PARENT));
@@ -90,6 +84,7 @@ final class PatchIconView extends FrameLayout {
     }
 
     void bind(String url, String label) {
+        useRemoteShape();
         String next = url == null ? "" : url.trim();
         currentUrl = next;
         image.setVisibility(View.GONE);
@@ -124,6 +119,7 @@ final class PatchIconView extends FrameLayout {
 
     /** Shows the launcher icon of an installed app instead of a remote image. */
     void bind(Drawable drawable, String label) {
+        useInstalledShape();
         currentUrl = "";
         setContentDescription(label == null ? "" : label);
         if (drawable == null) {
@@ -136,6 +132,33 @@ final class PatchIconView extends FrameLayout {
         image.setImageDrawable(drawable);
         image.setVisibility(View.VISIBLE);
         monogram.setVisibility(View.GONE);
+    }
+
+    private void useRemoteShape() {
+        image.setClipToOutline(true);
+        image.setOutlineProvider(new ViewOutlineProvider() {
+            @Override
+            public void getOutline(View view, Outline outline) {
+                outline.setOval(0, 0, view.getWidth(), view.getHeight());
+            }
+        });
+    }
+
+    /**
+     * Installed icons keep an adaptive-icon-like rounded square. Android does
+     * not expose the launcher's OEM icon mask, so a circle is the wrong
+     * default: it crops One UI and other launcher-shaped icons.
+     */
+    private void useInstalledShape() {
+        image.setClipToOutline(true);
+        image.setOutlineProvider(new ViewOutlineProvider() {
+            @Override
+            public void getOutline(View view, Outline outline) {
+                float radius = Math.min(view.getWidth(), view.getHeight()) * 0.22f;
+                outline.setRoundRect(0, 0, view.getWidth(), view.getHeight(),
+                        radius);
+            }
+        });
     }
 
     private void show(Bitmap bitmap) {
