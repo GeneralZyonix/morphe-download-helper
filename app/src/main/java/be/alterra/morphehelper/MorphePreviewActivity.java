@@ -69,6 +69,7 @@ import androidx.core.view.WindowInsetsCompat;
 import androidx.core.view.WindowInsetsControllerCompat;
 
 import androidx.appcompat.app.AlertDialog;
+import com.google.android.material.button.MaterialButton;
 import com.google.android.material.dialog.MaterialAlertDialogBuilder;
 import com.google.android.material.materialswitch.MaterialSwitch;
 import com.google.android.material.card.MaterialCardView;
@@ -154,7 +155,7 @@ public class MorphePreviewActivity extends Activity {
     private View patchStatusDot;
     private TextView patchRetry;
     private EditText patchSearch;
-    private TextView patchSearchSourcesChip;
+    private MaterialButton patchSearchSourcesButton;
     private final Handler patchHandler = new Handler(Looper.getMainLooper());
     private Runnable patchSearchTask;
     private boolean patchLoading;
@@ -2891,19 +2892,21 @@ public class MorphePreviewActivity extends Activity {
         searchParams.topMargin = dp(16);
         root.addView(patchSearch, searchParams);
 
-        patchSearchSourcesChip = M3Ui.chip(this, palette, "", true);
-        patchSearchSourcesChip.setTextSize(11);
-        patchSearchSourcesChip.setPadding(dp(10), dp(5), dp(10), dp(5));
-        patchSearchSourcesChip.setOnClickListener(v -> {
+        patchSearchSourcesButton = M3Ui.outlinedButton(this, palette, "",
+                R.drawable.ic_filter_list, ACCENT);
+        patchSearchSourcesButton.setTextSize(12);
+        patchSearchSourcesButton.setSingleLine(true);
+        patchSearchSourcesButton.setEllipsize(TextUtils.TruncateAt.END);
+        patchSearchSourcesButton.setOnClickListener(v -> {
             boolean enabled = !AppSettings.patchSearchSources(this);
             AppSettings.setPatchSearchSources(this, enabled);
-            updatePatchSearchSourcesChip();
+            updatePatchSearchSourcesButton();
             renderPatchResults(true);
         });
         LinearLayout searchFilterRow = new LinearLayout(this);
         searchFilterRow.setOrientation(LinearLayout.HORIZONTAL);
         searchFilterRow.setGravity(Gravity.CENTER_VERTICAL);
-        searchFilterRow.addView(patchSearchSourcesChip,
+        searchFilterRow.addView(patchSearchSourcesButton,
                 new LinearLayout.LayoutParams(
                         ViewGroup.LayoutParams.WRAP_CONTENT,
                         ViewGroup.LayoutParams.WRAP_CONTENT));
@@ -2912,7 +2915,7 @@ public class MorphePreviewActivity extends Activity {
                 ViewGroup.LayoutParams.WRAP_CONTENT);
         filterParams.topMargin = dp(8);
         root.addView(searchFilterRow, filterParams);
-        updatePatchSearchSourcesChip();
+        updatePatchSearchSourcesButton();
         patchSearch.addTextChangedListener(new TextWatcher() {
             @Override
             public void beforeTextChanged(CharSequence s, int start, int count,
@@ -3112,21 +3115,14 @@ public class MorphePreviewActivity extends Activity {
         }
     }
 
-    private void updatePatchSearchSourcesChip() {
-        if (patchSearchSourcesChip == null) {
+    private void updatePatchSearchSourcesButton() {
+        if (patchSearchSourcesButton == null) {
             return;
         }
         boolean enabled = AppSettings.patchSearchSources(this);
-        patchSearchSourcesChip.setText(enabled
+        patchSearchSourcesButton.setText(enabled
                 ? R.string.patches_search_filter_sources
                 : R.string.patches_search_filter_apps);
-        int fill = enabled ? M3Ui.secondaryContainer(palette)
-                : M3Ui.surfaceContainerHigh(palette);
-        patchSearchSourcesChip.setTextColor(enabled
-                ? M3Ui.onSecondaryContainer(palette) : MUTED);
-        patchSearchSourcesChip.setBackground(M3Ui.filled(this, fill,
-                M3Ui.SHAPE_FULL, enabled ? 0 : Math.max(1, dp(1)),
-                enabled ? fill : M3Ui.outlineVariant(palette)));
         if (patchSearch != null) {
             patchSearch.setHint(enabled
                     ? R.string.patches_search_hint

@@ -949,8 +949,8 @@
     <string name="patches_attribution_name" translatable="false">Awesome Morphe</string>
     <string name="patches_search_hint">Search apps or sources</string>
     <string name="patches_search_hint_apps">Search apps</string>
-    <string name="patches_search_filter_sources">Apps + sources</string>
-    <string name="patches_search_filter_apps">Apps only</string>
+    <string name="patches_search_filter_sources">Search in: Apps + sources</string>
+    <string name="patches_search_filter_apps">Search in: Apps only</string>
     <string name="patches_sort_label">Sort: %1$s</string>
     <string name="patches_sort_recommended">Recommended</string>
     <string name="patches_sort_name">Name A–Z</string>

@@ -849,8 +849,8 @@
     <string name="patches_subtitle">Gegevens uit %1$s · bronnen van derden</string>
     <string name="patches_search_hint">Zoek apps of bronnen</string>
     <string name="patches_search_hint_apps">Zoek apps</string>
-    <string name="patches_search_filter_sources">Apps + bronnen</string>
-    <string name="patches_search_filter_apps">Alleen apps</string>
+    <string name="patches_search_filter_sources">Zoeken in: Apps + bronnen</string>
+    <string name="patches_search_filter_apps">Zoeken in: Alleen apps</string>
     <string name="patches_sort_label">Soort: %1$s</string>
     <string name="patches_sort_recommended">Aanbevolen</string>
     <string name="patches_sort_name">Naam A-Z</string>

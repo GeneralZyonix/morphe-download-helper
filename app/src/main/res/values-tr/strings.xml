@@ -871,8 +871,8 @@
     <string name="patches_subtitle">%1$s verileri · üçüncü taraf kaynaklar</string>
     <string name="patches_search_hint">Uygulama veya kaynak ara</string>
     <string name="patches_search_hint_apps">Uygulama ara</string>
-    <string name="patches_search_filter_sources">Uygulamalar + kaynaklar</string>
-    <string name="patches_search_filter_apps">Yalnızca uygulamalar</string>
+    <string name="patches_search_filter_sources">Ara: Uygulamalar + kaynaklar</string>
+    <string name="patches_search_filter_apps">Ara: Yalnızca uygulamalar</string>
     <string name="patches_sort_label">Sırala: %1$s</string>
     <string name="patches_sort_recommended">Önerilen</string>
     <string name="patches_sort_name">Ad A–Z</string>

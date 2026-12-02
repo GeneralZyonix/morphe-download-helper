@@ -798,8 +798,8 @@
     <string name="patches_subtitle">Données fournies par %1$s · sources tierces</string>
     <string name="patches_search_hint">Rechercher des applis ou sources</string>
     <string name="patches_search_hint_apps">Rechercher des applis</string>
-    <string name="patches_search_filter_sources">Applis + sources</string>
-    <string name="patches_search_filter_apps">Applis uniquement</string>
+    <string name="patches_search_filter_sources">Rechercher dans : Applis + sources</string>
+    <string name="patches_search_filter_apps">Rechercher dans : Applis uniquement</string>
     <string name="patches_sort_label">Tri : %1$s</string>
     <string name="patches_sort_recommended">Recommandé</string>
     <string name="patches_sort_name">Nom A–Z</string>

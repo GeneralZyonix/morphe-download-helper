@@ -871,8 +871,8 @@
     <string name="patches_subtitle">Datos de %1$s · fuentes de terceros</string>
     <string name="patches_search_hint">Buscar apps o fuentes</string>
     <string name="patches_search_hint_apps">Buscar apps</string>
-    <string name="patches_search_filter_sources">Apps + fuentes</string>
-    <string name="patches_search_filter_apps">Solo apps</string>
+    <string name="patches_search_filter_sources">Buscar en: Apps + fuentes</string>
+    <string name="patches_search_filter_apps">Buscar en: Solo apps</string>
     <string name="patches_sort_label">Ordenar: %1$s</string>
     <string name="patches_sort_recommended">Recomendado</string>
     <string name="patches_sort_name">Nombre A–Z</string>
