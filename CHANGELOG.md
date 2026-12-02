@@ -19,6 +19,35 @@ and your patches are not affected.
 The full steps are in [SIGNING.md](SIGNING.md). Include this notice in stable
 release notes until the migration is complete.
 
+## [3.3.4-rc.20] - 2026-12-02
+
+<!-- prerelease -->
+Twentieth release candidate. 3.3.3 remains the latest stable release. Makes
+the Patches tab searchable by patch source and fixes Codeberg add-source links.
+
+### Added
+
+- The Patches search now matches patch-source names, repos, providers and
+  descriptions as well as apps. Source results show the provider, repo, update
+  time, patch count and the usual Add, repository and add-link actions.
+- An **Apps + sources** / **Apps only** filter chip under the search field. The
+  choice is remembered.
+- A source-only add flow, so a bundle found through source search can be added
+  to Morphe without being scoped to an app.
+
+### Fixed
+
+- Codeberg sources now use `codeberg.org` and `?codeberg=` add-source links
+  instead of being rewritten as GitHub. This fixes bundles such as Hoodles and
+  kveld9.
+- The **Awesome Morphe** attribution is no longer translatable; the Dutch
+  “Geweldige Morphe” and localized copies were removed.
+
+### Changed
+
+- Helper logs now record the provider, repo, generated add-source link and
+  hand-off when a source is added, making failed source additions diagnosable.
+
 ## [3.3.4-rc.19] - 2026-12-02
 
 <!-- prerelease -->
