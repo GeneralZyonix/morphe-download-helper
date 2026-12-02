@@ -19,6 +19,22 @@ and your patches are not affected.
 The full steps are in [SIGNING.md](SIGNING.md). Include this notice in stable
 release notes until the migration is complete.
 
+## [3.3.4-rc.16] - 2026-12-02
+
+<!-- prerelease -->
+Sixteenth release candidate. 3.3.3 remains the latest stable release. Refines
+the device-aware Patches tab.
+
+### Changed
+
+- The **Newer APK** chip only appears for confirmed patched or clone builds.
+  It is no longer shown under **Installed (patch status unknown)**, where the
+  helper cannot know whether an update is needed.
+- Clone detection now recognises `.morphe` and `.hush` package suffixes, and
+  clone rows show a **Clone** chip instead of **Patched build**.
+- Installed app icons use a neutral rounded-square shape instead of being
+  forced into a circle; Android does not expose the launcher's OEM icon mask.
+
 ## [3.3.4-rc.15] - 2026-12-02
 
 <!-- prerelease -->
