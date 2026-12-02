@@ -19,6 +19,23 @@ and your patches are not affected.
 The full steps are in [SIGNING.md](SIGNING.md). Include this notice in stable
 release notes until the migration is complete.
 
+## [3.3.4-rc.18] - 2026-12-02
+
+<!-- prerelease -->
+Eighteenth release candidate. 3.3.3 remains the latest stable release. Adds
+download diagnostics and protects the helper/Morphe format contract.
+
+### Fixed
+
+- A split APKS/XAPK/APKM is now rejected when Morphe requests a plain APK and
+  does not allow split archives. The helper continues to the next source
+  instead of handing Morphe a format it cannot use.
+
+### Changed
+
+- Helper request logs now include `allowSplitArchive`, so a bug report shows
+  whether Morphe can accept a split bundle.
+
 ## [3.3.4-rc.17] - 2026-12-02
 
 <!-- prerelease -->
