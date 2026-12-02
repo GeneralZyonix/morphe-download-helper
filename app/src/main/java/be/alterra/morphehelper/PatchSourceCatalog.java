@@ -23,11 +23,14 @@ import java.util.ArrayList;
 import java.util.Collections;
 import java.util.Comparator;
 import java.util.Date;
+import java.util.HashMap;
+import java.util.HashSet;
 import java.util.Iterator;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
+import java.util.Set;
 import java.util.TimeZone;
 import java.util.concurrent.TimeUnit;
 
@@ -140,6 +143,18 @@ final class PatchSourceCatalog {
         SourceEntry(Source source, long updatedAt, int patchCount) {
             this.source = source;
             this.updatedAt = updatedAt;
+            this.patchCount = patchCount;
+        }
+    }
+
+    static final class SourceMatch {
+        final Source source;
+        final int appCount;
+        final int patchCount;
+
+        SourceMatch(Source source, int appCount, int patchCount) {
+            this.source = source;
+            this.appCount = appCount;
             this.patchCount = patchCount;
         }
     }
@@ -280,6 +295,18 @@ final class PatchSourceCatalog {
         return apps.get(packageName);
     }
 
+    Source findSource(String repo) {
+        if (repo == null) {
+            return null;
+        }
+        for (Source source : sources) {
+            if (repo.equals(source.repo)) {
+                return source;
+            }
+        }
+        return null;
+    }
+
     /**
      * Looks up an installed package, including the package names patched builds
      * use. Returns null if the package is neither in the index nor a known
@@ -368,6 +395,75 @@ final class PatchSourceCatalog {
             result.add(matches.get(i).app);
         }
         return result;
+    }
+
+    List<SourceMatch> searchSources(String query, int limit) {
+        String normalized = normalize(query);
+        if (normalized.isEmpty()) {
+            return Collections.emptyList();
+        }
+        List<Source> candidates = new ArrayList<>();
+        Map<Source, Integer> scores = new LinkedHashMap<>();
+        for (Source source : sources) {
+            int score = sourceScore(source, normalized);
+            if (score >= 0) {
+                candidates.add(source);
+                scores.put(source, score);
+            }
+        }
+        if (candidates.isEmpty()) {
+            return Collections.emptyList();
+        }
+
+        Set<Source> wanted = new HashSet<>(candidates);
+        Map<Source, Integer> appCounts = new HashMap<>();
+        Map<Source, Integer> patchCounts = new HashMap<>();
+        for (App app : apps.values()) {
+            for (SourceEntry entry : app.sources) {
+                if (!wanted.contains(entry.source)) {
+                    continue;
+                }
+                appCounts.put(entry.source,
+                        appCounts.getOrDefault(entry.source, 0) + 1);
+                patchCounts.put(entry.source,
+                        patchCounts.getOrDefault(entry.source, 0) + entry.patchCount);
+            }
+        }
+
+        List<SourceMatch> matches = new ArrayList<>();
+        for (Source source : candidates) {
+            matches.add(new SourceMatch(source,
+                    appCounts.getOrDefault(source, 0),
+                    patchCounts.getOrDefault(source, 0)));
+        }
+        matches.sort(Comparator
+                .comparingInt((SourceMatch match) -> scores.get(match.source))
+                .thenComparing((SourceMatch match) -> !match.source.official)
+                .thenComparingInt((SourceMatch match) -> -match.source.stars)
+                .thenComparing(match -> match.source.name,
+                        String.CASE_INSENSITIVE_ORDER));
+        int max = Math.max(1, limit);
+        return matches.size() > max
+                ? new ArrayList<>(matches.subList(0, max)) : matches;
+    }
+
+    private static int sourceScore(Source source, String query) {
+        String name = normalize(source.name);
+        String repo = normalize(source.repo);
+        if (name.equals(query) || repo.equals(query)) {
+            return 0;
+        }
+        if (name.startsWith(query) || repo.startsWith(query)) {
+            return 1;
+        }
+        if (name.contains(query) || repo.contains(query)) {
+            return 2;
+        }
+        if (normalize(source.provider).contains(query)
+                || normalize(source.description).contains(query)) {
+            return 3;
+        }
+        return -1;
     }
 
     List<App> popular(int limit) {
@@ -475,8 +571,36 @@ final class PatchSourceCatalog {
         }, "patch-source-catalog").start();
     }
 
+    /** Provider key used by Morphe's add-source links. */
+    static String providerKey(String provider) {
+        if ("gitlab".equalsIgnoreCase(provider)) {
+            return "gitlab";
+        }
+        if ("codeberg".equalsIgnoreCase(provider)) {
+            return "codeberg";
+        }
+        return "github";
+    }
+
+    /** Web host for a source provider. */
+    static String providerHost(String provider) {
+        String key = providerKey(provider);
+        if ("gitlab".equals(key)) {
+            return "gitlab.com";
+        }
+        if ("codeberg".equals(key)) {
+            return "codeberg.org";
+        }
+        return "github.com";
+    }
+
+    /** Repository page for a source, on its actual provider. */
+    static String sourceWebUrl(Source source) {
+        return "https://" + providerHost(source.provider) + "/" + source.repo;
+    }
+
     static String addSourceLink(Source source, App app) {
-        String provider = "gitlab".equals(source.provider) ? "gitlab" : "github";
+        String provider = providerKey(source.provider);
         StringBuilder url = new StringBuilder("https://morphe.software/add-source?")
                 .append(provider).append('=').append(encode(source.repo));
         if (!isEmpty(source.name)) {

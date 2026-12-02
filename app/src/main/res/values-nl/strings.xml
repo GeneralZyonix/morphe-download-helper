@@ -847,8 +847,10 @@
     <string name="preview_developer">Ontwikkeld door</string>
     <string name="preview_log_empty">Nog geen loggegevens.</string>
     <string name="patches_subtitle">Gegevens uit %1$s · bronnen van derden</string>
-    <string name="patches_attribution_name">Geweldige Morphe</string>
-    <string name="patches_search_hint">Zoek apps</string>
+    <string name="patches_search_hint">Zoek apps of bronnen</string>
+    <string name="patches_search_hint_apps">Zoek apps</string>
+    <string name="patches_search_filter_sources">Apps + bronnen</string>
+    <string name="patches_search_filter_apps">Alleen apps</string>
     <string name="patches_sort_label">Soort: %1$s</string>
     <string name="patches_sort_recommended">Aanbevolen</string>
     <string name="patches_sort_name">Naam A-Z</string>
@@ -861,6 +863,7 @@
     <string name="patches_source_updated">%1$s bijgewerkt</string>
     <string name="patches_just_now">zojuist</string>
     <string name="patches_source_actions">Bronacties</string>
+    <string name="patches_sources_results">Patchbronnen</string>
     <string name="patches_source_view_repo">Bekijk opslagplaats</string>
     <string name="patches_source_copy_link">Kopieer de add-source-link</string>
     <string name="patches_source_report">Rapportbron</string>
@@ -883,8 +886,9 @@
     <string name="patches_clone">Kloon</string>
     <string name="patches_popular">Populaire apps</string>
     <string name="patches_recent">Recent</string>
-    <string name="patches_search_empty_body">Typ een app-naam om te zien welke patchbronnen deze momenteel ondersteunen.</string>
-    <string name="patches_no_results">Er zijn geen apps die overeenkomen met \'%1$s\'.</string>
+    <string name="patches_search_empty_body">Typ een app- of bronnaam om te zien welke patchbronnen dit ondersteunen.</string>
+    <string name="patches_no_results">Er zijn geen apps of bronnen die overeenkomen met \'%1$s\'.</string>
+    <string name="patches_no_app_results">Er zijn geen apps die overeenkomen met \'%1$s\'.</string>
     <string name="patches_status_loading">Patchbronnen laden...</string>
     <string name="patches_status_updated">Catalogus bijgewerkt %1$s · %2$s · %3$s</string>
     <string name="patches_status_cached">Catalogus in cache van %1$s. Controleren op updates…</string>
@@ -901,11 +905,13 @@
     <string name="patches_source_prerelease">Pre-release</string>
     <string name="patches_confirm_title">Deze bron toevoegen aan Morphe?</string>
     <string name="patches_confirm_message">Hierdoor wordt Morphe geopend om %1$s toe te voegen aan uw patchbronnen, met een bereik tot %2$s.\n\nPatchbronnen worden buiten deze helper onderhouden. Controleer de broncode in Morphe en vertrouw erop voordat u gaat patchen.</string>
+    <string name="patches_confirm_source_message">Hierdoor wordt Morphe geopend om %1$s toe te voegen aan uw patchbronnen.\n\nPatchbronnen worden buiten deze helper onderhouden. Controleer de broncode in Morphe en vertrouw erop voordat u gaat patchen.</string>
     <string name="patches_open">Open Morphe</string>
     <string name="patches_stale_blocked">Vernieuw de catalogus voordat u een bron toevoegt.</string>
     <string name="patches_verifying">De bron controleren...</string>
     <string name="patches_verify_failed">Kan de bron niet verifiëren. Controleer uw verbinding en probeer het opnieuw.</string>
     <string name="patches_source_gone">Die bron wordt niet langer vermeld voor %1$s. Vernieuw en probeer het opnieuw.</string>
+    <string name="patches_source_gone_source">Die bron staat niet meer in de vernieuwde catalogus.</string>
     <string name="download_import_file">Ik heb het bestand al</string>
     <string name="download_import_pick_title">Selecteer APK, APKS, XAPK of APKM</string>
     <string name="download_import_validating">Het geselecteerde bestand controleren...</string>

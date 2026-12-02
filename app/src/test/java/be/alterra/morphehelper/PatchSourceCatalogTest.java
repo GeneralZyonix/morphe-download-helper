@@ -176,6 +176,46 @@ public class PatchSourceCatalogTest {
     }
 
     @Test
+    public void searchSourcesMatchesNamesReposAndProviders() throws Exception {
+        PatchSourceCatalog catalog = PatchSourceCatalog.parse(SAMPLE);
+
+        List<PatchSourceCatalog.SourceMatch> morphe =
+                catalog.searchSources("morphe", 10);
+        assertFalse(morphe.isEmpty());
+        assertEquals("MorpheApp/morphe-patches",
+                morphe.get(0).source.repo);
+        assertEquals(1, morphe.get(0).appCount);
+        assertEquals(121, morphe.get(0).patchCount);
+
+        List<PatchSourceCatalog.SourceMatch> gitlab =
+                catalog.searchSources("gitlab", 10);
+        assertEquals(1, gitlab.size());
+        assertEquals("someone/other-patches", gitlab.get(0).source.repo);
+        assertEquals(1, gitlab.get(0).appCount);
+        assertEquals(4, gitlab.get(0).patchCount);
+
+        assertTrue(catalog.searchSources("kveld", 10).isEmpty());
+        assertNotNull(catalog.findSource("Dan1elTheMan1el/Morphe-Patches"));
+        assertNull(catalog.findSource("missing/repo"));
+    }
+
+    @Test
+    public void addSourceLinkSupportsCodeberg() throws Exception {
+        PatchSourceCatalog catalog = PatchSourceCatalog.parse(
+                "{\"sources\":[{\"source\":\"codeberg\","
+                        + "\"repo\":\"hoodles/morphe-patches\","
+                        + "\"name\":\"Hoodles\"}],\"apps\":{}}");
+        PatchSourceCatalog.Source source = catalog.sources.get(0);
+
+        assertEquals("https://morphe.software/add-source"
+                        + "?codeberg=hoodles%2Fmorphe-patches"
+                        + "&name=Hoodles",
+                PatchSourceCatalog.addSourceLink(source, null));
+        assertEquals("https://codeberg.org/hoodles/morphe-patches",
+                PatchSourceCatalog.sourceWebUrl(source));
+    }
+
+    @Test
     public void oldCatalogIsStale() throws Exception {
         PatchSourceCatalog catalog = PatchSourceCatalog.parse(
                 SAMPLE.replace("2026-11-21T03:49:50Z",

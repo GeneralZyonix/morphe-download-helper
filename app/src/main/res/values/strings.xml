@@ -945,8 +945,12 @@
     <string name="preview_log_empty">No log entries yet.</string>
 
     <string name="patches_subtitle">Data from %1$s · third-party sources</string>
-    <string name="patches_attribution_name">Awesome Morphe</string>
-    <string name="patches_search_hint">Search apps</string>
+    <!-- Brand name; keep it untranslated in every locale. -->
+    <string name="patches_attribution_name" translatable="false">Awesome Morphe</string>
+    <string name="patches_search_hint">Search apps or sources</string>
+    <string name="patches_search_hint_apps">Search apps</string>
+    <string name="patches_search_filter_sources">Apps + sources</string>
+    <string name="patches_search_filter_apps">Apps only</string>
     <string name="patches_sort_label">Sort: %1$s</string>
     <string name="patches_sort_recommended">Recommended</string>
     <string name="patches_sort_name">Name A–Z</string>
@@ -959,6 +963,7 @@
     <string name="patches_source_updated">Updated %1$s</string>
     <string name="patches_just_now">just now</string>
     <string name="patches_source_actions">Source actions</string>
+    <string name="patches_sources_results">Patch sources</string>
     <string name="patches_source_view_repo">View repository</string>
     <string name="patches_source_copy_link">Copy add-source link</string>
     <string name="patches_source_report">Report source</string>
@@ -992,8 +997,9 @@
     <string name="patches_no_installed">No installed apps match the patch index. Turn on “Show apps not installed” to browse the full index.</string>
     <string name="patches_popular">Popular apps</string>
     <string name="patches_recent">Recent</string>
-    <string name="patches_search_empty_body">Type an app name to see which patch sources currently support it.</string>
-    <string name="patches_no_results">No apps match “%1$s”.</string>
+    <string name="patches_search_empty_body">Type an app or source name to see which patch sources support it.</string>
+    <string name="patches_no_results">No apps or sources match "%1$s".</string>
+    <string name="patches_no_app_results">No apps match "%1$s".</string>
     <string name="patches_status_loading">Loading patch sources…</string>
     <string name="patches_status_updated">Catalog updated %1$s · %2$s · %3$s</string>
     <string name="patches_status_cached">Cached catalog from %1$s. Checking for updates…</string>
@@ -1010,11 +1016,13 @@
     <string name="patches_source_prerelease">Pre-release</string>
     <string name="patches_confirm_title">Add this source to Morphe?</string>
     <string name="patches_confirm_message">This opens Morphe to add %1$s to your patch sources, scoped to %2$s.\n\nPatch sources are maintained outside this helper. Check the source in Morphe and trust it before patching.</string>
+    <string name="patches_confirm_source_message">This opens Morphe to add %1$s to your patch sources.\n\nPatch sources are maintained outside this helper. Check the source in Morphe and trust it before patching.</string>
     <string name="patches_open">Open Morphe</string>
     <string name="patches_stale_blocked">Refresh the catalog before adding a source.</string>
     <string name="patches_verifying">Checking the source…</string>
     <string name="patches_verify_failed">Could not verify the source. Check your connection and try again.</string>
     <string name="patches_source_gone">That source is no longer listed for %1$s. Refresh and try again.</string>
+    <string name="patches_source_gone_source">That source is no longer in the refreshed catalog.</string>
 
     <plurals name="patches_source_count">
         <item quantity="one">%1$d source</item>

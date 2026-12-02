@@ -62,6 +62,7 @@ final class AppSettings {
     private static final String KEY_OFFICIAL_APPS = "official_apps_enabled";
     private static final String KEY_PATCH_SCAN_INSTALLED = "patch_scan_installed";
     private static final String KEY_PATCH_SHOW_UNINSTALLED = "patch_show_uninstalled";
+    private static final String KEY_PATCH_SEARCH_SOURCES = "patch_search_sources";
     private static final String KEY_MULTI_THREAD = "multi_thread_downloads";
     private static final String KEY_MAX_CONNECTIONS = "max_connections";
     private static final String KEY_METERED_POLICY = "metered_policy";
@@ -492,6 +493,16 @@ final class AppSettings {
 
     static void setShowUninstalledPatches(Context context, boolean enabled) {
         prefs(context).edit().putBoolean(KEY_PATCH_SHOW_UNINSTALLED, enabled)
+                .apply();
+    }
+
+    /** Include patch-source names in the Patches search. */
+    static boolean patchSearchSources(Context context) {
+        return prefs(context).getBoolean(KEY_PATCH_SEARCH_SOURCES, true);
+    }
+
+    static void setPatchSearchSources(Context context, boolean enabled) {
+        prefs(context).edit().putBoolean(KEY_PATCH_SEARCH_SOURCES, enabled)
                 .apply();
     }
 

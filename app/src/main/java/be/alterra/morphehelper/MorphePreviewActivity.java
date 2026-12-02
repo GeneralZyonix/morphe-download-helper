@@ -154,6 +154,7 @@ public class MorphePreviewActivity extends Activity {
     private View patchStatusDot;
     private TextView patchRetry;
     private EditText patchSearch;
+    private TextView patchSearchSourcesChip;
     private final Handler patchHandler = new Handler(Looper.getMainLooper());
     private Runnable patchSearchTask;
     private boolean patchLoading;
@@ -2889,6 +2890,29 @@ public class MorphePreviewActivity extends Activity {
                 ViewGroup.LayoutParams.WRAP_CONTENT);
         searchParams.topMargin = dp(16);
         root.addView(patchSearch, searchParams);
+
+        patchSearchSourcesChip = M3Ui.chip(this, palette, "", true);
+        patchSearchSourcesChip.setTextSize(11);
+        patchSearchSourcesChip.setPadding(dp(10), dp(5), dp(10), dp(5));
+        patchSearchSourcesChip.setOnClickListener(v -> {
+            boolean enabled = !AppSettings.patchSearchSources(this);
+            AppSettings.setPatchSearchSources(this, enabled);
+            updatePatchSearchSourcesChip();
+            renderPatchResults(true);
+        });
+        LinearLayout searchFilterRow = new LinearLayout(this);
+        searchFilterRow.setOrientation(LinearLayout.HORIZONTAL);
+        searchFilterRow.setGravity(Gravity.CENTER_VERTICAL);
+        searchFilterRow.addView(patchSearchSourcesChip,
+                new LinearLayout.LayoutParams(
+                        ViewGroup.LayoutParams.WRAP_CONTENT,
+                        ViewGroup.LayoutParams.WRAP_CONTENT));
+        LinearLayout.LayoutParams filterParams = new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT,
+                ViewGroup.LayoutParams.WRAP_CONTENT);
+        filterParams.topMargin = dp(8);
+        root.addView(searchFilterRow, filterParams);
+        updatePatchSearchSourcesChip();
         patchSearch.addTextChangedListener(new TextWatcher() {
             @Override
             public void beforeTextChanged(CharSequence s, int start, int count,
@@ -3088,6 +3112,28 @@ public class MorphePreviewActivity extends Activity {
         }
     }
 
+    private void updatePatchSearchSourcesChip() {
+        if (patchSearchSourcesChip == null) {
+            return;
+        }
+        boolean enabled = AppSettings.patchSearchSources(this);
+        patchSearchSourcesChip.setText(enabled
+                ? R.string.patches_search_filter_sources
+                : R.string.patches_search_filter_apps);
+        int fill = enabled ? M3Ui.secondaryContainer(palette)
+                : M3Ui.surfaceContainerHigh(palette);
+        patchSearchSourcesChip.setTextColor(enabled
+                ? M3Ui.onSecondaryContainer(palette) : MUTED);
+        patchSearchSourcesChip.setBackground(M3Ui.filled(this, fill,
+                M3Ui.SHAPE_FULL, enabled ? 0 : Math.max(1, dp(1)),
+                enabled ? fill : M3Ui.outlineVariant(palette)));
+        if (patchSearch != null) {
+            patchSearch.setHint(enabled
+                    ? R.string.patches_search_hint
+                    : R.string.patches_search_hint_apps);
+        }
+    }
+
     private void renderPatchResults(boolean keepScroll) {
         if (patchResults == null) {
             return;
@@ -3120,9 +3166,15 @@ public class MorphePreviewActivity extends Activity {
             return;
         }
         List<PatchSourceCatalog.App> matches = patchCatalog.search(query, 40);
-        if (matches.isEmpty()) {
+        boolean includeSources = AppSettings.patchSearchSources(this);
+        List<PatchSourceCatalog.SourceMatch> sourceMatches = includeSources
+                ? patchCatalog.searchSources(query, 8)
+                : Collections.emptyList();
+        if (matches.isEmpty() && sourceMatches.isEmpty()) {
             expandedPatchPackage = null;
-            addPatchMessage(getString(R.string.patches_no_results, query));
+            addPatchMessage(getString(includeSources
+                    ? R.string.patches_no_results
+                    : R.string.patches_no_app_results, query));
             return;
         }
         boolean expandedStillPresent = false;
@@ -3134,6 +3186,22 @@ public class MorphePreviewActivity extends Activity {
             }
             if (i < matches.size() - 1) {
                 patchResults.addView(patchDivider(dp(14)));
+            }
+        }
+        if (!sourceMatches.isEmpty()) {
+            if (!matches.isEmpty()) {
+                patchResults.addView(patchDivider(dp(14)));
+            }
+            addPatchSectionHeader(R.string.patches_sources_results, 0);
+            for (int i = 0; i < sourceMatches.size(); i++) {
+                PatchSourceCatalog.SourceMatch match = sourceMatches.get(i);
+                patchResults.addView(patchSourceCard(null,
+                        new PatchSourceCatalog.SourceEntry(
+                                match.source, match.source.updatedAt,
+                                match.patchCount)));
+                if (i < sourceMatches.size() - 1) {
+                    patchResults.addView(patchDivider(dp(14)));
+                }
             }
         }
         if (!expandedStillPresent) {
@@ -4010,8 +4078,13 @@ public class MorphePreviewActivity extends Activity {
                 getString(R.string.patches_add), 0, ACCENT);
         add.setPadding(dp(12), dp(7), dp(12), dp(7));
         add.setMinHeight(dp(44));
-        add.setOnClickListener(v ->
-                confirmAddPatchSource(app, source));
+        add.setOnClickListener(v -> {
+            if (app == null) {
+                confirmAddPatchSource(source);
+            } else {
+                confirmAddPatchSource(app, source);
+            }
+        });
         LinearLayout.LayoutParams addParams = new LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.WRAP_CONTENT,
                 ViewGroup.LayoutParams.WRAP_CONTENT);
@@ -4050,13 +4123,15 @@ public class MorphePreviewActivity extends Activity {
                         entry.patchCount, entry.patchCount) + " \u203A",
                 M3Ui.surfaceContainer(palette), MUTED,
                 M3Ui.outlineVariant(palette));
-        countChip.setClickable(true);
-        countChip.setFocusable(true);
-        countChip.setContentDescription(getString(
-                R.string.patches_view_details, entry.patchCount));
-        countChip.setBackground(M3Ui.ripple(this, countChip.getBackground(),
-                palette.ripple));
-        countChip.setOnClickListener(v -> showPatchDetails(app, entry));
+        if (app != null) {
+            countChip.setClickable(true);
+            countChip.setFocusable(true);
+            countChip.setContentDescription(getString(
+                    R.string.patches_view_details, entry.patchCount));
+            countChip.setBackground(M3Ui.ripple(this, countChip.getBackground(),
+                    palette.ripple));
+            countChip.setOnClickListener(v -> showPatchDetails(app, entry));
+        }
         chips.addView(countChip, patchChipParams());
 
         if (source.preRelease) {
@@ -4117,18 +4192,33 @@ public class MorphePreviewActivity extends Activity {
         menu.getMenu().add(0, 3, 2, getString(R.string.patches_source_report));
         menu.setOnMenuItemClickListener(item -> {
             switch (item.getItemId()) {
-                case 1:
-                    openUrl(sourceRepoUrl(source));
+                case 1: {
+                    String repoUrl = sourceRepoUrl(source);
+                    HelperLog.info("Patch source repo opened: provider="
+                            + source.provider + " repo=" + source.repo
+                            + " url=" + repoUrl);
+                    openUrl(repoUrl);
                     return true;
-                case 2:
-                    boolean copied = copyText(PatchSourceCatalog.addSourceLink(
-                            source, app));
+                }
+                case 2: {
+                    String link = PatchSourceCatalog.addSourceLink(source, app);
+                    boolean copied = copyText(link);
+                    HelperLog.info("Patch source link "
+                            + (copied ? "copied" : "copy failed")
+                            + ": provider=" + source.provider
+                            + " repo=" + source.repo
+                            + " app=" + (app == null ? "(none)" : app.packageName)
+                            + " link=" + link);
                     Toast.makeText(this, copied
                                     ? R.string.patches_link_copied
                                     : R.string.patches_link_copy_failed,
                             Toast.LENGTH_SHORT).show();
                     return true;
+                }
                 case 3:
+                    HelperLog.info("Patch source report opened: provider="
+                            + source.provider + " repo=" + source.repo
+                            + " app=" + (app == null ? "(none)" : app.packageName));
                     reportPatchSource(source, app);
                     return true;
                 default:
@@ -4139,16 +4229,16 @@ public class MorphePreviewActivity extends Activity {
     }
 
     private String sourceRepoUrl(PatchSourceCatalog.Source source) {
-        String host = "gitlab".equals(source.provider)
-                ? "https://gitlab.com/" : "https://github.com/";
-        return host + source.repo;
+        return PatchSourceCatalog.sourceWebUrl(source);
     }
 
     private void reportPatchSource(PatchSourceCatalog.Source source,
                                    PatchSourceCatalog.App app) {
-        String title = "Source report: " + source.repo + " for " + app.name;
+        String title = "Source report: " + source.repo
+                + (app == null ? "" : " for " + app.name);
         String body = "Source: " + source.repo
-                + "\nApp: " + app.name + " (" + app.packageName + ")"
+                + (app == null ? ""
+                : "\nApp: " + app.name + " (" + app.packageName + ")")
                 + "\n\nWhat is wrong?\n";
         String url = "https://github.com/GeneralZyonix/morphe-download-helper/"
                 + "issues/new?title=" + Uri.encode(title)
@@ -4276,6 +4366,23 @@ public class MorphePreviewActivity extends Activity {
                 .show();
     }
 
+    private void confirmAddPatchSource(PatchSourceCatalog.Source source) {
+        if (patchCatalog == null || patchCatalog.isStale()) {
+            Toast.makeText(this, R.string.patches_stale_blocked,
+                    Toast.LENGTH_LONG).show();
+            refreshPatchCatalog(true);
+            return;
+        }
+        ThemeManager.dialog(this)
+                .setTitle(R.string.patches_confirm_title)
+                .setMessage(getString(R.string.patches_confirm_source_message,
+                        source.name))
+                .setNegativeButton(R.string.common_cancel, null)
+                .setPositiveButton(R.string.patches_open, (dialog, which) ->
+                        verifyAndAddPatchSource(source))
+                .show();
+    }
+
     /**
      * Re-checks the catalog before handing off to Morphe. The cached copy is
      * never enough here: the source must still exist for the app in a catalog
@@ -4283,6 +4390,8 @@ public class MorphePreviewActivity extends Activity {
      */
     private void verifyAndAddPatchSource(PatchSourceCatalog.App app,
                                          PatchSourceCatalog.Source source) {
+        HelperLog.info("Patch source add requested: provider=" + source.provider
+                + " repo=" + source.repo + " app=" + app.packageName);
         Toast.makeText(this, R.string.patches_verifying,
                 Toast.LENGTH_SHORT).show();
         PatchSourceCatalog.load(this, new PatchSourceCatalog.Callback() {
@@ -4301,13 +4410,73 @@ public class MorphePreviewActivity extends Activity {
                 PatchSourceCatalog.SourceEntry freshEntry = freshApp == null
                         ? null : freshApp.findSource(source.repo);
                 if (freshEntry == null) {
+                    HelperLog.info("Patch source add skipped: source is no"
+                            + " longer in the refreshed catalog: provider="
+                            + source.provider + " repo=" + source.repo
+                            + " app=" + app.packageName);
                     Toast.makeText(MorphePreviewActivity.this,
                             getString(R.string.patches_source_gone, app.name),
                             Toast.LENGTH_LONG).show();
                     return;
                 }
-                openMorpheSource(PatchSourceCatalog.addSourceLink(
-                        freshEntry.source, freshApp));
+                String link = PatchSourceCatalog.addSourceLink(
+                        freshEntry.source, freshApp);
+                HelperLog.info("Patch source add link: provider="
+                        + freshEntry.source.provider
+                        + " repo=" + freshEntry.source.repo
+                        + " app=" + freshApp.packageName
+                        + " link=" + link);
+                openMorpheSource(link);
+            }
+
+            @Override
+            public void onError(String message, PatchSourceCatalog cached) {
+                if (isFinishing() || isDestroyed()) {
+                    return;
+                }
+                Toast.makeText(MorphePreviewActivity.this,
+                        R.string.patches_verify_failed,
+                        Toast.LENGTH_LONG).show();
+            }
+        });
+    }
+
+    /**
+     * Source-only variant of {@link #verifyAndAddPatchSource(PatchSourceCatalog.App,
+     * PatchSourceCatalog.Source)} for a bundle found through source search.
+     */
+    private void verifyAndAddPatchSource(PatchSourceCatalog.Source source) {
+        HelperLog.info("Patch source add requested: provider=" + source.provider
+                + " repo=" + source.repo);
+        Toast.makeText(this, R.string.patches_verifying,
+                Toast.LENGTH_SHORT).show();
+        PatchSourceCatalog.load(this, new PatchSourceCatalog.Callback() {
+            @Override
+            public void onCatalog(PatchSourceCatalog catalog,
+                                  boolean checkedNetwork) {
+                if (!checkedNetwork || isFinishing() || isDestroyed()) {
+                    return;
+                }
+                patchCatalog = catalog;
+                patchLastLoadedAt = System.currentTimeMillis();
+                updatePatchStatus(true);
+                renderPatchResults(true);
+                PatchSourceCatalog.Source fresh =
+                        catalog.findSource(source.repo);
+                if (fresh == null) {
+                    HelperLog.info("Patch source add skipped: source is no"
+                            + " longer in the refreshed catalog: provider="
+                            + source.provider + " repo=" + source.repo);
+                    Toast.makeText(MorphePreviewActivity.this,
+                            R.string.patches_source_gone_source,
+                            Toast.LENGTH_LONG).show();
+                    return;
+                }
+                String link = PatchSourceCatalog.addSourceLink(fresh, null);
+                HelperLog.info("Patch source add link: provider="
+                        + fresh.provider + " repo=" + fresh.repo
+                        + " link=" + link);
+                openMorpheSource(link);
             }
 
             @Override
@@ -5292,11 +5461,14 @@ public class MorphePreviewActivity extends Activity {
      * in the browser. Falls back to the browser when Morphe does not handle it.
      */
     private void openMorpheSource(String url) {
+        HelperLog.info("Sending add-source link to Morphe: " + url);
         Intent intent = new Intent(Intent.ACTION_VIEW, Uri.parse(url));
         intent.setPackage(MORPHE_PACKAGE);
         try {
             startActivity(intent);
         } catch (Exception error) {
+            HelperLog.error("Morphe add-source intent failed; opening in browser",
+                    error);
             openUrl(url);
         }
     }

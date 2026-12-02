@@ -869,8 +869,10 @@
     <string name="preview_log_empty">Henüz günlük girdisi yok.</string>
 
     <string name="patches_subtitle">%1$s verileri · üçüncü taraf kaynaklar</string>
-    <string name="patches_attribution_name">Awesome Morphe</string>
-    <string name="patches_search_hint">Uygulama ara</string>
+    <string name="patches_search_hint">Uygulama veya kaynak ara</string>
+    <string name="patches_search_hint_apps">Uygulama ara</string>
+    <string name="patches_search_filter_sources">Uygulamalar + kaynaklar</string>
+    <string name="patches_search_filter_apps">Yalnızca uygulamalar</string>
     <string name="patches_sort_label">Sırala: %1$s</string>
     <string name="patches_sort_recommended">Önerilen</string>
     <string name="patches_sort_name">Ad A–Z</string>
@@ -883,6 +885,7 @@
     <string name="patches_source_updated">%1$s güncellendi</string>
     <string name="patches_just_now">az önce</string>
     <string name="patches_source_actions">Kaynak işlemleri</string>
+    <string name="patches_sources_results">Yama kaynakları</string>
     <string name="patches_source_view_repo">Depoyu görüntüle</string>
     <string name="patches_source_copy_link">Kaynak ekleme bağlantısını kopyala</string>
     <string name="patches_source_report">Kaynağı bildir</string>
@@ -901,8 +904,9 @@
     <string name="patches_installed_detail">Dizinde yama kaynakları olan yüklü uygulamalar.</string>
     <string name="patches_popular">Popüler uygulamalar</string>
     <string name="patches_recent">Son</string>
-    <string name="patches_search_empty_body">Hangi yama kaynaklarının şu anda desteklediğini görmek için bir uygulama adı yazın.</string>
-    <string name="patches_no_results">“%1$s” ile eşleşen uygulama yok.</string>
+    <string name="patches_search_empty_body">Hangi yama kaynaklarının desteklediğini görmek için bir uygulama veya kaynak adı yazın.</string>
+    <string name="patches_no_results">“%1$s” ile eşleşen uygulama veya kaynak yok.</string>
+    <string name="patches_no_app_results">“%1$s” ile eşleşen uygulama yok.</string>
     <string name="patches_status_loading">Yama kaynakları yükleniyor…</string>
     <string name="patches_status_updated">Katalog %1$s güncellendi · %2$s · %3$s</string>
     <string name="patches_status_cached">%1$s tarihli önbellek kataloğu. Güncellemeler kontrol ediliyor…</string>
@@ -919,11 +923,13 @@
     <string name="patches_source_prerelease">Ön sürüm</string>
     <string name="patches_confirm_title">Bu kaynak Morphe\'ye eklensin mi?</string>
     <string name="patches_confirm_message">Bu, %1$s kaynağını yama kaynaklarınıza eklemek için Morphe\'yi açar, %2$s ile sınırlıdır.\n\nYama kaynakları bu yardımcının dışında yönetilir. Yamalamadan önce kaynağı Morphe\'de kontrol edin ve güvenin.</string>
+    <string name="patches_confirm_source_message">Bu, %1$s kaynağını yama kaynaklarınıza eklemek için Morphe\'yi açar.\n\nYama kaynakları bu yardımcının dışında yönetilir. Yamalamadan önce kaynağı Morphe\'de kontrol edin ve güvenin.</string>
     <string name="patches_open">Morphe\'yi aç</string>
     <string name="patches_stale_blocked">Kaynak eklemeden önce kataloğu yenileyin.</string>
     <string name="patches_verifying">Kaynak kontrol ediliyor…</string>
     <string name="patches_verify_failed">Kaynak doğrulanamadı. Bağlantınızı kontrol edip yeniden deneyin.</string>
     <string name="patches_source_gone">Bu kaynak artık %1$s için listelenmiyor. Yenileyip yeniden deneyin.</string>
+    <string name="patches_source_gone_source">Bu kaynak güncellenen katalogda artık yok.</string>
 
     <plurals name="patches_source_count">
         <item quantity="one">%1$d kaynak</item>

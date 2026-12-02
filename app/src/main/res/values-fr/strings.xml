@@ -796,8 +796,10 @@
     <string name="appearance_app_card">Appli et langue</string>
 
     <string name="patches_subtitle">Données fournies par %1$s · sources tierces</string>
-    <string name="patches_attribution_name">Awesome Morphe</string>
-    <string name="patches_search_hint">Rechercher des applis</string>
+    <string name="patches_search_hint">Rechercher des applis ou sources</string>
+    <string name="patches_search_hint_apps">Rechercher des applis</string>
+    <string name="patches_search_filter_sources">Applis + sources</string>
+    <string name="patches_search_filter_apps">Applis uniquement</string>
     <string name="patches_sort_label">Tri : %1$s</string>
     <string name="patches_sort_recommended">Recommandé</string>
     <string name="patches_sort_name">Nom A–Z</string>
@@ -810,6 +812,7 @@
     <string name="patches_source_updated">Mis à jour %1$s</string>
     <string name="patches_just_now">à l’instant</string>
     <string name="patches_source_actions">Actions de la source</string>
+    <string name="patches_sources_results">Sources de patchs</string>
     <string name="patches_source_view_repo">Voir le dépôt</string>
     <string name="patches_source_copy_link">Copier le lien d’ajout</string>
     <string name="patches_source_report">Signaler la source</string>
@@ -828,8 +831,9 @@
     <string name="patches_installed_detail">Applis installées qui ont des sources de patchs dans l’index.</string>
     <string name="patches_popular">Applis populaires</string>
     <string name="patches_recent">Récentes</string>
-    <string name="patches_search_empty_body">Saisissez le nom d’une appli pour voir quelles sources de patchs la prennent en charge.</string>
-    <string name="patches_no_results">Aucune appli ne correspond à « %1$s ».</string>
+    <string name="patches_search_empty_body">Saisissez le nom d’une appli ou d’une source pour voir quelles sources de patchs la prennent en charge.</string>
+    <string name="patches_no_results">Aucune appli ou source ne correspond à « %1$s ».</string>
+    <string name="patches_no_app_results">Aucune appli ne correspond à « %1$s ».</string>
     <string name="patches_status_loading">Chargement des sources de patchs…</string>
     <string name="patches_status_updated">Catalogue mis à jour %1$s · %2$s · %3$s</string>
     <string name="patches_status_cached">Catalogue en cache du %1$s. Recherche de mises à jour…</string>
@@ -846,11 +850,13 @@
     <string name="patches_source_prerelease">Préversion</string>
     <string name="patches_confirm_title">Ajouter cette source à Morphe ?</string>
     <string name="patches_confirm_message">Cela ouvre Morphe pour ajouter %1$s à vos sources de patchs, pour %2$s.\n\nLes sources de patchs sont maintenues en dehors de cet assistant. Vérifiez la source dans Morphe et faites-lui confiance avant de patcher.</string>
+    <string name="patches_confirm_source_message">Cela ouvre Morphe pour ajouter %1$s à vos sources de patchs.\n\nLes sources de patchs sont maintenues en dehors de cet assistant. Vérifiez la source dans Morphe et faites-lui confiance avant de patcher.</string>
     <string name="patches_open">Ouvrir Morphe</string>
     <string name="patches_stale_blocked">Actualisez le catalogue avant d’ajouter une source.</string>
     <string name="patches_verifying">Vérification de la source…</string>
     <string name="patches_verify_failed">Impossible de vérifier la source. Vérifiez votre connexion et réessayez.</string>
     <string name="patches_source_gone">Cette source n’est plus listée pour %1$s. Actualisez et réessayez.</string>
+    <string name="patches_source_gone_source">Cette source n’est plus dans le catalogue actualisé.</string>
 
     <plurals name="patches_source_count">
         <item quantity="one">%1$d source</item>

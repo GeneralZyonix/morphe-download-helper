@@ -869,8 +869,10 @@
     <string name="preview_log_empty">Aún no hay entradas en el registro.</string>
 
     <string name="patches_subtitle">Datos de %1$s · fuentes de terceros</string>
-    <string name="patches_attribution_name">Awesome Morphe</string>
-    <string name="patches_search_hint">Buscar aplicaciones</string>
+    <string name="patches_search_hint">Buscar apps o fuentes</string>
+    <string name="patches_search_hint_apps">Buscar apps</string>
+    <string name="patches_search_filter_sources">Apps + fuentes</string>
+    <string name="patches_search_filter_apps">Solo apps</string>
     <string name="patches_sort_label">Ordenar: %1$s</string>
     <string name="patches_sort_recommended">Recomendado</string>
     <string name="patches_sort_name">Nombre A–Z</string>
@@ -883,6 +885,7 @@
     <string name="patches_source_updated">Actualizado %1$s</string>
     <string name="patches_just_now">ahora mismo</string>
     <string name="patches_source_actions">Acciones de la fuente</string>
+    <string name="patches_sources_results">Fuentes de parches</string>
     <string name="patches_source_view_repo">Ver repositorio</string>
     <string name="patches_source_copy_link">Copiar enlace para añadir fuente</string>
     <string name="patches_source_report">Informar de la fuente</string>
@@ -901,8 +904,9 @@
     <string name="patches_installed_detail">Aplicaciones instaladas que tienen fuentes de parches en el índice.</string>
     <string name="patches_popular">Aplicaciones populares</string>
     <string name="patches_recent">Recientes</string>
-    <string name="patches_search_empty_body">Escribe el nombre de una aplicación para ver qué fuentes de parches la admiten actualmente.</string>
-    <string name="patches_no_results">Ninguna aplicación coincide con “%1$s”.</string>
+    <string name="patches_search_empty_body">Escribe el nombre de una app o fuente para ver qué fuentes de parches la admiten.</string>
+    <string name="patches_no_results">Ninguna app o fuente coincide con “%1$s”.</string>
+    <string name="patches_no_app_results">Ninguna app coincide con “%1$s”.</string>
     <string name="patches_status_loading">Cargando fuentes de parches…</string>
     <string name="patches_status_updated">Catálogo actualizado %1$s · %2$s · %3$s</string>
     <string name="patches_status_cached">Catálogo en caché de %1$s. Buscando actualizaciones…</string>
@@ -919,11 +923,13 @@
     <string name="patches_source_prerelease">Preliminar</string>
     <string name="patches_confirm_title">¿Añadir esta fuente a Morphe?</string>
     <string name="patches_confirm_message">Esto abre Morphe para añadir %1$s a tus fuentes de parches, limitado a %2$s.\n\nLas fuentes de parches se mantienen fuera de este ayudante. Comprueba la fuente en Morphe y confía en ella antes de aplicar parches.</string>
+    <string name="patches_confirm_source_message">Esto abre Morphe para añadir %1$s a tus fuentes de parches.\n\nLas fuentes de parches se mantienen fuera de este ayudante. Comprueba la fuente en Morphe y confía en ella antes de aplicar parches.</string>
     <string name="patches_open">Abrir Morphe</string>
     <string name="patches_stale_blocked">Actualiza el catálogo antes de añadir una fuente.</string>
     <string name="patches_verifying">Comprobando la fuente…</string>
     <string name="patches_verify_failed">No se pudo verificar la fuente. Comprueba tu conexión e inténtalo de nuevo.</string>
     <string name="patches_source_gone">Esa fuente ya no está listada para %1$s. Actualiza y vuelve a intentarlo.</string>
+    <string name="patches_source_gone_source">Esa fuente ya no está en el catálogo actualizado.</string>
 
     <plurals name="patches_source_count">
         <item quantity="one">%1$d fuente</item>
