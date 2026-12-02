@@ -19,6 +19,20 @@ and your patches are not affected.
 The full steps are in [SIGNING.md](SIGNING.md). Include this notice in stable
 release notes until the migration is complete.
 
+## [3.3.4-rc.17] - 2026-12-02
+
+<!-- prerelease -->
+Seventeenth release candidate. 3.3.3 remains the latest stable release. Follows
+up on the installed-icon feedback in issue #78.
+
+### Changed
+
+- Installed app icons are rendered without an extra mask, so the app's own
+  icon shape and any system-provided treatment are preserved. The helper no
+  longer forces a circle or a rounded square; Android still does not expose the
+  launcher's icon-pack mask.
+- Catalog artwork for apps that are not installed remains circular.
+
 ## [3.3.4-rc.16] - 2026-12-02
 
 <!-- prerelease -->
