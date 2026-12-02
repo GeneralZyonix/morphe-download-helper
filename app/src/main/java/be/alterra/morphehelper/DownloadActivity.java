@@ -8646,6 +8646,13 @@ public class DownloadActivity extends Activity {
             throw new IOException("Cannot finalize downloaded file");
         }
         file = ArchiveTypeDetector.normalizeExtension(file);
+        if ("apk".equalsIgnoreCase(requestFileType) && !allowSplitArchive
+                && SourceProbeRules.isSplitArchiveName(file.getName())) {
+            //noinspection ResultOfMethodCallIgnored
+            file.delete();
+            throw new IOException(
+                    "Source returned a split archive for an APK request");
+        }
         try {
             DownloadedFileValidator.validate(this, file, pkg, versionName,
                     validationCodes());

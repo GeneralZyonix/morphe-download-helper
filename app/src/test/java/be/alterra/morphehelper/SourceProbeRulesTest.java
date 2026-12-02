@@ -71,6 +71,15 @@ public class SourceProbeRulesTest {
     }
 
     @Test
+    public void splitArchiveNamesAreRecognized() {
+        assertTrue(SourceProbeRules.isSplitArchiveName("app.apks"));
+        assertTrue(SourceProbeRules.isSplitArchiveName("app.xapk"));
+        assertTrue(SourceProbeRules.isSplitArchiveName("app.apkm"));
+        assertFalse(SourceProbeRules.isSplitArchiveName("app.apk"));
+        assertFalse(SourceProbeRules.isSplitArchiveName(null));
+    }
+
+    @Test
     public void contentDispositionFilenameStopsAtParameters() {
         assertEquals("app.apks", SourceProbeRules.dispositionFilename(
                 "attachment; filename=\"app.apks\""));

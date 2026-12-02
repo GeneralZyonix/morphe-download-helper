@@ -45,6 +45,16 @@ final class SourceProbeRules {
                 || lower.contains("in the catalog");
     }
 
+    /** True when a file name is a split APK bundle rather than a standalone APK. */
+    static boolean isSplitArchiveName(String name) {
+        if (name == null) {
+            return false;
+        }
+        String lower = name.toLowerCase(Locale.US);
+        return lower.endsWith(".apks") || lower.endsWith(".xapk")
+                || lower.endsWith(".apkm");
+    }
+
     /**
      * Extracts the plain filename from a Content-Disposition header. The header
      * can carry a quoted filename followed by {@code filename*=} and other
