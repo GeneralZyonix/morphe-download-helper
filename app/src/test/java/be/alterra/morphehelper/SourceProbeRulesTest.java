@@ -1,5 +1,6 @@
 package be.alterra.morphehelper;
 
+import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertTrue;
 
@@ -49,6 +50,38 @@ public class SourceProbeRulesTest {
     public void htmlAndMissingTypesAreRejected() {
         assertFalse(SourceProbeRules.looksLikeApk("text/html; charset=utf-8", null));
         assertFalse(SourceProbeRules.looksLikeApk(null, null));
+    }
+
+    @Test
+    public void apkCubeFileCdnDispositionIsRecognized() {
+        String signed = "https://files.apkcf.com/f/token?e=1796175699"
+                + "&d=attachment%3B+filename%3D%22Sygic-GPS-Navigation-Maps"
+                + "_26.7.1-123008_apkcube.apks%22%3B+filename*%3DUTF-8%27%27"
+                + "Sygic-GPS-Navigation-Maps_26.7.1-123008_apkcube.apks"
+                + "&t=application%2Foctet-stream";
+        assertTrue(SourceProbeRules.apkCubeDownloadUrl(signed));
+        assertTrue(SourceProbeRules.apkCubeDownloadUrl(
+                "https://example.com/files/app.apks"));
+        assertFalse(SourceProbeRules.apkCubeDownloadUrl(
+                "https://apkcube.com/sygic-gps-navigation-maps/"
+                        + "com.sygic.aura/download?version=26.7.1-123008"));
+        assertFalse(SourceProbeRules.apkCubeDownloadUrl(
+                "https://frs2c.com/link2?browser=Chrome%20Mobile&geo=BE"));
+        assertFalse(SourceProbeRules.apkCubeDownloadUrl(null));
+    }
+
+    @Test
+    public void contentDispositionFilenameStopsAtParameters() {
+        assertEquals("app.apks", SourceProbeRules.dispositionFilename(
+                "attachment; filename=\"app.apks\""));
+        assertEquals("Sygic-GPS-Navigation-Maps.apks",
+                SourceProbeRules.dispositionFilename(
+                        "attachment; filename=\"Sygic-GPS-Navigation-Maps.apks\"; "
+                                + "filename*=UTF-8''Sygic-GPS-Navigation-Maps.apks"));
+        assertEquals("app.apk", SourceProbeRules.dispositionFilename(
+                "attachment; filename=app.apk"));
+        assertEquals("", SourceProbeRules.dispositionFilename("attachment"));
+        assertEquals("", SourceProbeRules.dispositionFilename(null));
     }
 
     @Test

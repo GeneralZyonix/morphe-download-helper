@@ -46,6 +46,61 @@ final class SourceProbeRules {
     }
 
     /**
+     * Extracts the plain filename from a Content-Disposition header. The header
+     * can carry a quoted filename followed by {@code filename*=} and other
+     * parameters; taking everything after {@code filename=} would fold those
+     * parameters into the local name.
+     */
+    static String dispositionFilename(String disposition) {
+        if (disposition == null || disposition.isEmpty()) {
+            return "";
+        }
+        int start = disposition.toLowerCase(Locale.US).indexOf("filename=");
+        if (start < 0) {
+            return "";
+        }
+        String value = disposition.substring(start + 9).trim();
+        if (value.startsWith("\"")) {
+            int end = value.indexOf('"', 1);
+            return end > 1 ? value.substring(1, end) : value.substring(1);
+        }
+        int semicolon = value.indexOf(';');
+        if (semicolon >= 0) {
+            value = value.substring(0, semicolon);
+        }
+        return value.trim();
+    }
+
+    /**
+     * True when an APKCube navigation is the actual download file. APKCube's
+     * file CDN hides the extension in the Content-Disposition parameter, for
+     * example {@code /f/<token>?d=attachment%3B+filename%3D%22app.apks%22},
+     * so checking only the URL path misses the download.
+     */
+    static boolean apkCubeDownloadUrl(String url) {
+        if (url == null || url.isEmpty()) {
+            return false;
+        }
+        String lower = url.toLowerCase(Locale.US);
+        int query = lower.indexOf('?');
+        String path = query >= 0 ? lower.substring(0, query) : lower;
+        if (path.endsWith(".apk") || path.endsWith(".xapk")
+                || path.endsWith(".apks") || path.endsWith(".apkm")) {
+            return true;
+        }
+        if (query < 0) {
+            return false;
+        }
+        String parameters = lower.substring(query + 1);
+        return (parameters.contains("filename")
+                || parameters.contains("attachment"))
+                && (parameters.contains(".apk")
+                || parameters.contains(".xapk")
+                || parameters.contains(".apks")
+                || parameters.contains(".apkm"));
+    }
+
+    /**
      * True when an APKMirror HTTP failure should hand off to the WebView.
      * Cloudflare can challenge or block the HTTP client even when the WebView
      * can still load the verification page; timeouts and connection failures

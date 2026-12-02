@@ -2907,6 +2907,8 @@ public class DownloadActivity extends Activity {
     /**
      * APKCube is ad-supported and some download links open third-party
      * prelander pages. Keep the flow on APKCube and on direct file URLs.
+     * APKCube's file CDN uses {@code apkcf.com} and puts the real filename in
+     * the Content-Disposition query parameter, so the path alone is not enough.
      */
     private boolean isApkCubeNavigationAllowed(String url) {
         String host = hostOf(url);
@@ -2919,10 +2921,11 @@ public class DownloadActivity extends Activity {
                 || lowerHost.endsWith("r2.dev")) {
             return true;
         }
+        if (SourceProbeRules.apkCubeDownloadUrl(url)) {
+            return true;
+        }
         String path = pathOf(url).toLowerCase(Locale.US);
-        return path.endsWith(".apk") || path.endsWith(".xapk")
-                || path.endsWith(".apks") || path.endsWith(".apkm")
-                || path.contains("/download/") || path.endsWith("/download")
+        return path.contains("/download/") || path.endsWith("/download")
                 || path.contains("download.php");
     }
 
@@ -2950,9 +2953,7 @@ public class DownloadActivity extends Activity {
         }
         if ("apkcube".equals(webSource)) {
             String lower = url.toLowerCase(Locale.US);
-            String path = pathOf(url).toLowerCase(Locale.US);
-            if (path.endsWith(".apk") || path.endsWith(".xapk")
-                    || path.endsWith(".apks") || path.endsWith(".apkm")
+            if (SourceProbeRules.apkCubeDownloadUrl(url)
                     || lower.contains("/download/")
                     || lower.contains("download.php")) {
                 HelperLog.info("APKCube captured " + url);
@@ -8667,16 +8668,10 @@ public class DownloadActivity extends Activity {
     private String filenameFrom(String disposition, String finalUrl, String pkg,
                                 String versionName, String fileType, String contentType) {
         if (disposition != null) {
-            int i = disposition.toLowerCase(Locale.US).indexOf("filename=");
-            if (i >= 0) {
-                String name = disposition.substring(i + 9).trim();
-                if (name.startsWith("\"") && name.endsWith("\"") && name.length() > 1) {
-                    name = name.substring(1, name.length() - 1);
-                }
-                name = sanitize(name);
-                if (!name.isEmpty()) {
-                    return ensureExtension(name, fileType, contentType);
-                }
+            String name = sanitize(
+                    SourceProbeRules.dispositionFilename(disposition));
+            if (!name.isEmpty()) {
+                return ensureExtension(name, fileType, contentType);
             }
         }
 
