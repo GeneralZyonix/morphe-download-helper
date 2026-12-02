@@ -57,13 +57,15 @@ final class PatchIconView extends FrameLayout {
 
     private final TextView monogram;
     private final ImageView image;
+    private final Drawable brandBackground;
     private final int targetPx;
     private String currentUrl = "";
 
     PatchIconView(Context context, int sizeDp) {
         super(context);
         ThemePalette palette = ThemeManager.palette(context);
-        setBackground(M3Ui.brandGradient(context, palette, sizeDp / 2));
+        brandBackground = M3Ui.brandGradient(context, palette, sizeDp / 2);
+        setBackground(brandBackground);
 
         monogram = M3Ui.text(context, "?", Math.max(11, sizeDp * 4 / 10),
                 palette.onPrimary, 700);
@@ -84,6 +86,8 @@ final class PatchIconView extends FrameLayout {
     }
 
     void bind(String url, String label) {
+        setBackground(brandBackground);
+        image.setScaleType(ImageView.ScaleType.CENTER_CROP);
         useRemoteShape();
         String next = url == null ? "" : url.trim();
         currentUrl = next;
@@ -117,18 +121,28 @@ final class PatchIconView extends FrameLayout {
         });
     }
 
-    /** Shows the launcher icon of an installed app instead of a remote image. */
+    /**
+     * Shows the launcher icon of an installed app instead of a remote image.
+     * The drawable is rendered unmodified: Android does not expose the
+     * launcher's icon-pack mask, so adding a circle or rounded square here
+     * would fight the user's icon pack instead of following it.
+     */
     void bind(Drawable drawable, String label) {
-        useInstalledShape();
         currentUrl = "";
         setContentDescription(label == null ? "" : label);
         if (drawable == null) {
+            setBackground(brandBackground);
+            useRemoteShape();
             image.setVisibility(View.GONE);
             image.setImageDrawable(null);
             monogram.setVisibility(View.VISIBLE);
             monogram.setText(initial(label));
             return;
         }
+        setBackground(null);
+        image.setClipToOutline(false);
+        image.setOutlineProvider(null);
+        image.setScaleType(ImageView.ScaleType.FIT_CENTER);
         image.setImageDrawable(drawable);
         image.setVisibility(View.VISIBLE);
         monogram.setVisibility(View.GONE);
@@ -140,23 +154,6 @@ final class PatchIconView extends FrameLayout {
             @Override
             public void getOutline(View view, Outline outline) {
                 outline.setOval(0, 0, view.getWidth(), view.getHeight());
-            }
-        });
-    }
-
-    /**
-     * Installed icons keep an adaptive-icon-like rounded square. Android does
-     * not expose the launcher's OEM icon mask, so a circle is the wrong
-     * default: it crops One UI and other launcher-shaped icons.
-     */
-    private void useInstalledShape() {
-        image.setClipToOutline(true);
-        image.setOutlineProvider(new ViewOutlineProvider() {
-            @Override
-            public void getOutline(View view, Outline outline) {
-                float radius = Math.min(view.getWidth(), view.getHeight()) * 0.22f;
-                outline.setRoundRect(0, 0, view.getWidth(), view.getHeight(),
-                        radius);
             }
         });
     }
