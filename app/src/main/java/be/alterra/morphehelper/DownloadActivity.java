@@ -970,6 +970,9 @@ public class DownloadActivity extends Activity {
         }
         HelperLog.info("WebView source failed; trying remaining sources: " + reason);
         main.post(() -> {
+            if (cancelled || isFinishing() || isDestroyed()) {
+                return;
+            }
             closeWebFlow();
             markWebFlowResult(false, reason);
             startResolution(false, true);
@@ -977,6 +980,10 @@ public class DownloadActivity extends Activity {
     }
 
     private void startResolution(boolean retryOnly, boolean continueAfterWeb) {
+        if (cancelled || isFinishing() || isDestroyed()
+                || executor.isShutdown()) {
+            return;
+        }
         if (!continueAfterWeb) {
             attemptedSources.clear();
         }
