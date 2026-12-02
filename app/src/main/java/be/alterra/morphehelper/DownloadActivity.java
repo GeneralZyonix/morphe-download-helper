@@ -775,6 +775,7 @@ public class DownloadActivity extends Activity {
                 + " version=" + version
                 + " versionCodes=" + java.util.Arrays.toString(versionCodes)
                 + " fileType=" + fileType
+                + " allowSplitArchive=" + allowSplitArchive
                 + " abis=" + java.util.Arrays.toString(abis)
                 + " protocol=" + protocolVersion
                 + " formFactor=" + requestFormFactor
