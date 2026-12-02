@@ -19,6 +19,26 @@ and your patches are not affected.
 The full steps are in [SIGNING.md](SIGNING.md). Include this notice in stable
 release notes until the migration is complete.
 
+## [3.3.4-rc.19] - 2026-12-02
+
+<!-- prerelease -->
+Nineteenth release candidate. 3.3.3 remains the latest stable release. Adds
+Quetta and per-ABI official variants.
+
+### Added
+
+- Quetta official source (`net.quetta.browser.official`) with both the
+  `arm64-v8a` and `armeabi-v7a` builds. The resolver picks the variant matching
+  the device's supported ABIs.
+- Official registry entries can now list per-ABI `variants`. Apps without a
+  universal APK can use their matching official build and fall through to the
+  normal sources when no variant matches.
+
+### Fixed
+
+- Avoid a crash when a WebView source failed while the download screen was
+  closing.
+
 ## [3.3.4-rc.18] - 2026-12-02
 
 <!-- prerelease -->
