@@ -19,6 +19,24 @@ and your patches are not affected.
 The full steps are in [SIGNING.md](SIGNING.md). Include this notice in stable
 release notes until the migration is complete.
 
+## [3.3.4-rc.23] - 2026-12-03
+
+<!-- prerelease -->
+Twenty-third release candidate. 3.3.3 remains the latest stable release.
+Improves Uptodown page navigation and stalled-download recovery.
+
+### Fixed
+
+- Uptodown release pages now open at `descargar/<fileId>` directly instead of
+  going through the generic page, which briefly shows Uptodown's latest build.
+- If an Uptodown resume attempt makes no progress before timing out, the helper
+  now fails that source immediately instead of retrying for several more
+  minutes.
+
+Verified on the emulator: MovieBox `4.0.03.1020.03` downloads through the
+Uptodown API, the direct release page shows the requested build, and the retry
+logic passes its unit tests.
+
 ## [3.3.4-rc.22] - 2026-12-03
 
 <!-- prerelease -->
