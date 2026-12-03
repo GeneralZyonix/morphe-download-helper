@@ -19,6 +19,28 @@ and your patches are not affected.
 The full steps are in [SIGNING.md](SIGNING.md). Include this notice in stable
 release notes until the migration is complete.
 
+## [3.3.4-rc.21] - 2026-12-03
+
+<!-- prerelease -->
+Twenty-first release candidate. 3.3.3 remains the latest stable release.
+Improves source switching and Uptodown failure handling.
+
+### Changed
+
+- The **Search in: Apps + sources** control is now an outlined button with a
+  filter icon instead of a static-looking chip.
+
+### Fixed
+
+- Switching sources now cancels an in-flight APKMirror metadata request instead
+  of waiting for its timeout; the selected source starts promptly.
+- The Uptodown WebView now shows the correct “tap the green Download button”
+  hint instead of the generic verification text.
+- If the Uptodown API already rejected a build/version mismatch, the helper no
+  longer opens the WebView for the same file.
+- Uptodown downloads that time out before receiving any bytes now fail fast and
+  move to the next source instead of retrying for minutes.
+
 ## [3.3.4-rc.20] - 2026-12-02
 
 <!-- prerelease -->
