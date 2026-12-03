@@ -19,6 +19,24 @@ and your patches are not affected.
 The full steps are in [SIGNING.md](SIGNING.md). Include this notice in stable
 release notes until the migration is complete.
 
+## [3.3.4-rc.22] - 2026-12-03
+
+<!-- prerelease -->
+Twenty-second release candidate. 3.3.3 remains the latest stable release.
+Keeps Uptodown on the requested build and tightens the verification hint.
+
+### Fixed
+
+- When a specific Uptodown version could not be resolved, the helper no longer
+  opens Uptodown's generic download page, which shows the latest build. It now
+  reports the requested version as unavailable and continues with the remaining
+  sources. Verified on the emulator: MovieBox `4.0.03.1020.03` still downloads,
+  the version page opens the requested build, and an unavailable version is
+  skipped instead of opening the latest page.
+- The Uptodown verification card is more compact and uses a short instruction
+  pointing at the green Download button. The WebView section title and
+  explanation are smaller as well.
+
 ## [3.3.4-rc.21] - 2026-12-03
 
 <!-- prerelease -->
