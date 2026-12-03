@@ -59,6 +59,15 @@ public class DownloadRetryTest {
         assertFalse(DownloadActivity.shouldFailFastZeroByteTimeout(
                 "https://dw.uptodown.com/dwn/example", 0,
                 new IOException("HTTP 404")));
+        assertTrue(DownloadActivity.shouldFailFastUptodownNoProgress(
+                "https://dw.uptodown.com/dwn/example", 20_971_520L,
+                20_971_520L, timeout));
+        assertFalse(DownloadActivity.shouldFailFastUptodownNoProgress(
+                "https://dw.uptodown.com/dwn/example", 20_971_520L,
+                25_000_000L, timeout));
+        assertFalse(DownloadActivity.shouldFailFastUptodownNoProgress(
+                "https://example.com/app.apk", 20_971_520L,
+                20_971_520L, timeout));
     }
 
     @Test

@@ -7058,8 +7058,10 @@ public class DownloadActivity extends Activity {
 
     private String uptodownWebUrl(UptodownApi.App app, UptodownApi.Release release) {
         String page = app.slug.endsWith("/") ? app.slug : app.slug + "/";
+        // Use the release page directly. /download/<id> redirects through the
+        // generic page, which shows Uptodown's latest build for a moment.
         return page + (release == null
-                ? "download" : "download/" + release.fileId);
+                ? "descargar" : "descargar/" + release.fileId);
     }
 
     private void handoffToUptodownWeb(String url, String pkg, String version,
@@ -7992,6 +7994,7 @@ public class DownloadActivity extends Activity {
         boolean zeroRetryUsed = false;
         for (int attempt = 1; attempt <= MAX_DOWNLOAD_ATTEMPTS; attempt++) {
             boolean willResume = part.length() > 0;
+            long bytesBefore = part.length();
             try {
                 return downloadSingleStreamAttempt(url, referer, pkg, versionName,
                         fileType, cookie, dir, part);
@@ -8008,6 +8011,12 @@ public class DownloadActivity extends Activity {
                 if (shouldFailFastZeroByteTimeout(url, part.length(), error)) {
                     HelperLog.info("Uptodown download timed out before any"
                             + " data; trying the next source");
+                    throw error;
+                }
+                if (attempt > 1 && shouldFailFastUptodownNoProgress(
+                        url, bytesBefore, part.length(), error)) {
+                    HelperLog.info("Uptodown retry made no progress;"
+                            + " trying the next source");
                     throw error;
                 }
                 if (shouldRestartFromZero(willResume, zeroRetryUsed, part.length())) {
@@ -8237,9 +8246,19 @@ public class DownloadActivity extends Activity {
     /** True when a timeout happened before any bytes arrived from Uptodown. */
     static boolean shouldFailFastZeroByteTimeout(String url, long downloadedBytes,
                                                  IOException error) {
-        if (downloadedBytes > 0 || !isTimeoutDownloadError(error)) {
-            return false;
-        }
+        return downloadedBytes == 0 && isTimeoutDownloadError(error)
+                && isUptodownCdnUrl(url);
+    }
+
+    /** True when a resumed Uptodown download made no progress before timing out. */
+    static boolean shouldFailFastUptodownNoProgress(String url, long bytesBefore,
+                                                    long bytesAfter,
+                                                    IOException error) {
+        return bytesAfter <= bytesBefore && isTimeoutDownloadError(error)
+                && isUptodownCdnUrl(url);
+    }
+
+    private static boolean isUptodownCdnUrl(String url) {
         String host = url == null ? null : Uri.parse(url).getHost();
         if (host == null) {
             return false;
