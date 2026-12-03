@@ -46,6 +46,22 @@ public class DownloadRetryTest {
     }
 
     @Test
+    public void zeroByteUptodownTimeoutFailsFast() {
+        IOException timeout = new SocketTimeoutException("timeout");
+        assertTrue(DownloadActivity.shouldFailFastZeroByteTimeout(
+                "https://dw.uptodown.com/dwn/example", 0, timeout));
+        assertTrue(DownloadActivity.shouldFailFastZeroByteTimeout(
+                "https://dw.uptodown.net/dwn/example", 0, timeout));
+        assertFalse(DownloadActivity.shouldFailFastZeroByteTimeout(
+                "https://dw.uptodown.com/dwn/example", 1024, timeout));
+        assertFalse(DownloadActivity.shouldFailFastZeroByteTimeout(
+                "https://example.com/app.apk", 0, timeout));
+        assertFalse(DownloadActivity.shouldFailFastZeroByteTimeout(
+                "https://dw.uptodown.com/dwn/example", 0,
+                new IOException("HTTP 404")));
+    }
+
+    @Test
     public void contentRangeMustStartAtResumeOffset() {
         assertTrue(DownloadActivity.contentRangeStartsAt(
                 "bytes 100-199/200", 100));

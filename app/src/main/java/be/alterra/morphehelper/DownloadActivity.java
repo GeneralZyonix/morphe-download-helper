@@ -7990,6 +7990,11 @@ public class DownloadActivity extends Activity {
                         || !isRetryableDownloadError(error)) {
                     throw error;
                 }
+                if (shouldFailFastZeroByteTimeout(url, part.length(), error)) {
+                    HelperLog.info("Uptodown download timed out before any"
+                            + " data; trying the next source");
+                    throw error;
+                }
                 if (shouldRestartFromZero(willResume, zeroRetryUsed, part.length())) {
                     // The CDN answered the first request but then stopped
                     // responding to the resumed Range request. Starting over
@@ -8212,6 +8217,32 @@ public class DownloadActivity extends Activity {
     static boolean shouldRestartFromZero(boolean willResume, boolean zeroRetryUsed,
                                          long partLength) {
         return willResume && !zeroRetryUsed && partLength > 0;
+    }
+
+    /** True when a timeout happened before any bytes arrived from Uptodown. */
+    static boolean shouldFailFastZeroByteTimeout(String url, long downloadedBytes,
+                                                 IOException error) {
+        if (downloadedBytes > 0 || !isTimeoutDownloadError(error)) {
+            return false;
+        }
+        String host = url == null ? null : Uri.parse(url).getHost();
+        if (host == null) {
+            return false;
+        }
+        String lower = host.toLowerCase(Locale.US);
+        return lower.equals("uptodown.com")
+                || lower.endsWith(".uptodown.com")
+                || lower.equals("uptodown.net")
+                || lower.endsWith(".uptodown.net");
+    }
+
+    static boolean isTimeoutDownloadError(IOException error) {
+        if (error instanceof java.net.SocketTimeoutException) {
+            return true;
+        }
+        String message = error == null ? null : error.getMessage();
+        return message != null
+                && message.toLowerCase(Locale.US).contains("timeout");
     }
 
     /** True for transient network/read failures that are safe to retry. */
