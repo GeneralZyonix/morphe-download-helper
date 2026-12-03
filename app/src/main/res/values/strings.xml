@@ -511,6 +511,7 @@
 <string name="download_share_unavailable">No app can share the details.</string>
     <string name="download_uptodown_title">Uptodown verification</string>
     <string name="download_uptodown_explanation">Uptodown needs a quick Cloudflare check and a real tap on its green Download button. The official page is shown below; tap Download once it appears. The APK will be returned to Morphe.</string>
+    <string name="download_uptodown_hint_body">Tap the green Download button on the page below.</string>
     <string name="download_verification_attention">Verification needs attention — tap to open</string>
     <string name="download_verification_title">Verification needed</string>
     <string name="download_verification_body">Action required to continue the download.</string>
@@ -543,6 +544,7 @@
     <string name="download_error_page_failed">The download page failed to load.</string>
     <string name="download_error_apkcube_not_found">APKCube could not find this app.</string>
     <string name="download_error_uptodown_latest">Uptodown only has %1$s; requested %2$s.</string>
+    <string name="download_error_uptodown_requested">Uptodown did not list the requested version (%1$s). Its page would open the latest build, so the helper skipped it.</string>
     <string name="download_error_no_standalone_apk">No standalone APK was found. Some sources may only offer split bundles (APKS/XAPK), but Morphe requested an APK.</string>
     <string name="download_error_source_timeout">A source found the file, but the download timed out. Try Wi-Fi, a VPN, or another source.</string>
     <string name="download_retry_resume">Connection lost. Resuming (%1$d/%2$d)…</string>

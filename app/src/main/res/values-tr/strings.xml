@@ -469,6 +469,7 @@
     <string name="download_copy_details">Ayrıntıları kopyala</string>
     <string name="download_uptodown_title">Uptodown doğrulaması</string>
     <string name="download_uptodown_explanation">Uptodown hızlı bir Cloudflare kontrolü ve yeşil İndir düğmesine gerçek bir dokunuş gerektirir. Resmi sayfa aşağıda gösterilir; göründüğünde İndir\'e bir kez dokunun. APK Morphe\'ye döndürülür.</string>
+    <string name="download_uptodown_hint_body">Aşağıdaki sayfada yeşil İndir düğmesine dokunun.</string>
     <string name="download_verification_attention">Doğrulama dikkat gerektiriyor — açmak için dokunun</string>
     <string name="download_verification_title">Doğrulama gerekli</string>
     <string name="download_verification_body">İndirmeye devam etmek için işlem gerekli.</string>
@@ -501,6 +502,7 @@
     <string name="download_error_page_failed">İndirme sayfası yüklenemedi.</string>
     <string name="download_error_apkcube_not_found">APKCube bu uygulamayı bulamadı.</string>
     <string name="download_error_uptodown_latest">Uptodown yalnızca %1$s sürümünü sunuyor; istenen %2$s.</string>
+    <string name="download_error_uptodown_requested">Uptodown istenen sürümü (%1$s) listelemiyor. Sayfası en son sürümü açacağı için yardımcı bu kaynağı atladı.</string>
     <string name="download_error_no_standalone_apk">Bağımsız bir APK bulunamadı. Bazı kaynaklar yalnızca bölünmüş paketler (APKS/XAPK) sunuyor olabilir, ancak Morphe bir APK istedi.</string>
     <string name="download_retry_resume">Bağlantı kesildi. Devam ediliyor (%1$d/%2$d)…</string>
     <string name="download_downloading_from">%1$s kaynağından indiriliyor…</string>

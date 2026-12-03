@@ -469,6 +469,7 @@
     <string name="download_copy_details">Copiar detalles</string>
     <string name="download_uptodown_title">Verificación de Uptodown</string>
     <string name="download_uptodown_explanation">Uptodown requiere una comprobación rápida de Cloudflare y un toque real en su botón verde Descargar. La página oficial se muestra abajo; pulsa Descargar cuando aparezca. El APK se devolverá a Morphe.</string>
+    <string name="download_uptodown_hint_body">Toca el botón verde Descargar en la página de abajo.</string>
     <string name="download_verification_attention">La verificación requiere atención: toca para abrir</string>
     <string name="download_verification_title">Verificación necesaria</string>
     <string name="download_verification_body">Se requiere una acción para continuar la descarga.</string>
@@ -501,6 +502,7 @@
     <string name="download_error_page_failed">La página de descarga no se pudo cargar.</string>
     <string name="download_error_apkcube_not_found">APKCube no pudo encontrar esta aplicación.</string>
     <string name="download_error_uptodown_latest">Uptodown solo tiene %1$s; se solicitó %2$s.</string>
+    <string name="download_error_uptodown_requested">Uptodown no muestra la versión solicitada (%1$s). Su página abriría la última versión, así que el ayudante la omitió.</string>
     <string name="download_error_no_standalone_apk">No se encontró un APK independiente. Algunas fuentes solo ofrecen paquetes divididos (APKS/XAPK), pero Morphe solicitó un APK.</string>
     <string name="download_retry_resume">Conexión perdida. Reanudando (%1$d/%2$d)…</string>
     <string name="download_downloading_from">Descargando desde %1$s…</string>

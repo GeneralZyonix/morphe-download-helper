@@ -465,6 +465,7 @@
     <string name="download_copy_details">Kopieer details</string>
     <string name="download_uptodown_title">Uptodown-verificatie</string>
     <string name="download_uptodown_explanation">Uptodown heeft een snelle Cloudflare-controle nodig en een echte tik op de groene downloadknop. De officiële pagina wordt hieronder weergegeven; tik op Downloaden zodra het verschijnt. De APK wordt teruggestuurd naar Morphe.</string>
+    <string name="download_uptodown_hint_body">Tik op de groene knop Downloaden op de pagina hieronder.</string>
     <string name="download_verification_attention">Verificatie heeft aandacht nodig: tik om te openen</string>
     <string name="download_verification_title">Verificatie nodig</string>
     <string name="download_verification_body">Actie vereist om door te gaan met downloaden.</string>
@@ -497,6 +498,7 @@
     <string name="download_error_page_failed">De downloadpagina kan niet worden geladen.</string>
     <string name="download_error_apkcube_not_found">APKCube kon deze app niet vinden.</string>
     <string name="download_error_uptodown_latest">Uptodown heeft alleen %1$s; gevraagd is %2$s.</string>
+    <string name="download_error_uptodown_requested">Uptodown vermeldt de gevraagde versie (%1$s) niet. De pagina zou de nieuwste versie openen, dus de helper heeft hem overgeslagen.</string>
     <string name="download_error_no_standalone_apk">Er is geen losstaande APK gevonden. Sommige bronnen hebben alleen splitbundels (APKS/XAPK), maar Morphe vroeg om een APK.</string>
     <string name="download_retry_resume">Verbinding verbroken. Hervatten (%1$d/%2$d)…</string>
     <string name="download_downloading_from">Downloaden vanaf %1$s…</string>

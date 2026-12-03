@@ -3469,9 +3469,8 @@ public class DownloadActivity extends Activity {
         card.addView(packagePill, packageParams);
 
         LinearLayout verificationCard = new LinearLayout(this);
-        verificationCard.setOrientation(LinearLayout.HORIZONTAL);
-        verificationCard.setGravity(Gravity.CENTER_VERTICAL);
-        verificationCard.setPadding(dp(12), dp(10), dp(12), dp(10));
+        verificationCard.setOrientation(LinearLayout.VERTICAL);
+        verificationCard.setPadding(dp(12), dp(9), dp(12), dp(9));
         GradientDrawable hintBackground = rounded(WARN_BG, 14);
         hintBackground.setStroke(dp(1), WARN_BORDER);
         verificationCard.setBackground(new RippleDrawable(
@@ -3483,40 +3482,48 @@ public class DownloadActivity extends Activity {
         verificationCard.setContentDescription(
                 getString(R.string.download_verification_attention));
 
+        LinearLayout hintTop = new LinearLayout(this);
+        hintTop.setOrientation(LinearLayout.HORIZONTAL);
+        hintTop.setGravity(Gravity.CENTER_VERTICAL);
+
         ImageView hintIcon = new ImageView(this);
         hintIcon.setImageResource(R.drawable.ic_warning);
         hintIcon.setColorFilter(WARN_TITLE);
         LinearLayout.LayoutParams hintIconParams = new LinearLayout.LayoutParams(
-                dp(24), dp(24));
-        hintIconParams.setMarginEnd(dp(10));
-        verificationCard.addView(hintIcon, hintIconParams);
+                dp(22), dp(22));
+        hintIconParams.setMarginEnd(dp(9));
+        hintTop.addView(hintIcon, hintIconParams);
 
         LinearLayout hintLabels = new LinearLayout(this);
         hintLabels.setOrientation(LinearLayout.VERTICAL);
         TextView hintTitle = text(getString(R.string.download_verification_title),
-                13, WARN_TITLE, true);
+                12, WARN_TITLE, true);
         hintLabels.addView(hintTitle);
         verificationHintTitle = hintTitle;
         TextView hintBody = text(getString(R.string.download_verification_body),
-                11, WARN_TEXT, false);
-        hintBody.setLineSpacing(dp(2), 1f);
-        hintBody.setPadding(0, dp(2), 0, 0);
+                10, WARN_TEXT, false);
+        hintBody.setLineSpacing(dp(1), 1f);
+        hintBody.setPadding(0, dp(1), 0, 0);
         hintLabels.addView(hintBody);
         verificationHintBody = hintBody;
-        verificationCard.addView(hintLabels, new LinearLayout.LayoutParams(
+        hintTop.addView(hintLabels, new LinearLayout.LayoutParams(
                 0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
+        verificationCard.addView(hintTop, new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT,
+                ViewGroup.LayoutParams.WRAP_CONTENT));
 
         TextView verifyNow = text(
                 getString(R.string.download_verify_now) + "  \u2192",
-                11, WARN_TITLE, true);
+                10, WARN_TITLE, true);
         verifyNow.setGravity(Gravity.CENTER);
-        verifyNow.setPadding(dp(10), dp(6), dp(10), dp(6));
+        verifyNow.setPadding(dp(9), dp(5), dp(9), dp(5));
         GradientDrawable verifyBackground = rounded(SECONDARY, 999);
         verifyBackground.setStroke(dp(1), WARN_BORDER);
         verifyNow.setBackground(verifyBackground);
         LinearLayout.LayoutParams verifyParams = new LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
-        verifyParams.setMarginStart(dp(8));
+        verifyParams.gravity = Gravity.END;
+        verifyParams.topMargin = dp(7);
         verificationCard.addView(verifyNow, verifyParams);
         verificationHintAction = verifyNow;
 
@@ -3735,13 +3742,13 @@ public class DownloadActivity extends Activity {
         uptodownParams.topMargin = dp(14);
         root.addView(uptodownSection, uptodownParams);
 
-        uptodownTitle = text(getString(R.string.download_uptodown_title), 16, TEXT, true);
+        uptodownTitle = text(getString(R.string.download_uptodown_title), 14, TEXT, true);
         uptodownSection.addView(uptodownTitle);
 
         uptodownExplanation = text(getString(R.string.download_uptodown_explanation),
-                13, STEPS, false);
-        uptodownExplanation.setLineSpacing(dp(3), 1f);
-        uptodownExplanation.setPadding(0, dp(8), 0, dp(12));
+                11, STEPS, false);
+        uptodownExplanation.setLineSpacing(dp(2), 1f);
+        uptodownExplanation.setPadding(0, dp(6), 0, dp(9));
         uptodownSection.addView(uptodownExplanation);
 
         LinearLayout webToolbar = new LinearLayout(this);
@@ -4766,8 +4773,8 @@ public class DownloadActivity extends Activity {
             body = getString(R.string.download_apkcube_manual);
             action = getString(R.string.download_open_page);
         } else if ("uptodown".equals(source)) {
-            title = getString(R.string.download_uptodown_title);
-            body = getString(R.string.download_uptodown_explanation);
+            title = getString(R.string.download_verification_title);
+            body = getString(R.string.download_uptodown_hint_body);
             action = getString(R.string.download_open_page);
         } else {
             title = getString(R.string.download_verification_title);
@@ -6993,17 +7000,25 @@ public class DownloadActivity extends Activity {
                         error.getMessage());
                 return null;
             }
-            if (app != null
+            boolean specificVersion = !TextUtils.isEmpty(version)
+                    && !"any".equalsIgnoreCase(version.trim());
+            // Never open Uptodown's generic page for a specific version: that
+            // page shows the latest build, not the release Morphe asked for.
+            boolean versionedPage = release != null || !specificVersion;
+            if (app != null && versionedPage
                     && UptodownApi.canUseWebFallback(version, app.lastVersion)) {
                 handoffToUptodownWeb(
                         uptodownWebUrl(app, release), pkg, version, fileType);
             }
             String message = error.getMessage();
-            if (app != null && !TextUtils.isEmpty(app.lastVersion)
-                    && !UptodownApi.canUseWebFallback(version, app.lastVersion)) {
-                message = getString(R.string.download_error_uptodown_latest,
-                        app.lastVersion, version);
-                HelperLog.info("Uptodown web fallback skipped: " + message);
+            if (release == null && specificVersion) {
+                message = app != null && !TextUtils.isEmpty(app.lastVersion)
+                        ? getString(R.string.download_error_uptodown_latest,
+                        app.lastVersion, version)
+                        : getString(R.string.download_error_uptodown_requested,
+                        version);
+                HelperLog.info("Uptodown web fallback skipped: "
+                        + "requested version was not resolved");
             }
             markSource(SourceSettings.UPTODOWN, false, message);
             return null;
