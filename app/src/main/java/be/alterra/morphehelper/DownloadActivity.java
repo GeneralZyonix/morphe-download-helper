@@ -4765,6 +4765,10 @@ public class DownloadActivity extends Activity {
             title = getString(R.string.download_apkcube_title);
             body = getString(R.string.download_apkcube_manual);
             action = getString(R.string.download_open_page);
+        } else if ("uptodown".equals(source)) {
+            title = getString(R.string.download_uptodown_title);
+            body = getString(R.string.download_uptodown_explanation);
+            action = getString(R.string.download_open_page);
         } else {
             title = getString(R.string.download_verification_title);
             body = getString(R.string.download_verification_body);
@@ -6956,6 +6960,11 @@ public class DownloadActivity extends Activity {
                 return finishUptodownDownload(prepared, pkg, version);
             } catch (Exception error) {
                 HelperLog.error("Uptodown prefetched asset failed", error);
+                if (shouldSkipUptodownWebFallback(error)) {
+                    markSource(SourceSettings.UPTODOWN, false,
+                            error.getMessage());
+                    return null;
+                }
                 handoffToUptodownWeb(
                         uptodownWebUrl(prepared.app, prepared.release),
                         pkg, version, fileType);
@@ -6979,6 +6988,11 @@ public class DownloadActivity extends Activity {
             throw handoff;
         } catch (Exception error) {
             HelperLog.error("Uptodown API failed", error);
+            if (shouldSkipUptodownWebFallback(error)) {
+                markSource(SourceSettings.UPTODOWN, false,
+                        error.getMessage());
+                return null;
+            }
             if (app != null
                     && UptodownApi.canUseWebFallback(version, app.lastVersion)) {
                 handoffToUptodownWeb(
@@ -6994,6 +7008,15 @@ public class DownloadActivity extends Activity {
             markSource(SourceSettings.UPTODOWN, false, message);
             return null;
         }
+    }
+
+    /**
+     * A rejected API build will be the same build on the Uptodown page, so a
+     * WebView fallback only sends the user through Turnstile to fail again.
+     */
+    private static boolean shouldSkipUptodownWebFallback(Exception error) {
+        return error instanceof DownloadedFileValidator.VersionMismatchException
+                || error instanceof DownloadedFileValidator.IncompatibleSdkException;
     }
 
     private File finishUptodownDownload(UptodownApi.Prepared prepared,
@@ -7682,7 +7705,9 @@ public class DownloadActivity extends Activity {
         for (int attempt = 1; attempt <= attempts; attempt++) {
             HelperLog.info("GET " + url + (referer != null ? " (referer=" + referer + ")" : "")
                     + (attempt > 1 ? " attempt=" + attempt : ""));
-            try (Response response = client.newCall(builder.build()).execute()) {
+            Call call = client.newCall(builder.build());
+            activeCalls.add(call);
+            try (Response response = call.execute()) {
                 HelperLog.info("GET " + url + " -> HTTP " + response.code()
                         + " type=" + response.header("Content-Type")
                         + " length=" + response.header("Content-Length"));
@@ -7700,6 +7725,8 @@ public class DownloadActivity extends Activity {
                         + (apkmirror ? "APKMirror" : "metadata")
                         + " client: " + error.getMessage());
                 throw error;
+            } finally {
+                activeCalls.remove(call);
             }
             try {
                 Thread.sleep(700L * attempt);
