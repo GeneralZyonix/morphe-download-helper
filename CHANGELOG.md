@@ -19,6 +19,64 @@ and your patches are not affected.
 The full steps are in [SIGNING.md](SIGNING.md). Include this notice in stable
 release notes until the migration is complete.
 
+## [3.4] - 2026-12-04
+
+First stable release of 3.4. Includes every change from 3.3.4-rc.1 through
+3.3.4-rc.24.
+
+### Highlights
+
+- **Morphe helper protocol v3**: reads the form factor, device build code,
+  minimum Android SDK, app accent color, and Morphe's build-specific web
+  search. Older protocol versions still work.
+- **Official app sources**: an online registry with a bundled offline fallback,
+  direct HTTPS and page + APK-pattern entries, host allowlists, and per-ABI
+  variants. Supported apps: Proton Pass, Proton Calendar, Proton Drive, Proton
+  Wallet, Telegram (`org.telegram.messenger.web`), Viber, and Quetta.
+- **Device-aware Patches tab**: opt-in installed-app scan, patched and clone
+  detection (`.morphe`, `.hush`), newer-APK and clone chips, real installed
+  icons, app-and-source search, source-only adds, GitLab/Codeberg/Forgejo
+  repositories, and manual-link inspection.
+- **Material 3 Expressive**: dialogs, switches, tonal and outlined buttons,
+  cards, radio rows, and Material You on fresh Android 12+ installs. Existing
+  installs keep their saved accent and theme.
+- **Downloads and sources**: search and filters, multi-select deletion, storage
+  dashboard, source health with pause/resume after repeated connection
+  failures, source-switch cancellation, settings search, notification cancel,
+  predictive back, and wide-screen content caps.
+- **Quick Settings tile**: open the helper from the pull-down panel without a
+  launcher icon. Available in both the icon and no-icon builds.
+
+### Reliability
+
+- Uptodown now stays on the requested build, opens release-specific pages,
+  fails fast on zero-byte or no-progress transfers, skips segmented downloads
+  when the range probe stalls, and handles TeraBox and MovieBox correctly.
+- APKCube handles its new layout, ad-gated Download button, press-and-hold
+  check, adblock wall, `files.apkcf.com` downloads, and direct Morphe links.
+- APKMirror and APKPure select the exact requested build and report timeouts
+  accurately.
+- Split APKS/XAPK/APKM bundles are rejected when Morphe asks for a plain APK.
+- Deleting an APK removes every cached copy, and source switching aborts the
+  old transfer before starting the new source.
+
+### Changed
+
+- APK size increased from about 2.03 MB to 3.93 MB because of the Material
+  Components resources; R8 and resource shrinking remain enabled.
+- Spanish, Dutch, and Turkish translations are complete for the current strings.
+- Settings search now finds individual settings, not just section cards.
+
+### Notes
+
+- 3.3.3 remains available on the Releases page. 3.4 is the new latest stable.
+- The package name and permanent signing key are unchanged. Users on 3.3.0 or
+  later can update in place. Users on 3.2.1, 3.3.0-rc.1, or 3.3.0-rc.2 must
+  follow the one-time reinstall steps in [SIGNING.md](SIGNING.md).
+- The no-icon build can be opened from the **Morphe Helper** Quick Settings
+  tile. Some OEM Settings apps do not show **Open** for apps without a launcher
+  activity.
+
 ## [3.3.4-rc.24] - 2026-12-04
 
 <!-- prerelease -->
