@@ -19,7 +19,11 @@ and your patches are not affected.
 The full steps are in [SIGNING.md](SIGNING.md). Include this notice in stable
 release notes until the migration is complete.
 
-## [Unreleased]
+## [3.3.4-rc.24] - 2026-12-04
+
+<!-- prerelease -->
+Twenty-fourth release candidate. 3.3.3 remains the latest stable release.
+Adds a Quick Settings tile for opening the helper without a launcher icon.
 
 ### Added
 
@@ -30,8 +34,8 @@ release notes until the migration is complete.
 ### Changed
 
 - The no-icon build now points users to the Quick Settings tile instead of claiming
-  Android Settings always has an **Open** button. HyperOS/POCO and some other OEM
-  settings apps do not honor `CATEGORY_INFO`.
+  Android Settings always has an **Open** button. Some OEM settings apps do not
+  honor `CATEGORY_INFO`, so App info has no Open action there.
 - README, setup guide, and settings docs describe the tile and the OEM limitation.
 
 ## [3.3.4-rc.23] - 2026-12-03
