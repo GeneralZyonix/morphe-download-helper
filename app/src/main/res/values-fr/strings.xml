@@ -757,7 +757,8 @@
     <string name="source_type_test">Tester</string>
     <string name="settings_testing_source">Test en cours…</string>
     <string name="settings_launcher_icon_build_shown">Toujours affichée dans cette build.</string>
-    <string name="settings_launcher_icon_build_hidden">Masquée dans cette build. Ouvrez le helper depuis Morphe ou les paramètres Android.</string>
+    <string name="settings_launcher_icon_build_hidden">Masquée dans cette build. Ajoutez la tuile Réglages rapides pour ouvrir le helper.</string>
+    <string name="quick_settings_tile_label">Morphe Helper</string>
     <string name="settings_github_import_obtainium">Importer depuis Obtainium/ObtainX</string>
     <string name="settings_github_import_hint">Sélectionnez un export JSON d’Obtainium ou d’ObtainX. Les entrées GitHub sont ajoutées comme sources utilisateur&#160;; les autres sources sont ignorées.</string>
     <string name="settings_github_import_result">%1$d source(s) GitHub importée(s)&#160;; %2$d ignorée(s).</string>

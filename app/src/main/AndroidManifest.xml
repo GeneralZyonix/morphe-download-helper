@@ -139,6 +139,20 @@
             android:exported="false"
             android:foregroundServiceType="dataSync" />
 
+        <!-- Opens the helper from the Quick Settings panel. This is the
+             no-icon build's system-level entry point on devices whose Settings
+             app ignores CATEGORY_INFO. -->
+        <service
+            android:name=".HelperTileService"
+            android:exported="true"
+            android:icon="@drawable/ic_stat_morphe"
+            android:label="@string/quick_settings_tile_label"
+            android:permission="android.permission.BIND_QUICK_SETTINGS_TILE">
+            <intent-filter>
+                <action android:name="android.service.quicksettings.action.QS_TILE" />
+            </intent-filter>
+        </service>
+
         <receiver
             android:name=".UpdateReminderReceiver"
             android:exported="false" />

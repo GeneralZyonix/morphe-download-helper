@@ -232,7 +232,8 @@
     <string name="settings_launcher_icon">Icono de la aplicación</string>
     <string name="settings_hide_launcher_icon">Mostrar icono de la aplicación</string>
     <string name="settings_launcher_icon_build_shown">Siempre visible en esta compilación.</string>
-    <string name="settings_launcher_icon_build_hidden">Oculto en esta compilación. Abre el ayudante desde Morphe o los Ajustes de Android.</string>
+    <string name="settings_launcher_icon_build_hidden">Oculto en esta compilación. Añade el mosaico Ajustes rápidos para abrir el ayudante.</string>
+    <string name="quick_settings_tile_label">Morphe Helper</string>
     <string name="settings_hide_launcher_icon_detail">Mantener la aplicación visible en el lanzador</string>
     <string name="settings_hide_launcher_icon_confirm_title">¿Ocultar el icono de la aplicación?</string>
     <string name="settings_hide_launcher_icon_confirm_message">La aplicación desaparecerá del lanzador. Aún puedes abrirla desde Ajustes de Android → Aplicaciones → Morphe Download Helper → Abrir, o cuando Morphe inicie una descarga. También puedes establecer show_launcher_icon=true en Descargas/Morphe Helper/helper-settings.txt. Algunos lanzadores pueden conservar un acceso directo antiguo en la pantalla de inicio; elimínalo manualmente si permanece. ¿Continuar?</string>

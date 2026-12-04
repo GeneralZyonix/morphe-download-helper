@@ -232,7 +232,8 @@
     <string name="settings_launcher_icon">App-pictogram</string>
     <string name="settings_hide_launcher_icon">App-pictogram weergeven</string>
     <string name="settings_launcher_icon_build_shown">Altijd getoond in deze build.</string>
-    <string name="settings_launcher_icon_build_hidden">Verborgen in deze build. Open de helper vanuit Morphe of Android Instellingen.</string>
+    <string name="settings_launcher_icon_build_hidden">Verborgen in deze build. Voeg de Quick Settings-tegel toe om de helper te openen.</string>
+    <string name="quick_settings_tile_label">Morphe Helper</string>
     <string name="settings_hide_launcher_icon_detail">Houd de app zichtbaar in uw opstartprogramma</string>
     <string name="settings_hide_launcher_icon_confirm_title">App-pictogram verbergen?</string>
     <string name="settings_hide_launcher_icon_confirm_message">De app verdwijnt uit uw opstartprogramma. Je kunt het nog steeds openen via Android Instellingen → Apps → Morphe Download Helper → Openen, of wanneer Morphe een download start. Je kunt ook show_launcher_icon=true instellen in Downloads/Morphe Helper/helper-settings.txt. Sommige draagraketten behouden mogelijk een oude snelkoppeling op het startscherm; verwijder het handmatig als het achterblijft. Doorgaan?</string>

@@ -10,7 +10,9 @@ Morphe open the helper automatically when it needs an APK.
 1. Install the latest APK from the [Releases page](https://github.com/GeneralZyonix/morphe-download-helper/releases).
    Use the **icon** build if you want a launcher icon, or the **no-icon** build for a clean app
    drawer. Both builds have the same package name, so install only one.
-2. Open the helper once so Android registers it.
+2. Open the helper once so Android registers it. The icon build opens from its launcher
+   icon; for the no-icon build, add the **Morphe Helper** tile to the Quick Settings panel
+   (pull down, tap **Edit**, then drag it in).
 3. Use Morphe **2.3.0 or newer**, which includes the APK download helper integration.
 
 The helper does not need a settings file to work. `helper-settings.txt` is optional and is only

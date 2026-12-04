@@ -232,7 +232,8 @@
     <string name="settings_launcher_icon">Uygulama simgesi</string>
     <string name="settings_hide_launcher_icon">Uygulama simgesini göster</string>
     <string name="settings_launcher_icon_build_shown">Bu derlemede her zaman gösterilir.</string>
-    <string name="settings_launcher_icon_build_hidden">Bu derlemede gizli. Yardımcıyı Morphe veya Android Ayarlar üzerinden açın.</string>
+    <string name="settings_launcher_icon_build_hidden">Bu derlemede gizli. Yardımcıyı açmak için Hızlı Ayarlar kutucuğunu ekleyin.</string>
+    <string name="quick_settings_tile_label">Morphe Helper</string>
     <string name="settings_hide_launcher_icon_detail">Uygulamayı başlatıcınızda görünür tutun</string>
     <string name="settings_hide_launcher_icon_confirm_title">Uygulama simgesi gizlensin mi?</string>
     <string name="settings_hide_launcher_icon_confirm_message">Uygulama başlatıcınızdan kaybolur. Yine de Android Ayarlar → Uygulamalar → Morphe Download Helper → Aç üzerinden veya Morphe bir indirme başlattığında açabilirsiniz. Ayrıca İndirilenler/Morphe Helper/helper-settings.txt dosyasında show_launcher_icon=true ayarlayabilirsiniz. Bazı başlatıcılar eski bir ana ekran kısayolunu tutabilir; kalırsa elle kaldırın. Devam edilsin mi?</string>

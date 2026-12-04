@@ -55,7 +55,7 @@ Grab one of the two current builds from the
 | Build | Launcher icon | Best for |
 | --- | --- | --- |
 | **Icon** - `MorpheDownloadHelper-v3.3.3-universal.apk` | Always shown | Normal use. The icon appears immediately after installation. There is no hide toggle. |
-| **No-icon** - `MorpheDownloadHelper-v3.3.3-universal-noicon.apk` | Never shown | A clean app drawer. Open the helper from Morphe or Android Settings → Apps → Morphe Download Helper → Open. |
+| **No-icon** - `MorpheDownloadHelper-v3.3.3-universal-noicon.apk` | Never shown | A clean app drawer. Add the **Morphe Helper** Quick Settings tile, or open it when Morphe starts a download. |
 
 Both builds have the same package name, version, signing key, and features. Install one or
 the other, not both. The in-app updater stays on the build you installed. When switching

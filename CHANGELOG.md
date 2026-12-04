@@ -19,6 +19,21 @@ and your patches are not affected.
 The full steps are in [SIGNING.md](SIGNING.md). Include this notice in stable
 release notes until the migration is complete.
 
+## [Unreleased]
+
+### Added
+
+- **Morphe Helper Quick Settings tile**: opens the helper from the pull-down panel
+  without adding a launcher icon. Available in both the icon and no-icon builds;
+  add it from the panel's **Edit** screen.
+
+### Changed
+
+- The no-icon build now points users to the Quick Settings tile instead of claiming
+  Android Settings always has an **Open** button. HyperOS/POCO and some other OEM
+  settings apps do not honor `CATEGORY_INFO`.
+- README, setup guide, and settings docs describe the tile and the OEM limitation.
+
 ## [3.3.4-rc.23] - 2026-12-03
 
 <!-- prerelease -->
