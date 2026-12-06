@@ -19,6 +19,20 @@ and your patches are not affected.
 The full steps are in [SIGNING.md](SIGNING.md). Include this notice in stable
 release notes until the migration is complete.
 
+## [3.5-rc.3] - 2026-12-06
+
+<!-- prerelease -->
+Third release candidate. 3.4 remains the latest stable release. Fixes old
+cached APKs bypassing the variant picker.
+
+### Fixed
+
+- Validated downloads cached before the variant-selection change are ignored,
+  so an old universal APK cannot be served ahead of the new smaller-variant
+  selection.
+- Advanced mode bypasses the validated APK cache, so the picker is shown and
+  the chosen variant is downloaded instead of reusing a previous file.
+
 ## [3.5-rc.2] - 2026-12-06
 
 <!-- prerelease -->

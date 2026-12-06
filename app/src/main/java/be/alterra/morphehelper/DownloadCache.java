@@ -19,6 +19,8 @@ final class DownloadCache {
     private static final String PREFS = "download_cache";
     private static final String KEY_ENTRIES = "entries";
     private static final int MAX_ENTRIES = 20;
+    /** Bumped when the variant-selection policy makes older cached files stale. */
+    private static final int CACHE_SCHEMA = 2;
 
     private DownloadCache() {
     }
@@ -52,6 +54,7 @@ final class DownloadCache {
             entry.put("version", normalizedVersion);
             entry.put("codes", codesToJson(codes));
             entry.put("fileType", normalize(fileType));
+            entry.put("schema", CACHE_SCHEMA);
             entry.put("path", file.getAbsolutePath());
             entry.put("size", file.length());
             entry.put("time", System.currentTimeMillis());
@@ -89,6 +92,11 @@ final class DownloadCache {
             for (int i = 0; i < entries.length(); i++) {
                 JSONObject entry = entries.optJSONObject(i);
                 if (entry == null) {
+                    continue;
+                }
+                if (entry.optInt("schema", 0) < CACHE_SCHEMA) {
+                    // Cached before variant selection changed; let the
+                    // resolver pick a fresh, possibly smaller variant.
                     continue;
                 }
                 File file = new File(entry.optString("path", ""));

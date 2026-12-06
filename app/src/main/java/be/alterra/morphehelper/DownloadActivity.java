@@ -5834,8 +5834,12 @@ public class DownloadActivity extends Activity {
         ManualLinkStore.Entry manualEntry = ManualLinkStore.get(this, pkg);
         boolean manualFirst = manualEntry != null && manualEntry.enabled
                 && manualEntry.preferFirst;
+        boolean variantPicker = AppSettings.askApkVariants(this);
+        if (variantPicker && cacheAllowed) {
+            HelperLog.info("Variant picker enabled; bypassing validated cache");
+        }
 
-        if (cacheAllowed && !manualFirst) {
+        if (cacheAllowed && !manualFirst && !variantPicker) {
             File cached = DownloadCache.find(this, pkg, version, codes, fileType);
             if (cached != null) {
                 HelperLog.info("Using validated cached download "
