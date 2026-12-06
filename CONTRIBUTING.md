@@ -2,6 +2,16 @@
 
 Thanks for helping improve Morphe Download Helper.
 
+## How changes are produced
+
+This project is **vibe coded**: most changes are written with AI coding agents
+from natural-language prompts, then reviewed, built, and tested by the maintainer.
+AI-assisted pull requests are welcome, but they must include the same tests and
+logs as any other change and will not be merged unreviewed. The maintainer remains
+responsible for the final result. See
+[How this project is built](README.md#how-this-project-is-built) for the short
+version.
+
 ## Supporting the project
 
 If you find this useful, you can buy me a coffee:

@@ -21,6 +21,18 @@ It is a downloader, not a patcher. It never installs, modifies, or uploads an ap
 > **Unofficial:** this project is not affiliated with, endorsed by, or maintained by the
 > Morphe project. Morphe ships no helper of its own and does not endorse any helper.
 
+## How this project is built
+
+**This repository is vibe coded.** Most of the code, tests, and documentation are
+written with AI coding agents from natural-language prompts, then reviewed, built,
+and tested by the maintainer.
+
+AI output is not accepted blindly: changes go through unit tests, both release
+builds, and emulator/device checks before a release. The maintainer remains
+responsible for the final code, review, and releases. Bug reports and pull
+requests are handled against the same standards; please do not assume a change is
+safe just because an AI generated it.
+
 ## Why use it?
 
 - **Exact-build matching.** The helper validates package name, version name, version code,
