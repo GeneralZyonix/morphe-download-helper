@@ -20,6 +20,10 @@ It is a downloader, not a patcher. It never installs, modifies, or uploads an ap
 
 > **Unofficial:** this project is not affiliated with, endorsed by, or maintained by the
 > Morphe project. Morphe ships no helper of its own and does not endorse any helper.
+>
+> **Vibe coded:** most code, tests, and documentation are written with AI coding agents
+> from natural-language prompts, then reviewed, built, and tested by the maintainer.
+> See [How this project is built](#how-this-project-is-built).
 
 ## How this project is built
 
