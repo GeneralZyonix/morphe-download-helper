@@ -253,6 +253,8 @@ final class PublicSettings {
                 AppSettings::setOfficialAppsEnabled);
         applyBoolean(context, values, "multi_thread_downloads",
                 AppSettings::setMultiThreadDownloads);
+        applyBoolean(context, values, "ask_apk_variants",
+                AppSettings::setAskApkVariants);
         String maxConnections = values.get("max_connections");
         if (maxConnections != null) {
             try {
@@ -542,6 +544,8 @@ final class PublicSettings {
                 .append(AppSettings.officialAppsEnabled(context)).append('\n');
         text.append("multi_thread_downloads=")
                 .append(AppSettings.multiThreadDownloads(context)).append('\n');
+        text.append("ask_apk_variants=")
+                .append(AppSettings.askApkVariants(context)).append('\n');
         text.append("max_connections=")
                 .append(AppSettings.maxConnections(context)).append('\n');
         text.append("metered_policy=")

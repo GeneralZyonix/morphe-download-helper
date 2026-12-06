@@ -65,6 +65,7 @@ final class AppSettings {
     private static final String KEY_PATCH_SEARCH_SOURCES = "patch_search_sources";
     private static final String KEY_MULTI_THREAD = "multi_thread_downloads";
     private static final String KEY_MAX_CONNECTIONS = "max_connections";
+    private static final String KEY_ASK_APK_VARIANTS = "ask_apk_variants";
     private static final String KEY_METERED_POLICY = "metered_policy";
     static final int[] MAX_CONNECTION_OPTIONS = {2, 4, 8, 16, 32};
     private static final String KEY_LIVE_ADGUARD = "live_adguard_checks";
@@ -512,6 +513,15 @@ final class AppSettings {
 
     static void setMultiThreadDownloads(Context context, boolean enabled) {
         prefs(context).edit().putBoolean(KEY_MULTI_THREAD, enabled).apply();
+    }
+
+    /** Whether the APKMirror variant picker pauses before downloading. */
+    static boolean askApkVariants(Context context) {
+        return prefs(context).getBoolean(KEY_ASK_APK_VARIANTS, false);
+    }
+
+    static void setAskApkVariants(Context context, boolean enabled) {
+        prefs(context).edit().putBoolean(KEY_ASK_APK_VARIANTS, enabled).apply();
     }
 
     static int maxConnections(Context context) {

@@ -2218,9 +2218,20 @@ public class SettingsActivity extends Activity {
         maxNote.setPadding(0, dp(6), dp(0), 0);
         card.addView(maxNote);
 
+        LinearLayout variantRow = settingRow(
+                getString(R.string.settings_variant_selection),
+                AppSettings.askApkVariants(this)
+                        ? getString(R.string.settings_variant_ask)
+                        : getString(R.string.settings_variant_automatic));
+        variantRow.setOnClickListener(v -> showVariantModeDialog());
+        TextView variantNote = text(
+                getString(R.string.settings_variant_apkmirror_only),
+                11, MUTED, false);
+        variantNote.setLineSpacing(dp(2), 1f);
+        variantNote.setPadding(0, dp(6), 0, 0);
+
         LinearLayout metered = settingRow(
-                getString(R.string.settings_metered_data), meteredPolicyLabel());
-        metered.setOnClickListener(v -> ThemeManager.dialog(this)
+                getString(R.string.settings_metered_data), meteredPolicyLabel());        metered.setOnClickListener(v -> ThemeManager.dialog(this)
                 .setTitle(R.string.settings_metered_data)
                 .setSingleChoiceItems(new String[]{
                         getString(R.string.settings_metered_ask),
@@ -2266,6 +2277,8 @@ public class SettingsActivity extends Activity {
         addGroupLabel(card, R.string.settings_group_downloads);
         card.addView(metered, meteredParams);
         card.addView(meteredNote);
+        card.addView(variantRow);
+        card.addView(variantNote);
         card.addView(multiRow);
         card.addView(maxRow, maxParams);
         card.addView(maxNote);
@@ -2276,6 +2289,22 @@ public class SettingsActivity extends Activity {
         card.addView(keep);
         card.addView(note);
         card.addView(delete);
+    }
+
+    private void showVariantModeDialog() {
+        boolean ask = AppSettings.askApkVariants(this);
+        ThemeManager.dialog(this)
+                .setTitle(R.string.settings_variant_selection)
+                .setSingleChoiceItems(new String[]{
+                        getString(R.string.settings_variant_automatic_choice),
+                        getString(R.string.settings_variant_ask_choice)
+                }, ask ? 1 : 0, (dialog, which) -> {
+                    AppSettings.setAskApkVariants(this, which == 1);
+                    PublicSettings.write(this);
+                    dialog.dismiss();
+                    scheduleSectionRebuild(SECTION_STORAGE);
+                })
+                .show();
     }
 
     private void addGroupLabel(LinearLayout card, int textRes) {

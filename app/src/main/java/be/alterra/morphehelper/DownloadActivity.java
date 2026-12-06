@@ -50,6 +50,7 @@ import android.webkit.WebViewClient;
 import android.widget.FrameLayout;
 import android.widget.ImageView;
 import android.widget.LinearLayout;
+import android.widget.RadioButton;
 import android.widget.ScrollView;
 import android.widget.TextView;
 import android.widget.Toast;
@@ -57,6 +58,10 @@ import android.widget.Toast;
 import androidx.core.content.FileProvider;
 import androidx.core.view.ViewCompat;
 import androidx.core.view.WindowInsetsCompat;
+
+import com.google.android.material.bottomsheet.BottomSheetBehavior;
+import com.google.android.material.bottomsheet.BottomSheetDialog;
+import com.google.android.material.button.MaterialButton;
 
 import org.json.JSONArray;
 import org.json.JSONException;
@@ -88,10 +93,12 @@ import java.util.concurrent.Executors;
 import java.util.concurrent.Future;
 import java.util.concurrent.FutureTask;
 import java.util.concurrent.ConcurrentHashMap;
+import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.concurrent.atomic.AtomicInteger;
 import java.util.concurrent.atomic.AtomicLong;
+import java.util.concurrent.atomic.AtomicReference;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
@@ -268,6 +275,11 @@ public class DownloadActivity extends Activity {
      */
     /** Thrown after handing off to the Uptodown WebView; no error UI is needed. */
     private static final class UptodownHandoffException extends IOException {
+    }
+
+    /** The user backed out of the APKMirror variant picker. */
+    private static final class VariantSelectionCancelledException
+            extends IOException {
     }
 
     private static final class MemoryCookieJar implements CookieJar {
@@ -484,6 +496,16 @@ public class DownloadActivity extends Activity {
                 }
 
                 @Override
+                public ApkMirrorSearch.Variant chooseVariant(
+                        String versionHtml, String fileType, String[] abis,
+                        long[] requestedCodes, int deviceSdk,
+                        boolean allowSplitArchive) throws IOException {
+                    return DownloadActivity.this.chooseApkMirrorVariant(
+                            versionHtml, fileType, abis, requestedCodes,
+                            deviceSdk, allowSplitArchive);
+                }
+
+                @Override
                 public String httpGet(String url, String referer)
                         throws IOException {
                     return DownloadActivity.this.httpGet(url, referer);
@@ -571,6 +593,8 @@ public class DownloadActivity extends Activity {
 
     /** Whether Morphe accepts split archives (XAPK/APKS) for this request. */
     private boolean allowSplitArchive;
+    /** The APKMirror variant picker, dismissed with the activity. */
+    private BottomSheetDialog variantPickerDialog;
 
     /** True when Morphe's resolver points at a GitHub release for this request. */
     private boolean githubResolverHint;
@@ -1083,6 +1107,8 @@ public class DownloadActivity extends Activity {
                 deliverFile(file);
             } catch (UptodownHandoffException ignored) {
                 // The worker is done; the finally restarts the selected source.
+            } catch (VariantSelectionCancelledException ignored) {
+                // The user backed out of the variant picker; no source failure.
             } catch (Exception e) {
                 if (cancelled || pendingSwitchKey != null) {
                     return;
@@ -5631,6 +5657,10 @@ public class DownloadActivity extends Activity {
     protected void onDestroy() {
         // Stop network work and release the WebView if it is still open.
         cancelled = true;
+        if (variantPickerDialog != null) {
+            variantPickerDialog.dismiss();
+            variantPickerDialog = null;
+        }
         DownloadService.clearCancelHandler(notificationCancelHandler);
         cancelWebFlowTimeout();
         cancelAdBlockRetry();
@@ -7317,13 +7347,14 @@ public class DownloadActivity extends Activity {
                 if (releaseUrl != null) {
                     try {
                         String releaseHtml = httpGet(releaseUrl, null);
-                        String variant = ApkMirrorSearch.chooseVariant(
+                        ApkMirrorSearch.Variant variant = chooseApkMirrorVariant(
                                 releaseHtml, fileType, abis,
-                                validationCodes(), Build.VERSION.SDK_INT);
+                                validationCodes(), Build.VERSION.SDK_INT,
+                                allowSplitArchive);
                         if (variant != null) {
                             return ApkMirrorSource.variantPage(
-                                    absolute(variant), pkg, version,
-                                    fileType, apkMirrorHost);
+                                    absolute(variant.url), pkg, version,
+                                    fileType, variant.bundle, apkMirrorHost);
                         }
                         HelperLog.info("APKMirror release page had no matching "
                                 + "variant; using the resolver variant");
@@ -7344,13 +7375,14 @@ public class DownloadActivity extends Activity {
 
             // -release/ is a version page; pick the best variant for the requested type.
             if (lower.contains("-release/")) {
-                String variant = ApkMirrorSearch.chooseVariant(
+                ApkMirrorSearch.Variant variant = chooseApkMirrorVariant(
                         httpGet(url, null), fileType, abis,
-                        validationCodes(), Build.VERSION.SDK_INT);
+                        validationCodes(), Build.VERSION.SDK_INT,
+                        allowSplitArchive);
                 if (variant == null) throw new IOException("No APKMirror variant found");
                 return ApkMirrorSource.variantPage(
-                        absolute(variant), pkg, version, fileType,
-                        apkMirrorHost);
+                        absolute(variant.url), pkg, version, fileType,
+                        variant.bundle, apkMirrorHost);
             }
 
             // /apk/<developer>/<app>/ is an app page; find the requested version first.
@@ -7367,12 +7399,13 @@ public class DownloadActivity extends Activity {
                 }
                 if (versionUrl == null) throw new IOException("No APKMirror version found");
 
-                String variant = ApkMirrorSearch.chooseVariant(
+                ApkMirrorSearch.Variant variant = chooseApkMirrorVariant(
                         httpGet(absolute(versionUrl), url), fileType, abis,
-                        validationCodes(), Build.VERSION.SDK_INT);
+                        validationCodes(), Build.VERSION.SDK_INT,
+                        allowSplitArchive);
                 if (variant == null) throw new IOException("No APKMirror variant found");
-                return ApkMirrorSource.variantPage(absolute(variant),
-                        pkg, version, fileType, apkMirrorHost);
+                return ApkMirrorSource.variantPage(absolute(variant.url),
+                        pkg, version, fileType, variant.bundle, apkMirrorHost);
             }
 
             // Search URL or anything else: resolve from the first result.
@@ -7400,14 +7433,14 @@ public class DownloadActivity extends Activity {
                             apkMirrorHost);
                 }
                 if (appVersion != null) {
-                    String variant = ApkMirrorSearch.chooseVariant(
+                    ApkMirrorSearch.Variant variant = chooseApkMirrorVariant(
                             httpGet(absolute(appVersion), absolute(appUrl)),
                             fileType, abis, validationCodes(),
-                            Build.VERSION.SDK_INT);
+                            Build.VERSION.SDK_INT, allowSplitArchive);
                     if (variant != null) {
                         return ApkMirrorSource.variantPage(
-                                absolute(variant), pkg, version, fileType,
-                                apkMirrorHost);
+                                absolute(variant.url), pkg, version, fileType,
+                                variant.bundle, apkMirrorHost);
                     }
                 }
             }
@@ -7415,6 +7448,316 @@ public class DownloadActivity extends Activity {
 
         // Unknown host or unsupported page shape.
         throw new IOException("Fallback URL is not a supported APK source");
+    }
+
+    /**
+     * Selects an APKMirror variant. In automatic mode, or when only one
+     * compatible row exists, this is the existing best-match path. In the
+     * advanced mode it pauses and shows the picker.
+     */
+    private ApkMirrorSearch.Variant chooseApkMirrorVariant(String versionHtml,
+                                                           String fileType,
+                                                           String[] abis,
+                                                           long[] requestedCodes,
+                                                           int deviceSdk,
+                                                           boolean allowSplitArchive)
+            throws IOException {
+        ApkMirrorSearch.Variant best = ApkMirrorSearch.chooseVariantInfo(
+                versionHtml, fileType, abis, requestedCodes, deviceSdk,
+                allowSplitArchive);
+        if (best == null || !AppSettings.askApkVariants(this)) {
+            return best;
+        }
+        List<ApkMirrorSearch.Variant> variants =
+                ApkMirrorSearch.sameBuild(
+                        ApkMirrorSearch.compatibleVariants(
+                                versionHtml, deviceSdk, allowSplitArchive),
+                        requestedCodes, best.versionCode);
+        if (variants.size() <= 1) {
+            return best;
+        }
+        List<ApkMirrorSearch.Variant> ordered = new ArrayList<>();
+        ordered.add(best);
+        for (ApkMirrorSearch.Variant variant : variants) {
+            if (!variant.url.equals(best.url)) {
+                ordered.add(variant);
+            }
+        }
+        setStatus(R.string.variant_picker_loading);
+        enrichVariantDetails(ordered);
+        return showVariantPicker(ordered, best);
+    }
+
+    /** Reads size and signer from each variant page for the picker rows. */
+    private void enrichVariantDetails(List<ApkMirrorSearch.Variant> variants) {
+        int limit = Math.min(variants.size(), 8);
+        for (int i = 0; i < limit; i++) {
+            ApkMirrorSearch.Variant variant = variants.get(i);
+            try {
+                String html = httpGet(absolute(variant.url), null);
+                long size = ApkMirrorSearch.sizeBytesFromVariantPage(html);
+                if (size > 0) {
+                    variant.sizeBytes = size;
+                }
+                String signer = ApkMirrorSearch.signerFromVariantPage(html);
+                if (!signer.isEmpty()) {
+                    variant.signer = signer;
+                }
+            } catch (IOException error) {
+                HelperLog.info("Variant details failed for " + variant.url
+                        + ": " + error.getMessage());
+            }
+        }
+    }
+
+    private ApkMirrorSearch.Variant showVariantPicker(
+            List<ApkMirrorSearch.Variant> variants,
+            ApkMirrorSearch.Variant recommended) throws IOException {
+        final CountDownLatch latch = new CountDownLatch(1);
+        final AtomicReference<ApkMirrorSearch.Variant> selected =
+                new AtomicReference<>(recommended);
+        final AtomicBoolean confirmed = new AtomicBoolean(false);
+        final AtomicBoolean finished = new AtomicBoolean(false);
+        Runnable finish = () -> {
+            if (finished.compareAndSet(false, true)) {
+                latch.countDown();
+            }
+        };
+
+        runOnUiThread(() -> {
+            if (isFinishing() || isDestroyed()) {
+                selected.set(null);
+                finish.run();
+                return;
+            }
+            ThemePalette theme = ThemeManager.palette(this);
+            BottomSheetDialog dialog = new BottomSheetDialog(this);
+            variantPickerDialog = dialog;
+
+            LinearLayout content = new LinearLayout(this);
+            content.setOrientation(LinearLayout.VERTICAL);
+            content.setPadding(dp(20), dp(12), dp(20), dp(20));
+            content.setBackground(M3Ui.card(this, theme));
+
+            View grab = new View(this);
+            grab.setBackground(rounded(theme.border, 2));
+            LinearLayout.LayoutParams grabParams = new LinearLayout.LayoutParams(
+                    dp(44), dp(4));
+            grabParams.gravity = Gravity.CENTER_HORIZONTAL;
+            grabParams.bottomMargin = dp(16);
+            content.addView(grab, grabParams);
+
+            TextView title = M3Ui.text(this,
+                    getString(R.string.variant_picker_title), 22, theme.text, 600);
+            content.addView(title);
+
+            TextView subtitle = M3Ui.text(this,
+                    getString(R.string.variant_picker_subtitle,
+                            requestedAppName == null ? requestPkg : requestedAppName,
+                            requestVersion == null ? "" : requestVersion,
+                            "APKMirror"),
+                    13, theme.muted, 400);
+            subtitle.setPadding(0, dp(3), 0, dp(14));
+            content.addView(subtitle);
+
+            ScrollView scroll = new ScrollView(this);
+            LinearLayout rows = new LinearLayout(this);
+            rows.setOrientation(LinearLayout.VERTICAL);
+            List<LinearLayout> rowViews = new ArrayList<>();
+            List<RadioButton> radios = new ArrayList<>();
+
+            MaterialButton download = M3Ui.materialButton(this, theme,
+                    getString(R.string.variant_picker_download),
+                    M3Ui.ButtonStyle.FILLED);
+            download.setEnabled(true);
+            final MaterialButton[] downloadRef = {download};
+
+            for (ApkMirrorSearch.Variant variant : variants) {
+                boolean isRecommended = variant.url.equals(recommended.url);
+                LinearLayout row = new LinearLayout(this);
+                row.setOrientation(LinearLayout.HORIZONTAL);
+                row.setGravity(Gravity.TOP);
+                row.setPadding(dp(12), dp(12), dp(12), dp(12));
+                row.setBackground(variantRowBackground(theme, isRecommended));
+                row.setClickable(true);
+                row.setFocusable(true);
+
+                RadioButton radio = new RadioButton(this);
+                radio.setChecked(isRecommended);
+                radio.setClickable(false);
+                radio.setFocusable(false);
+                radio.setButtonTintList(ColorStateList.valueOf(theme.accentText));
+                LinearLayout.LayoutParams radioParams = new LinearLayout.LayoutParams(
+                        ViewGroup.LayoutParams.WRAP_CONTENT,
+                        ViewGroup.LayoutParams.WRAP_CONTENT);
+                radioParams.setMarginEnd(dp(10));
+                row.addView(radio, radioParams);
+
+                LinearLayout textBlock = new LinearLayout(this);
+                textBlock.setOrientation(LinearLayout.VERTICAL);
+                TextView rowTitle = M3Ui.text(this, variantTitle(variant),
+                        15, theme.text, 600);
+                textBlock.addView(rowTitle);
+                TextView rowSubtitle = M3Ui.text(this, variantSubtitle(variant),
+                        12, theme.muted, 400);
+                rowSubtitle.setPadding(0, dp(3), 0, 0);
+                textBlock.addView(rowSubtitle);
+                String meta = "APKMirror";
+                if (!variant.signer.isEmpty()) {
+                    meta += " · " + getString(R.string.variant_picker_signer,
+                            variant.signer);
+                }
+                if (variant.versionCode > 0) {
+                    meta += " · " + getString(R.string.variant_picker_code,
+                            variant.versionCode);
+                }
+                TextView rowMeta = M3Ui.text(this, meta, 11, theme.muted, 400);
+                rowMeta.setPadding(0, dp(5), 0, 0);
+                textBlock.addView(rowMeta);
+                if (isRecommended) {
+                    TextView rec = M3Ui.text(this,
+                            getString(R.string.variant_picker_recommended),
+                            11, theme.green, 600);
+                    rec.setPadding(0, dp(5), 0, 0);
+                    textBlock.addView(rec);
+                }
+                row.addView(textBlock, new LinearLayout.LayoutParams(
+                        0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
+
+                TextView size = M3Ui.text(this,
+                        variant.sizeBytes > 0
+                                ? formatBytes(variant.sizeBytes)
+                                : getString(R.string.variant_picker_size_unknown),
+                        14, theme.text, 600);
+                LinearLayout.LayoutParams sizeParams = new LinearLayout.LayoutParams(
+                        ViewGroup.LayoutParams.WRAP_CONTENT,
+                        ViewGroup.LayoutParams.WRAP_CONTENT);
+                sizeParams.setMarginStart(dp(8));
+                row.addView(size, sizeParams);
+
+                row.setOnClickListener(v -> {
+                    selected.set(variant);
+                    for (int i = 0; i < rowViews.size(); i++) {
+                        boolean active = rowViews.get(i) == row;
+                        radios.get(i).setChecked(active);
+                        rowViews.get(i).setBackground(
+                                variantRowBackground(theme, active));
+                    }
+                    downloadRef[0].setEnabled(true);
+                });
+                rowViews.add(row);
+                radios.add(radio);
+                rows.addView(row);
+                LinearLayout.LayoutParams rowParams =
+                        new LinearLayout.LayoutParams(
+                                ViewGroup.LayoutParams.MATCH_PARENT,
+                                ViewGroup.LayoutParams.WRAP_CONTENT);
+                rowParams.bottomMargin = dp(8);
+                row.setLayoutParams(rowParams);
+            }
+
+            scroll.addView(rows, new FrameLayout.LayoutParams(
+                    ViewGroup.LayoutParams.MATCH_PARENT,
+                    ViewGroup.LayoutParams.WRAP_CONTENT));
+            TextView note = M3Ui.text(this,
+                    getString(R.string.variant_picker_note), 11, theme.muted, 400);
+            note.setLineSpacing(dp(2), 1f);
+            note.setPadding(0, dp(2), 0, dp(12));
+            rows.addView(note);
+
+            content.addView(scroll, new LinearLayout.LayoutParams(
+                    ViewGroup.LayoutParams.MATCH_PARENT, dp(430)));
+
+            TextView apkMirrorOnly = M3Ui.text(this,
+                    getString(R.string.variant_picker_apkmirror_only),
+                    11, theme.muted, 400);
+            apkMirrorOnly.setLineSpacing(dp(2), 1f);
+            apkMirrorOnly.setPadding(0, 0, 0, dp(12));
+            content.addView(apkMirrorOnly);
+
+            LinearLayout buttons = new LinearLayout(this);
+            buttons.setOrientation(LinearLayout.HORIZONTAL);
+            MaterialButton cancel = M3Ui.outlinedButton(this, theme,
+                    getString(R.string.common_cancel), 0, 0);
+            LinearLayout.LayoutParams cancelParams = new LinearLayout.LayoutParams(
+                    0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f);
+            cancelParams.setMarginEnd(dp(8));
+            buttons.addView(cancel, cancelParams);
+            buttons.addView(download, new LinearLayout.LayoutParams(
+                    0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
+            content.addView(buttons);
+
+            cancel.setOnClickListener(v -> {
+                confirmed.set(false);
+                selected.set(null);
+                finish.run();
+                dialog.dismiss();
+            });
+            download.setOnClickListener(v -> {
+                if (selected.get() == null) {
+                    return;
+                }
+                confirmed.set(true);
+                finish.run();
+                dialog.dismiss();
+            });
+            dialog.setOnDismissListener(d -> {
+                variantPickerDialog = null;
+                if (!confirmed.get()) {
+                    selected.set(null);
+                }
+                finish.run();
+            });
+            dialog.setContentView(content);
+            dialog.setOnShowListener(d -> dialog.getBehavior()
+                    .setState(BottomSheetBehavior.STATE_EXPANDED));
+            dialog.show();
+        });
+
+        try {
+            latch.await();
+        } catch (InterruptedException error) {
+            Thread.currentThread().interrupt();
+            throw new IOException("Variant picker interrupted", error);
+        }
+        if (selected.get() == null) {
+            cancelled = true;
+            stopDownloadService();
+            runOnUiThread(this::finish);
+            throw new VariantSelectionCancelledException();
+        }
+        return selected.get();
+    }
+
+    private String variantTitle(ApkMirrorSearch.Variant variant) {
+        String format = getString(variant.bundle
+                ? R.string.variant_picker_bundle : R.string.variant_picker_apk);
+        if (variant.abi.isEmpty() || "universal".equalsIgnoreCase(variant.abi)) {
+            return getString(R.string.variant_picker_universal, format);
+        }
+        return variant.abi + " " + format;
+    }
+
+    private String variantSubtitle(ApkMirrorSearch.Variant variant) {
+        String android = variant.minSdk >= 0
+                ? getString(R.string.variant_picker_android,
+                ApkMirrorSearch.androidVersionName(variant.minSdk))
+                : getString(R.string.variant_picker_android_unknown);
+        String dpi = variant.dpi.isEmpty()
+                ? getString(R.string.variant_picker_dpi_unknown) : variant.dpi;
+        String format = getString(variant.bundle
+                ? R.string.variant_picker_bundle : R.string.variant_picker_apk);
+        return android + " · " + dpi + " · " + format;
+    }
+
+    private GradientDrawable variantRowBackground(ThemePalette theme,
+                                                   boolean selected) {
+        GradientDrawable background = new GradientDrawable();
+        background.setColor(theme.cardTop);
+        background.setCornerRadius(dp(16));
+        background.setStroke(dp(selected ? 2 : 1),
+                selected ? theme.accentText : theme.border);
+        return background;
     }
 
     /**

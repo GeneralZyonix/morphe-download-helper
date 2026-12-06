@@ -19,6 +19,29 @@ and your patches are not affected.
 The full steps are in [SIGNING.md](SIGNING.md). Include this notice in stable
 release notes until the migration is complete.
 
+## [3.5-rc.1] - 2026-12-06
+
+<!-- prerelease -->
+First release candidate for 3.5. 3.4 remains the latest stable release.
+Adds an APKMirror variant picker and improves automatic variant selection.
+
+### Added
+
+- **APKMirror variant picker**: the optional **Ask when variants are available**
+  mode shows the compatible variants before downloading, with format, ABI,
+  minimum Android, DPI, size, signer, and build code. Automatic mode remains the
+  default, and the picker currently supports APKMirror only.
+- Automatic APKMirror selection now infers the build code when Morphe sends none,
+  prefers an exact-code ABI bundle over a universal APK when split archives are
+  allowed, and removes `forcebaseapk` so the full bundle downloads. In normal
+  mode this means requests such as Google Photos now download the smaller
+  compatible ABI bundle instead of the universal APK.
+
+### Changed
+
+- Settings now describes the APK variant mode and its current APKMirror-only
+  limitation.
+
 ## [3.4] - 2026-12-04
 
 First stable release of 3.4. Includes every change from 3.3.4-rc.1 through

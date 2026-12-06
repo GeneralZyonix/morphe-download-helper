@@ -479,6 +479,43 @@ final class ApkMirrorSearch {
         }
     }
 
+    /** One APKMirror variant row that matches the requested archive type. */
+    static final class Variant {
+        final String url;
+        final boolean bundle;
+        final long versionCode;
+        final String abi;
+        final int minSdk;
+        final String dpi;
+        long sizeBytes = -1;
+        String signer = "";
+
+        Variant(String url, boolean bundle, long versionCode, String abi,
+                int minSdk, String dpi) {
+            this.url = url;
+            this.bundle = bundle;
+            this.versionCode = versionCode;
+            this.abi = abi;
+            this.minSdk = minSdk;
+            this.dpi = dpi;
+        }
+    }
+
+    private static final class VariantSet {
+        final java.util.List<Variant> variants;
+        final boolean sawVersionCode;
+        final boolean sawCompatible;
+        final int rejectedMinSdk;
+
+        VariantSet(java.util.List<Variant> variants, boolean sawVersionCode,
+                   boolean sawCompatible, int rejectedMinSdk) {
+            this.variants = variants;
+            this.sawVersionCode = sawVersionCode;
+            this.sawCompatible = sawCompatible;
+            this.rejectedMinSdk = rejectedMinSdk;
+        }
+    }
+
     /**
      * Picks the best compatible APKMirror variant row for the requested archive
      * type and ABI. Rows whose minimum Android version is newer than
@@ -488,26 +525,187 @@ final class ApkMirrorSearch {
     static String chooseVariant(String versionHtml, String fileType, String[] abis,
                                 long[] requestedCodes, int deviceSdk)
             throws IOException {
+        Variant variant = chooseVariantInfo(
+                versionHtml, fileType, abis, requestedCodes, deviceSdk, true);
+        return variant == null ? null : variant.url;
+    }
+
+    /**
+     * The richer form of {@link #chooseVariant}. When the request has no
+     * version codes, the first compatible row supplies the canonical build
+     * code, so an exact-code ABI bundle can still beat a universal APK.
+     * Bundles are only preferred for a plain-APK request when the caller
+     * allows split archives.
+     */
+    static Variant chooseVariantInfo(String versionHtml, String fileType,
+                                     String[] abis, long[] requestedCodes,
+                                     int deviceSdk, boolean allowSplitArchive)
+            throws IOException {
         if (versionHtml == null || versionHtml.isEmpty()) {
             return null;
         }
-        String[] rows = versionHtml.split("<div class=\"table-row");
-        String fallback = null;
-        String plainApk = null;
-        String plainApkAbi = null;
-        String plainApkExact = null;
-        String plainApkExactAbi = null;
-        String plainApkUniversal = null;
-        String bundle = null;
-        String bundleAbi = null;
-        String bundleExact = null;
-        String bundleExactAbi = null;
-        boolean sawVersionCode = false;
-        boolean sawCompatible = false;
-        int rejectedMinSdk = Integer.MAX_VALUE;
+        VariantSet parsed = parseVariants(versionHtml, deviceSdk, allowSplitArchive);
+        java.util.List<Variant> variants = parsed.variants;
+        boolean sawVersionCode = parsed.sawVersionCode;
+        boolean sawCompatible = parsed.sawCompatible;
+        int rejectedMinSdk = parsed.rejectedMinSdk;
         String preferredAbi = (abis != null && abis.length > 0) ? abis[0] : null;
         boolean wantsExactBuild = requestedCodes != null && requestedCodes.length > 0;
 
+        // The version page can list multiple build codes under one version
+        // name. The first compatible row is the canonical build; use it when
+        // Morphe did not send any codes so exact-code bundle selection can run.
+        long inferredCode = -1;
+        if (!wantsExactBuild) {
+            for (Variant variant : variants) {
+                if (variant.versionCode > 0) {
+                    inferredCode = variant.versionCode;
+                    break;
+                }
+            }
+        }
+
+        Variant fallback = variants.isEmpty() ? null : variants.get(0);
+        Variant plainApk = null;
+        Variant plainApkAbi = null;
+        Variant plainApkExact = null;
+        Variant plainApkExactAbi = null;
+        Variant plainApkUniversal = null;
+        Variant bundle = null;
+        Variant bundleAbi = null;
+        Variant bundleExact = null;
+        Variant bundleExactAbi = null;
+        boolean exactPlain = false;
+        boolean exactBundle = false;
+
+        for (Variant candidate : variants) {
+            boolean exactCode = candidate.versionCode > 0
+                    && (contains(requestedCodes, candidate.versionCode)
+                    || (!wantsExactBuild && candidate.versionCode == inferredCode));
+            boolean hasAbi = preferredAbi != null
+                    && preferredAbi.equalsIgnoreCase(candidate.abi);
+            boolean universal = "universal".equalsIgnoreCase(candidate.abi);
+
+            if (!candidate.bundle) {
+                if (exactCode && hasAbi && plainApkExactAbi == null) {
+                    plainApkExactAbi = candidate;
+                }
+                if (exactCode && plainApkExact == null) {
+                    plainApkExact = candidate;
+                }
+                if (universal && plainApkUniversal == null) {
+                    plainApkUniversal = candidate;
+                }
+                if (hasAbi && plainApkAbi == null) {
+                    plainApkAbi = candidate;
+                }
+                if (plainApk == null) {
+                    plainApk = candidate;
+                }
+                exactPlain |= exactCode;
+            } else {
+                if (exactCode && hasAbi && bundleExactAbi == null) {
+                    bundleExactAbi = candidate;
+                }
+                if (exactCode && bundleExact == null) {
+                    bundleExact = candidate;
+                }
+                if (hasAbi && bundleAbi == null) {
+                    bundleAbi = candidate;
+                }
+                if (bundle == null) {
+                    bundle = candidate;
+                }
+                exactBundle |= exactCode;
+            }
+        }
+
+        if ("apk".equalsIgnoreCase(fileType)
+                || fileType == null || fileType.isEmpty()) {
+            if (plainApkExactAbi != null) return plainApkExactAbi;
+            // An exact-code ABI bundle is smaller than a non-ABI plain APK;
+            // prefer it when split archives are allowed.
+            if (allowSplitArchive && bundleExactAbi != null) {
+                return bundleExactAbi;
+            }
+            if (plainApkExact != null) return plainApkExact;
+            // Split-bundle rows still expose an APK variant, and its key page
+            // can serve the base APK. Prefer the exact build over a plain APK
+            // with the wrong build number.
+            if (allowSplitArchive && bundleExact != null) return bundleExact;
+            if (wantsExactBuild && sawVersionCode && !exactPlain
+                    && (!allowSplitArchive || !exactBundle)) {
+                noMatchingVariant(rejectedMinSdk, sawCompatible, deviceSdk);
+                return null;
+            }
+            if (plainApkUniversal != null) return plainApkUniversal;
+            // APKMirror publishes one row per CPU variant. Picking the first plain
+            // APK can download a different ABI with a different versionCode, which
+            // then fails validation after the whole file has been transferred.
+            if (plainApkAbi != null) return plainApkAbi;
+            if (plainApk != null) return plainApk;
+        } else {
+            if (bundleExactAbi != null) return bundleExactAbi;
+            if (bundleExact != null) return bundleExact;
+            if (plainApkExactAbi != null) return plainApkExactAbi;
+            if (plainApkExact != null) return plainApkExact;
+            if (wantsExactBuild && sawVersionCode && !exactBundle) {
+                noMatchingVariant(rejectedMinSdk, sawCompatible, deviceSdk);
+                return null;
+            }
+            if (bundleAbi != null) return bundleAbi;
+            if (bundle != null) return bundle;
+            if (plainApkAbi != null) return plainApkAbi;
+            if (plainApk != null) return plainApk;
+        }
+        if (fallback == null && rejectedMinSdk != Integer.MAX_VALUE) {
+            throw new IncompatibleVariantException(rejectedMinSdk, deviceSdk);
+        }
+        return fallback;
+    }
+
+    /** Every compatible variant row, in page order, for the picker. */
+    static java.util.List<Variant> compatibleVariants(String versionHtml,
+                                                       int deviceSdk,
+                                                       boolean allowSplitArchive) {
+        return parseVariants(versionHtml, deviceSdk, allowSplitArchive).variants;
+    }
+
+    /**
+     * Keeps only rows for the build Morphe asked for. When Morphe sent no
+     * codes, the inferred canonical code from the best row is used. Rows with
+     * an unknown code stay visible.
+     */
+    static java.util.List<Variant> sameBuild(java.util.List<Variant> variants,
+                                              long[] requestedCodes,
+                                              long preferredCode) {
+        java.util.List<Variant> result = new java.util.ArrayList<>();
+        for (Variant variant : variants) {
+            boolean matches;
+            if (requestedCodes != null && requestedCodes.length > 0) {
+                matches = variant.versionCode <= 0
+                        || contains(requestedCodes, variant.versionCode);
+            } else {
+                matches = preferredCode <= 0 || variant.versionCode <= 0
+                        || variant.versionCode == preferredCode;
+            }
+            if (matches) {
+                result.add(variant);
+            }
+        }
+        return result;
+    }
+
+    private static VariantSet parseVariants(String versionHtml, int deviceSdk,
+                                            boolean allowSplitArchive) {
+        java.util.List<Variant> variants = new java.util.ArrayList<>();
+        if (versionHtml == null || versionHtml.isEmpty()) {
+            return new VariantSet(variants, false, false, Integer.MAX_VALUE);
+        }
+        String[] rows = versionHtml.split("<div class=\"table-row");
+        boolean sawVersionCode = false;
+        boolean sawCompatible = false;
+        int rejectedMinSdk = Integer.MAX_VALUE;
         for (String row : rows) {
             Matcher m = Pattern.compile(
                     "href=\"([^\"]+-android-apk-download/)\"",
@@ -525,73 +723,82 @@ final class ApkMirrorSearch {
                 rejectedMinSdk = Math.min(rejectedMinSdk, rowMinSdk);
                 continue;
             }
+            String kind = variantKind(row);
+            boolean isBundle = "BUNDLE".equals(kind);
+            boolean isPlainApk = "APK".equals(kind);
+            if (!isBundle && !isPlainApk) {
+                String text = row.replaceAll("<[^>]*>", " ");
+                isBundle = text.contains("BUNDLE");
+                isPlainApk = !isBundle && text.contains("APK");
+            }
+            if (!isBundle && !isPlainApk) continue;
+            if (isBundle && !allowSplitArchive) continue;
             sawCompatible = true;
-            if (fallback == null) fallback = href;
-
-            // Badge text and row classes identify bundles and plain APKs.
-            boolean isBundle = row.contains("BUNDLE") || row.contains("apkm-badge success");
-            boolean isPlainApk = row.contains(">APK<") || row.contains("apkm-badge\">APK");
-            // "nodpi" is the density cell shown on every APK row, so it does not
-            // mean the file is a universal APK. Only the explicit label does.
-            boolean universal = row.contains("universal");
-            boolean hasAbi = preferredAbi != null && row.contains(preferredAbi);
-            boolean exactCode = rowCode > 0 && contains(requestedCodes, rowCode);
-
-            if (isPlainApk && exactCode && hasAbi && plainApkExactAbi == null) {
-                plainApkExactAbi = href;
-            }
-            if (isPlainApk && exactCode && plainApkExact == null) {
-                plainApkExact = href;
-            }
-            if (isPlainApk && universal && plainApkUniversal == null) plainApkUniversal = href;
-            if (isPlainApk && hasAbi && plainApkAbi == null) plainApkAbi = href;
-            if (isPlainApk && plainApk == null) plainApk = href;
-            if (isBundle && exactCode && hasAbi && bundleExactAbi == null) {
-                bundleExactAbi = href;
-            }
-            if (isBundle && exactCode && bundleExact == null) {
-                bundleExact = href;
-            }
-            if (isBundle && hasAbi && bundleAbi == null) bundleAbi = href;
-            if (isBundle && bundle == null) bundle = href;
+            variants.add(new Variant(href, isBundle, rowCode, rowAbi(row),
+                    rowMinSdk, rowDpi(row)));
         }
+        return new VariantSet(variants, sawVersionCode, sawCompatible,
+                rejectedMinSdk);
+    }
 
-        boolean exactPlain = plainApkExactAbi != null || plainApkExact != null;
-        boolean exactBundle = bundleExactAbi != null || bundleExact != null;
-        if ("apk".equalsIgnoreCase(fileType) || fileType == null || fileType.isEmpty()) {
-            if (plainApkExactAbi != null) return plainApkExactAbi;
-            if (plainApkExact != null) return plainApkExact;
-            // Split-bundle rows still expose an APK variant, and its key page
-            // can serve the base APK. Prefer the exact build over a plain APK
-            // with the wrong build number.
-            if (bundleExactAbi != null) return bundleExactAbi;
-            if (bundleExact != null) return bundleExact;
-            if (wantsExactBuild && sawVersionCode && !exactPlain && !exactBundle) {
-                return noMatchingVariant(rejectedMinSdk, sawCompatible, deviceSdk);
-            }
-            if (plainApkUniversal != null) return plainApkUniversal;
-            // APKMirror publishes one row per CPU variant. Picking the first plain
-            // APK can download a different ABI with a different versionCode, which
-            // then fails validation after the whole file has been transferred.
-            if (plainApkAbi != null) return plainApkAbi;
-            if (plainApk != null) return plainApk;
-        } else {
-            if (bundleExactAbi != null) return bundleExactAbi;
-            if (bundleExact != null) return bundleExact;
-            if (plainApkExactAbi != null) return plainApkExactAbi;
-            if (plainApkExact != null) return plainApkExact;
-            if (wantsExactBuild && sawVersionCode && !exactBundle) {
-                return noMatchingVariant(rejectedMinSdk, sawCompatible, deviceSdk);
-            }
-            if (bundleAbi != null) return bundleAbi;
-            if (bundle != null) return bundle;
-            if (plainApkAbi != null) return plainApkAbi;
-            if (plainApk != null) return plainApk;
+    static long sizeBytesFromVariantPage(String html) {
+        if (html == null || html.isEmpty()) {
+            return -1;
         }
-        if (fallback == null && rejectedMinSdk != Integer.MAX_VALUE) {
-            throw new IncompatibleVariantException(rejectedMinSdk, deviceSdk);
+        Matcher matcher = Pattern.compile(
+                "(?i)([\\d.,]+)\\s*(MB|GB)\\s*\\(([\\d,]+)\\s*bytes\\)")
+                .matcher(html);
+        if (matcher.find()) {
+            try {
+                return Long.parseLong(matcher.group(3).replace(",", ""));
+            } catch (NumberFormatException ignored) {
+                // Fall through to the byte-only pattern.
+            }
         }
-        return fallback;
+        Matcher bytes = Pattern.compile(
+                "(?i)([\\d,]+)\\s*bytes").matcher(html);
+        if (bytes.find()) {
+            try {
+                return Long.parseLong(bytes.group(1).replace(",", ""));
+            } catch (NumberFormatException ignored) {
+                return -1;
+            }
+        }
+        return -1;
+    }
+
+    static String signerFromVariantPage(String html) {
+        if (html == null || html.isEmpty()) {
+            return "";
+        }
+        Matcher matcher = Pattern.compile(
+                "(?i)signature:\\s*([0-9a-f]{4,})").matcher(html);
+        if (!matcher.find()) {
+            return "";
+        }
+        String signer = matcher.group(1).toLowerCase(Locale.US);
+        return signer.length() > 8 ? signer.substring(0, 8) : signer;
+    }
+
+    private static String variantKind(String row) {
+        Matcher matcher = Pattern.compile(
+                "class=\"[^\"]*apkm-badge[^\"]*\"[^>]*>\\s*(BUNDLE|APK)\\s*<",
+                Pattern.CASE_INSENSITIVE).matcher(row);
+        return matcher.find() ? matcher.group(1).toUpperCase(Locale.US) : "";
+    }
+
+    private static String rowAbi(String row) {
+        Matcher matcher = Pattern.compile(
+                "(arm64-v8a|armeabi-v7a|x86_64|x86|universal)",
+                Pattern.CASE_INSENSITIVE).matcher(row);
+        return matcher.find() ? matcher.group(1).toLowerCase(Locale.US) : "";
+    }
+
+    private static String rowDpi(String row) {
+        Matcher matcher = Pattern.compile(
+                "(\\d+(?:-\\d+)?dpi|nodpi)", Pattern.CASE_INSENSITIVE)
+                .matcher(row);
+        return matcher.find() ? matcher.group(1) : "";
     }
 
     /** Returns null for a missing build, or throws when only incompatible builds exist. */

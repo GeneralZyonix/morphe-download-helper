@@ -2,6 +2,7 @@ package be.alterra.morphehelper;
 
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertFalse;
+import static org.junit.Assert.assertNotNull;
 import static org.junit.Assert.assertNull;
 import static org.junit.Assert.assertTrue;
 
@@ -27,6 +28,22 @@ public class ApkMirrorSearchTest {
                 + "<div class=\"table-cell\">" + abi + "</div>"
                 + "<div class=\"table-cell\">" + minAndroid + "</div>"
                 + "<div class=\"table-cell\">480-640dpi</div>"
+                + "</div>";
+    }
+
+    private static String typedVariantRow(String href, String abi,
+                                          String minAndroid, String code,
+                                          boolean bundle, String dpi) {
+        String badge = bundle
+                ? "<span class=\"apkm-badge success\">BUNDLE</span>"
+                : "<span class=\"apkm-badge\">APK</span>";
+        return "<div class=\"table-row\">"
+                + "<div class=\"table-cell\"><a href=\"" + href + "\">App</a>"
+                + badge
+                + "<span class=\"colorLightBlack\">" + code + "</span></div>"
+                + "<div class=\"table-cell\">" + abi + "</div>"
+                + "<div class=\"table-cell\">" + minAndroid + "</div>"
+                + "<div class=\"table-cell\">" + dpi + "</div>"
                 + "</div>";
     }
 
@@ -265,6 +282,123 @@ public class ApkMirrorSearchTest {
                 new String[]{"arm64-v8a"}, new long[]{707615136, 707615135}, 37);
 
         assertEquals(rightBuild, picked);
+    }
+
+    @Test
+    public void emptyCodesPreferTheExactAbiBundleOverAUniversalApk() throws Exception {
+        String universalBundle = "/apk/google-inc/photos/photos-8-2-1-release/"
+                + "photos-8-2-1-2-android-apk-download/";
+        String arm64Bundle = "/apk/google-inc/photos/photos-8-2-1-release/"
+                + "photos-8-2-1-3-android-apk-download/";
+        String universalApk = "/apk/google-inc/photos/photos-8-2-1-release/"
+                + "photos-8-2-1-4-android-apk-download/";
+        String newerArm64Bundle = "/apk/google-inc/photos/photos-8-2-1-release/"
+                + "photos-8-2-1-5-android-apk-download/";
+        String page = typedVariantRow(universalBundle, "universal",
+                "Android 7.0+", "52722023", true, "160-640dpi")
+                + typedVariantRow(arm64Bundle, "arm64-v8a",
+                "Android 10+", "52722023", true, "320-640dpi")
+                + typedVariantRow(universalApk, "universal",
+                "Android 7.0+", "52722023", false, "nodpi")
+                + typedVariantRow(newerArm64Bundle, "arm64-v8a",
+                "Android 10+", "52722041", true, "640dpi");
+
+        ApkMirrorSearch.Variant picked = ApkMirrorSearch.chooseVariantInfo(
+                page, "apk", new String[]{"arm64-v8a"}, new long[]{}, 36, true);
+
+        assertNotNull(picked);
+        assertEquals(arm64Bundle, picked.url);
+        assertEquals(52722023L, picked.versionCode);
+        assertTrue(picked.bundle);
+    }
+
+    @Test
+    public void emptyCodesKeepTheUniversalApkWhenSplitsAreNotAllowed()
+            throws Exception {
+        String arm64Bundle = "/apk/google-inc/photos/photos-8-2-1-release/"
+                + "photos-8-2-1-3-android-apk-download/";
+        String universalApk = "/apk/google-inc/photos/photos-8-2-1-release/"
+                + "photos-8-2-1-4-android-apk-download/";
+        String page = typedVariantRow(arm64Bundle, "arm64-v8a",
+                "Android 10+", "52722023", true, "320-640dpi")
+                + typedVariantRow(universalApk, "universal",
+                "Android 7.0+", "52722023", false, "nodpi");
+
+        ApkMirrorSearch.Variant picked = ApkMirrorSearch.chooseVariantInfo(
+                page, "apk", new String[]{"arm64-v8a"}, new long[]{}, 36, false);
+
+        assertNotNull(picked);
+        assertEquals(universalApk, picked.url);
+        assertFalse(picked.bundle);
+    }
+
+    @Test
+    public void compatibleVariantsKeepPlainApksAndBundles() {
+        String bundle = "/apk/google-inc/photos/photos-8-2-1-release/"
+                + "photos-8-2-1-3-android-apk-download/";
+        String apk = "/apk/google-inc/photos/photos-8-2-1-release/"
+                + "photos-8-2-1-4-android-apk-download/";
+        String page = typedVariantRow(bundle, "arm64-v8a", "Android 10+",
+                "52722023", true, "320-640dpi")
+                + typedVariantRow(apk, "universal", "Android 7.0+",
+                "52722023", false, "nodpi");
+
+        java.util.List<ApkMirrorSearch.Variant> variants =
+                ApkMirrorSearch.compatibleVariants(page, 36, true);
+
+        assertEquals(2, variants.size());
+        assertTrue(variants.get(0).bundle);
+        assertFalse(variants.get(1).bundle);
+    }
+
+    @Test
+    public void compatibleVariantsDropBundlesWhenSplitsAreNotAllowed() {
+        String bundle = "/apk/google-inc/photos/photos-8-2-1-release/"
+                + "photos-8-2-1-3-android-apk-download/";
+        String apk = "/apk/google-inc/photos/photos-8-2-1-release/"
+                + "photos-8-2-1-4-android-apk-download/";
+        String page = typedVariantRow(bundle, "arm64-v8a", "Android 10+",
+                "52722023", true, "320-640dpi")
+                + typedVariantRow(apk, "universal", "Android 7.0+",
+                "52722023", false, "nodpi");
+
+        java.util.List<ApkMirrorSearch.Variant> variants =
+                ApkMirrorSearch.compatibleVariants(page, 36, false);
+
+        assertEquals(1, variants.size());
+        assertFalse(variants.get(0).bundle);
+    }
+
+    @Test
+    public void sameBuildDropsVariantsWithAnotherBuildCode() {
+        ApkMirrorSearch.Variant current = new ApkMirrorSearch.Variant(
+                "/current", true, 52722023, "arm64-v8a", 29, "320-640dpi");
+        ApkMirrorSearch.Variant other = new ApkMirrorSearch.Variant(
+                "/other", true, 52722041, "arm64-v8a", 29, "640dpi");
+
+        java.util.List<ApkMirrorSearch.Variant> filtered =
+                ApkMirrorSearch.sameBuild(
+                        java.util.Arrays.asList(current, other),
+                        new long[]{}, 52722023);
+
+        assertEquals(1, filtered.size());
+        assertEquals("/current", filtered.get(0).url);
+    }
+
+    @Test
+    public void forceBaseApkIsRemovedForBundleDownloads() {
+        assertEquals("https://www.apkmirror.com/download.php?id=1&key=abc",
+                ApkMirrorSource.withoutForceBaseApk(
+                        "https://www.apkmirror.com/download.php?id=1&key=abc"
+                                + "&forcebaseapk=true"));
+        assertEquals("https://www.apkmirror.com/download.php?id=1&key=abc",
+                ApkMirrorSource.withoutForceBaseApk(
+                        "https://www.apkmirror.com/download.php?id=1"
+                                + "&forcebaseapk=true&key=abc"));
+        assertEquals("https://www.apkmirror.com/download.php?id=1",
+                ApkMirrorSource.withoutForceBaseApk(
+                        "https://www.apkmirror.com/download.php?id=1"
+                                + "?forcebaseapk=true"));
     }
 
     @Test

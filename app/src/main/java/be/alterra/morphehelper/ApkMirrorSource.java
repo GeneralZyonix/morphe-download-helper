@@ -24,6 +24,13 @@ final class ApkMirrorSource {
 
         boolean allowSplitArchive();
 
+        ApkMirrorSearch.Variant chooseVariant(String versionHtml,
+                                              String fileType, String[] abis,
+                                              long[] requestedCodes,
+                                              int deviceSdk,
+                                              boolean allowSplitArchive)
+                throws IOException;
+
         String httpGet(String url, String referer) throws IOException;
 
         void status(int resId);
@@ -173,20 +180,31 @@ final class ApkMirrorSource {
             }
             throw error;
         }
-        String variant = ApkMirrorSearch.chooseVariant(
+        ApkMirrorSearch.Variant variant = host.chooseVariant(
                 versionHtml, fileType, abis, host.versionCodes(),
-                host.deviceSdk());
-        HelperLog.info("APKMirror variant URL: " + variant);
+                host.deviceSdk(), host.allowSplitArchive());
+        HelperLog.info("APKMirror variant URL: "
+                + (variant == null ? "null" : variant.url)
+                + " code=" + (variant == null ? -1 : variant.versionCode)
+                + " bundle=" + (variant != null && variant.bundle));
         if (variant == null) {
             throw new IOException("No download variant on APKMirror");
         }
-        return variantPage(absolute(variant), pkg, version, fileType, host);
+        return variantPage(absolute(variant.url), pkg, version, fileType,
+                variant.bundle, host);
     }
 
     static File variantPage(String variantUrl, String pkg,
                             String version, String fileType,
                             Host host) throws IOException {
-        HelperLog.info("APKMirror variant page: " + variantUrl);
+        return variantPage(variantUrl, pkg, version, fileType, false, host);
+    }
+
+    static File variantPage(String variantUrl, String pkg,
+                            String version, String fileType, boolean bundle,
+                            Host host) throws IOException {
+        HelperLog.info("APKMirror variant page: " + variantUrl
+                + " bundle=" + bundle);
         host.status(R.string.download_checking_apkmirror_page);
         String html;
         try {
@@ -223,12 +241,21 @@ final class ApkMirrorSource {
             throw new IOException("APKMirror download button not found");
         }
         return keyPage(absolute(host.decodeHtml(keyUrl)), pkg, version,
-                fileType, host);
+                fileType, bundle && host.allowSplitArchive(), host);
     }
 
     static File keyPage(String keyUrl, String pkg, String version,
                         String fileType, Host host)
             throws IOException {
+        return keyPage(keyUrl, pkg, version, fileType, false, host);
+    }
+
+    static File keyPage(String keyUrl, String pkg, String version,
+                        String fileType, boolean stripForceBaseApk,
+                        Host host) throws IOException {
+        if (stripForceBaseApk) {
+            keyUrl = withoutForceBaseApk(keyUrl);
+        }
         HelperLog.info("APKMirror key page: " + keyUrl);
         host.status(R.string.download_fetching_key);
         String html;
@@ -299,6 +326,18 @@ final class ApkMirrorSource {
                     + candidate);
             return null;
         }
+    }
+
+    static String withoutForceBaseApk(String url) {
+        if (url == null || url.isEmpty()) {
+            return url;
+        }
+        String result = url.replaceAll(
+                "(?i)([?&])forcebaseapk=[^&]*&?", "$1");
+        result = result.replace("?&", "?")
+                .replace("&&", "&")
+                .replaceAll("[?&]$", "");
+        return result;
     }
 
     private static String forceBaseApkUrl(String url, String fileType,
