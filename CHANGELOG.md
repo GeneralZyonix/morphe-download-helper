@@ -19,6 +19,18 @@ and your patches are not affected.
 The full steps are in [SIGNING.md](SIGNING.md). Include this notice in stable
 release notes until the migration is complete.
 
+## [3.5-rc.2] - 2026-12-06
+
+<!-- prerelease -->
+Second release candidate. 3.4 remains the latest stable release. Fixes
+scrolling in the APK variant picker.
+
+### Fixed
+
+- The variant picker now uses a scrollable Material dialog instead of a
+  draggable bottom sheet, so vertical swipes scroll the variant list instead of
+  moving the window. Cancel and back still dismiss the picker.
+
 ## [3.5-rc.1] - 2026-12-06
 
 <!-- prerelease -->

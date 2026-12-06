@@ -55,13 +55,13 @@ import android.widget.ScrollView;
 import android.widget.TextView;
 import android.widget.Toast;
 
+import androidx.appcompat.app.AlertDialog;
 import androidx.core.content.FileProvider;
 import androidx.core.view.ViewCompat;
 import androidx.core.view.WindowInsetsCompat;
+import androidx.core.widget.NestedScrollView;
 
-import com.google.android.material.bottomsheet.BottomSheetBehavior;
-import com.google.android.material.bottomsheet.BottomSheetDialog;
-import com.google.android.material.button.MaterialButton;
+
 
 import org.json.JSONArray;
 import org.json.JSONException;
@@ -594,7 +594,7 @@ public class DownloadActivity extends Activity {
     /** Whether Morphe accepts split archives (XAPK/APKS) for this request. */
     private boolean allowSplitArchive;
     /** The APKMirror variant picker, dismissed with the activity. */
-    private BottomSheetDialog variantPickerDialog;
+    private AlertDialog variantPickerDialog;
 
     /** True when Morphe's resolver points at a GitHub release for this request. */
     private boolean githubResolverHint;
@@ -7531,25 +7531,9 @@ public class DownloadActivity extends Activity {
                 return;
             }
             ThemePalette theme = ThemeManager.palette(this);
-            BottomSheetDialog dialog = new BottomSheetDialog(this);
-            variantPickerDialog = dialog;
-
             LinearLayout content = new LinearLayout(this);
             content.setOrientation(LinearLayout.VERTICAL);
-            content.setPadding(dp(20), dp(12), dp(20), dp(20));
-            content.setBackground(M3Ui.card(this, theme));
-
-            View grab = new View(this);
-            grab.setBackground(rounded(theme.border, 2));
-            LinearLayout.LayoutParams grabParams = new LinearLayout.LayoutParams(
-                    dp(44), dp(4));
-            grabParams.gravity = Gravity.CENTER_HORIZONTAL;
-            grabParams.bottomMargin = dp(16);
-            content.addView(grab, grabParams);
-
-            TextView title = M3Ui.text(this,
-                    getString(R.string.variant_picker_title), 22, theme.text, 600);
-            content.addView(title);
+            content.setPadding(dp(20), dp(4), dp(20), dp(4));
 
             TextView subtitle = M3Ui.text(this,
                     getString(R.string.variant_picker_subtitle,
@@ -7557,20 +7541,15 @@ public class DownloadActivity extends Activity {
                             requestVersion == null ? "" : requestVersion,
                             "APKMirror"),
                     13, theme.muted, 400);
-            subtitle.setPadding(0, dp(3), 0, dp(14));
+            subtitle.setPadding(0, dp(2), 0, dp(14));
             content.addView(subtitle);
 
-            ScrollView scroll = new ScrollView(this);
+            NestedScrollView scroll = new NestedScrollView(this);
+            scroll.setFillViewport(true);
             LinearLayout rows = new LinearLayout(this);
             rows.setOrientation(LinearLayout.VERTICAL);
             List<LinearLayout> rowViews = new ArrayList<>();
             List<RadioButton> radios = new ArrayList<>();
-
-            MaterialButton download = M3Ui.materialButton(this, theme,
-                    getString(R.string.variant_picker_download),
-                    M3Ui.ButtonStyle.FILLED);
-            download.setEnabled(true);
-            final MaterialButton[] downloadRef = {download};
 
             for (ApkMirrorSearch.Variant variant : variants) {
                 boolean isRecommended = variant.url.equals(recommended.url);
@@ -7643,7 +7622,6 @@ public class DownloadActivity extends Activity {
                         rowViews.get(i).setBackground(
                                 variantRowBackground(theme, active));
                     }
-                    downloadRef[0].setEnabled(true);
                 });
                 rowViews.add(row);
                 radios.add(radio);
@@ -7656,51 +7634,42 @@ public class DownloadActivity extends Activity {
                 row.setLayoutParams(rowParams);
             }
 
-            scroll.addView(rows, new FrameLayout.LayoutParams(
-                    ViewGroup.LayoutParams.MATCH_PARENT,
-                    ViewGroup.LayoutParams.WRAP_CONTENT));
             TextView note = M3Ui.text(this,
                     getString(R.string.variant_picker_note), 11, theme.muted, 400);
             note.setLineSpacing(dp(2), 1f);
             note.setPadding(0, dp(2), 0, dp(12));
             rows.addView(note);
+            scroll.addView(rows, new FrameLayout.LayoutParams(
+                    ViewGroup.LayoutParams.MATCH_PARENT,
+                    ViewGroup.LayoutParams.WRAP_CONTENT));
 
+            int pickerScrollHeight = Math.min(dp(430),
+                    Math.max(dp(180), getResources()
+                            .getDisplayMetrics().heightPixels - dp(300)));
             content.addView(scroll, new LinearLayout.LayoutParams(
-                    ViewGroup.LayoutParams.MATCH_PARENT, dp(430)));
+                    ViewGroup.LayoutParams.MATCH_PARENT, pickerScrollHeight));
 
             TextView apkMirrorOnly = M3Ui.text(this,
                     getString(R.string.variant_picker_apkmirror_only),
                     11, theme.muted, 400);
             apkMirrorOnly.setLineSpacing(dp(2), 1f);
-            apkMirrorOnly.setPadding(0, 0, 0, dp(12));
+            apkMirrorOnly.setPadding(0, dp(4), 0, dp(4));
             content.addView(apkMirrorOnly);
 
-            LinearLayout buttons = new LinearLayout(this);
-            buttons.setOrientation(LinearLayout.HORIZONTAL);
-            MaterialButton cancel = M3Ui.outlinedButton(this, theme,
-                    getString(R.string.common_cancel), 0, 0);
-            LinearLayout.LayoutParams cancelParams = new LinearLayout.LayoutParams(
-                    0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f);
-            cancelParams.setMarginEnd(dp(8));
-            buttons.addView(cancel, cancelParams);
-            buttons.addView(download, new LinearLayout.LayoutParams(
-                    0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
-            content.addView(buttons);
-
-            cancel.setOnClickListener(v -> {
-                confirmed.set(false);
-                selected.set(null);
-                finish.run();
-                dialog.dismiss();
-            });
-            download.setOnClickListener(v -> {
-                if (selected.get() == null) {
-                    return;
-                }
-                confirmed.set(true);
-                finish.run();
-                dialog.dismiss();
-            });
+            AlertDialog dialog = ThemeManager.dialog(this)
+                    .setTitle(R.string.variant_picker_title)
+                    .setView(content)
+                    .setNegativeButton(R.string.common_cancel, (d, w) -> {
+                        selected.set(null);
+                        finish.run();
+                    })
+                    .setPositiveButton(R.string.variant_picker_download,
+                            (d, w) -> {
+                                confirmed.set(true);
+                                finish.run();
+                            })
+                    .create();
+            variantPickerDialog = dialog;
             dialog.setOnDismissListener(d -> {
                 variantPickerDialog = null;
                 if (!confirmed.get()) {
@@ -7708,9 +7677,6 @@ public class DownloadActivity extends Activity {
                 }
                 finish.run();
             });
-            dialog.setContentView(content);
-            dialog.setOnShowListener(d -> dialog.getBehavior()
-                    .setState(BottomSheetBehavior.STATE_EXPANDED));
             dialog.show();
         });
 
