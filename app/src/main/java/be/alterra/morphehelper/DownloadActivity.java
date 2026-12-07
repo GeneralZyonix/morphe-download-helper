@@ -2380,6 +2380,7 @@ public class DownloadActivity extends Activity {
                 if(window.__mhApkCubeKey===key)return;
                 window.__mhApkCubeKey=key;
                 window.__mhApkCubePageKey=key;
+                window.__mhHoldHighlighted=false;
                 if(window.__mhApkCubeTimer)clearInterval(window.__mhApkCubeTimer);
                 if(window.__mhApkCubeClickTimer)clearInterval(window.__mhApkCubeClickTimer);
                 window.__mhApkCubeTimer=null;
@@ -2838,6 +2839,7 @@ public class DownloadActivity extends Activity {
         webChallenge = challenge;
         if (challenge) {
             if ("apkcube".equals(webSource)) {
+                highlightApkCubeHold();
                 applyVerificationHintCopy("apkcube-verification");
             }
             logWebFlowState("CHALLENGE", "");
@@ -2871,6 +2873,46 @@ public class DownloadActivity extends Activity {
                 scheduleAdBlockRetry(uptodownWebView);
             }
         }
+    }
+
+    /**
+     * When APKCube shows its press-and-hold check, scroll the control into view
+     * and pulse an outline around it. The hold itself stays a real user touch;
+     * this only makes the target easier to find.
+     */
+    private void highlightApkCubeHold() {
+        if (uptodownWebView == null) {
+            return;
+        }
+        uptodownWebView.evaluateJavascript("""
+                (function(){
+                  if(window.__mhHoldHighlighted)return;
+                  var pattern=/(hold to verify|press and hold|hold the button|ingedrukt|pulsado|maintenez|gedr|tutun)/i;
+                  var nodes=document.querySelectorAll('button,[role="button"],a,div,span');
+                  var best=null;
+                  var bestArea=0;
+                  for(var i=0;i<nodes.length;i++){
+                    var node=nodes[i];
+                    var label=(node.innerText||'').trim();
+                    if(!label||label.length>100||!pattern.test(label))continue;
+                    var rect=node.getBoundingClientRect();
+                    if(rect.width<=0||rect.height<=0)continue;
+                    var area=rect.width*rect.height;
+                    if(!best||area<bestArea){best=node;bestArea=area;}
+                  }
+                  if(!best)return;
+                  window.__mhHoldHighlighted=true;
+                  best.scrollIntoView({block:'center',behavior:'smooth'});
+                  best.classList.add('mh-hold-highlight');
+                  if(!document.getElementById('mh-hold-style')){
+                    var style=document.createElement('style');
+                    style.id='mh-hold-style';
+                    style.textContent='@keyframes mh-hold-pulse{0%,100%{outline-color:#ffb300;box-shadow:0 0 0 0 rgba(255,179,0,.55)}50%{outline-color:#ffe082;box-shadow:0 0 0 12px rgba(255,179,0,0)}}.mh-hold-highlight{outline:4px solid #ffb300!important;outline-offset:4px!important;border-radius:12px!important;animation:mh-hold-pulse 1.2s ease-in-out infinite!important;}';
+                    (document.head||document.documentElement).appendChild(style);
+                  }
+                })();
+                """, null);
+        HelperLog.info("APKCube hold target highlighted");
     }
 
     private void showVerificationHintNow() {

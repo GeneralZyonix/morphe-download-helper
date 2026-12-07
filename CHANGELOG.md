@@ -19,6 +19,18 @@ and your patches are not affected.
 The full steps are in [SIGNING.md](SIGNING.md). Include this notice in stable
 release notes until the migration is complete.
 
+## [3.5-rc.5] - 2026-12-07
+
+<!-- prerelease -->
+Fifth release candidate. 3.4 remains the latest stable release. Makes
+APKCube's press-and-hold verification easier to find.
+
+### Changed
+
+- When APKCube asks for a press-and-hold check, the helper scrolls the hold
+  control into view and pulses a yellow outline around it. The hold remains a
+  real user touch; the helper does not bypass the verification.
+
 ## [3.5-rc.4] - 2026-12-07
 
 <!-- prerelease -->
