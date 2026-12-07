@@ -2991,6 +2991,20 @@ public class DownloadActivity extends Activity {
                     || lower.contains("/download/")
                     || lower.contains("download.php")) {
                 HelperLog.info("APKCube captured " + url);
+                String capturedVersion =
+                        SourceProbeRules.apkCubeVersionFromUrl(url);
+                if (!capturedVersion.isEmpty()
+                        && !SourceProbeRules.versionsMatch(
+                        capturedVersion, uptodownVersion)) {
+                    HelperLog.info("APKCube filename version "
+                            + capturedVersion + " != requested "
+                            + uptodownVersion + "; rejecting before download");
+                    uptodownHandled = true;
+                    rejectWebBuild("apkcube",
+                            getString(R.string.download_apkcube_version_mismatch,
+                                    capturedVersion, uptodownVersion));
+                    return true;
+                }
                 handleUptodownDownload(url);
                 return true;
             }
@@ -6232,6 +6246,10 @@ public class DownloadActivity extends Activity {
             if (report != null && report.hasTimeoutFailure()) {
                 throw new IOException(
                         getString(R.string.download_error_source_timeout));
+            }
+            if (allowSplitArchive) {
+                throw new IOException(
+                        getString(R.string.download_error_no_matching_version));
             }
             throw new IOException(
                     getString(R.string.download_error_no_standalone_apk));

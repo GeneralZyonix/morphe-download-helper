@@ -71,6 +71,20 @@ public class SourceProbeRulesTest {
     }
 
     @Test
+    public void apkCubeCapturedFilenameVersionIsExtracted() {
+        String signed = "https://files.apkcf.com/f/token?e=1796175699"
+                + "&response-content-disposition=attachment%3B%20filename%3D"
+                + "%2217TRACK-Package-Tracker_3.1.6988_apkcube.apks%22%3B"
+                + "&t=application%2Foctet-stream";
+        assertEquals("3.1.6988", SourceProbeRules.apkCubeVersionFromUrl(signed));
+        assertTrue(SourceProbeRules.versionsMatch("3.1.6988", "3.1.6988"));
+        assertTrue(SourceProbeRules.versionsMatch("v3.1.6988", "3.1.6988"));
+        assertFalse(SourceProbeRules.versionsMatch("3.1.6988", "3.1.6896.1"));
+        assertEquals("", SourceProbeRules.apkCubeVersionFromUrl(
+                "https://files.apkcf.com/f/token?filename=app.apks"));
+    }
+
+    @Test
     public void splitArchiveNamesAreRecognized() {
         assertTrue(SourceProbeRules.isSplitArchiveName("app.apks"));
         assertTrue(SourceProbeRules.isSplitArchiveName("app.xapk"));

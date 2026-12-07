@@ -526,6 +526,8 @@
     <string name="download_error_apkcube_not_found">APKCube kon deze app niet vinden.</string>
     <string name="download_error_uptodown_latest">Uptodown heeft alleen %1$s; gevraagd is %2$s.</string>
     <string name="download_error_uptodown_requested">Uptodown vermeldt de gevraagde versie (%1$s) niet. De pagina zou de nieuwste versie openen, dus de helper heeft hem overgeslagen.</string>
+    <string name="download_error_no_matching_version">Geen enkele bron had de gevraagde versie en build. Sommige bronnen hebben alleen een nieuwere of andere release.</string>
+    <string name="download_apkcube_version_mismatch">APKCube heeft alleen versie %1$s; %2$s was gevraagd.</string>
     <string name="download_error_no_standalone_apk">Er is geen losstaande APK gevonden. Sommige bronnen hebben alleen splitbundels (APKS/XAPK), maar Morphe vroeg om een APK.</string>
     <string name="download_retry_resume">Verbinding verbroken. Hervatten (%1$d/%2$d)…</string>
     <string name="download_downloading_from">Downloaden vanaf %1$s…</string>

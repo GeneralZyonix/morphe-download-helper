@@ -530,6 +530,8 @@
     <string name="download_error_apkcube_not_found">APKCube bu uygulamayı bulamadı.</string>
     <string name="download_error_uptodown_latest">Uptodown yalnızca %1$s sürümünü sunuyor; istenen %2$s.</string>
     <string name="download_error_uptodown_requested">Uptodown istenen sürümü (%1$s) listelemiyor. Sayfası en son sürümü açacağı için yardımcı bu kaynağı atladı.</string>
+    <string name="download_error_no_matching_version">Hiçbir kaynak istenen sürüm ve derlemeye sahip değildi. Bazı kaynaklar yalnızca daha yeni veya farklı bir sürüm sunar.</string>
+    <string name="download_apkcube_version_mismatch">APKCube yalnızca %1$s sürümüne sahip; %2$s istendi.</string>
     <string name="download_error_no_standalone_apk">Bağımsız bir APK bulunamadı. Bazı kaynaklar yalnızca bölünmüş paketler (APKS/XAPK) sunuyor olabilir, ancak Morphe bir APK istedi.</string>
     <string name="download_retry_resume">Bağlantı kesildi. Devam ediliyor (%1$d/%2$d)…</string>
     <string name="download_downloading_from">%1$s kaynağından indiriliyor…</string>

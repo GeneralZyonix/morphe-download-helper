@@ -573,6 +573,8 @@
     <string name="download_error_uptodown_latest">Uptodown only has %1$s; requested %2$s.</string>
     <string name="download_error_uptodown_requested">Uptodown did not list the requested version (%1$s). Its page would open the latest build, so the helper skipped it.</string>
     <string name="download_error_no_standalone_apk">No standalone APK was found. Some sources may only offer split bundles (APKS/XAPK), but Morphe requested an APK.</string>
+    <string name="download_error_no_matching_version">No source had the requested version and build. Some sources may only list a newer or different release.</string>
+    <string name="download_apkcube_version_mismatch">APKCube only has version %1$s; %2$s was requested.</string>
     <string name="download_error_source_timeout">A source found the file, but the download timed out. Try Wi-Fi, a VPN, or another source.</string>
     <string name="download_retry_resume">Connection lost. Resuming (%1$d/%2$d)…</string>
     <string name="download_downloading_from">Downloading from %1$s…</string>

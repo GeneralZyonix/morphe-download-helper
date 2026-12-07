@@ -19,6 +19,21 @@ and your patches are not affected.
 The full steps are in [SIGNING.md](SIGNING.md). Include this notice in stable
 release notes until the migration is complete.
 
+## [3.5-rc.4] - 2026-12-07
+
+<!-- prerelease -->
+Fourth release candidate. 3.4 remains the latest stable release. Improves
+diagnostics when the exact requested build is unavailable.
+
+### Fixed
+
+- APKCube now reads the app version from the captured download filename and
+  rejects a different build before downloading it, instead of downloading the
+  whole file and failing validation afterwards.
+- When split archives are allowed, a failed APK request now says that no source
+  had the requested version and build instead of incorrectly claiming Morphe
+  required a standalone APK.
+
 ## [3.5-rc.3] - 2026-12-06
 
 <!-- prerelease -->

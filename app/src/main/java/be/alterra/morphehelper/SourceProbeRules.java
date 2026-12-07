@@ -1,6 +1,9 @@
 package be.alterra.morphehelper;
 
+import java.net.URLDecoder;
 import java.util.Locale;
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
 
 /** Small, testable rules used by the fast source probes. */
 final class SourceProbeRules {
@@ -108,6 +111,50 @@ final class SourceProbeRules {
                 || parameters.contains(".xapk")
                 || parameters.contains(".apks")
                 || parameters.contains(".apkm"));
+    }
+
+    /**
+     * Reads the app version embedded in an APKCube captured filename, such as
+     * {@code 17TRACK-Package-Tracker_3.1.6988_apkcube.apks}. Returns an empty
+     * string when the URL carries no dotted version.
+     */
+    static String apkCubeVersionFromUrl(String url) {
+        if (url == null || url.isEmpty()) {
+            return "";
+        }
+        String decoded;
+        try {
+            decoded = URLDecoder.decode(url, "UTF-8");
+        } catch (Exception ignored) {
+            decoded = url;
+        }
+        Matcher filename = Pattern.compile(
+                "(?i)filename\\*?=(?:UTF-8'')?\"?([^\";?&]+)")
+                .matcher(decoded);
+        if (!filename.find()) {
+            return "";
+        }
+        Matcher version = Pattern.compile("(\\d+(?:\\.\\d+)+)")
+                .matcher(filename.group(1));
+        return version.find() ? version.group(1) : "";
+    }
+
+    /** True when two version labels match, ignoring a leading v and case. */
+    static boolean versionsMatch(String first, String second) {
+        String a = normalizeVersion(first);
+        String b = normalizeVersion(second);
+        return a.isEmpty() || b.isEmpty() || a.equalsIgnoreCase(b);
+    }
+
+    private static String normalizeVersion(String value) {
+        if (value == null) {
+            return "";
+        }
+        String result = value.trim();
+        while (result.startsWith("v") || result.startsWith("V")) {
+            result = result.substring(1);
+        }
+        return result;
     }
 
     /**

@@ -530,6 +530,8 @@
     <string name="download_error_apkcube_not_found">APKCube no pudo encontrar esta aplicación.</string>
     <string name="download_error_uptodown_latest">Uptodown solo tiene %1$s; se solicitó %2$s.</string>
     <string name="download_error_uptodown_requested">Uptodown no muestra la versión solicitada (%1$s). Su página abriría la última versión, así que el ayudante la omitió.</string>
+    <string name="download_error_no_matching_version">Ninguna fuente tenía la versión y compilación solicitadas. Algunas fuentes solo ofrecen una versión más reciente o diferente.</string>
+    <string name="download_apkcube_version_mismatch">APKCube solo tiene la versión %1$s; se solicitó %2$s.</string>
     <string name="download_error_no_standalone_apk">No se encontró un APK independiente. Algunas fuentes solo ofrecen paquetes divididos (APKS/XAPK), pero Morphe solicitó un APK.</string>
     <string name="download_retry_resume">Conexión perdida. Reanudando (%1$d/%2$d)…</string>
     <string name="download_downloading_from">Descargando desde %1$s…</string>
