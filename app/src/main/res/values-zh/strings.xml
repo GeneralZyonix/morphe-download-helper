@@ -19,7 +19,7 @@
     <string name="common_skipped">已跳过</string>
 
     <!-- Launcher screen. -->
-    <string name="main_subtitle">APK download helper for Morphe</string>
+    <string name="main_subtitle">用于 Morphe 的 APK 下载助手</string>
     <string name="main_hero_kicker">随时就绪</string>
     <string name="main_hero_title">获取原版 APK。</string>
     <string name="main_hero_body">Morphe 负责打补丁，助手负责找到正确的版本并交过去。</string>
@@ -574,6 +574,8 @@
     <string name="download_error_uptodown_latest">Uptodown 只有 %1$s；请求的是 %2$s。</string>
     <string name="download_error_uptodown_requested">Uptodown 未列出请求的版本（%1$s）。其页面会打开最新版本，因此助手已跳过它。</string>
     <string name="download_error_no_standalone_apk">未找到独立 APK。某些来源可能只提供分包（APKS/XAPK），但 Morphe 请求的是 APK。</string>
+    <string name="download_error_no_matching_version">没有任何来源提供所请求的版本和构建。某些来源可能只列出较新或其他版本。</string>
+    <string name="download_apkcube_version_mismatch">APKCube 只有版本 %1$s；请求的是 %2$s。</string>
     <string name="download_error_source_timeout">某个来源找到了文件，但下载超时。请尝试 Wi-Fi、VPN 或其他来源。</string>
     <string name="download_retry_resume">连接已断开。正在恢复（%1$d/%2$d）…</string>
     <string name="download_downloading_from">正在从 %1$s 下载…</string>
