@@ -57,6 +57,12 @@ final class GitHubReleaseResolver {
 
     static List<Candidate> search(String appName, String pkg, String version,
                                   String fileType, String[] abis) throws IOException {
+        return search(appName, pkg, version, fileType, abis, true);
+    }
+
+    static List<Candidate> search(String appName, String pkg, String version,
+                                  String fileType, String[] abis,
+                                  boolean allowPlainFallback) throws IOException {
         Set<String> repos = new LinkedHashSet<>();
         // Search the package name in READMEs and the app name in repository
         // names together. Apps distributed only on GitHub often mention the
@@ -103,7 +109,8 @@ final class GitHubReleaseResolver {
                 continue;
             }
             try {
-                candidates.addAll(findInRepo(repo, version, fileType, abis));
+                candidates.addAll(findInRepo(repo, version, fileType, abis,
+                        "", allowPlainFallback));
             } catch (Exception error) {
                 HelperLog.error("GitHub repo lookup failed: " + repo, error);
             }
@@ -121,6 +128,12 @@ final class GitHubReleaseResolver {
 
     static List<Candidate> findInRepo(String repo, String version, String fileType,
                                       String[] abis, String assetFilter) throws IOException {
+        return findInRepo(repo, version, fileType, abis, assetFilter, true);
+    }
+
+    static List<Candidate> findInRepo(String repo, String version, String fileType,
+                                      String[] abis, String assetFilter,
+                                      boolean allowPlainFallback) throws IOException {
         ReleaseRepo target = ReleaseRepo.parse(repo);
         if (target == null) {
             throw new IOException("Invalid repository: " + repo);
@@ -150,7 +163,7 @@ final class GitHubReleaseResolver {
                 continue;
             }
             Candidate candidate = assetFor(release, target.canonical, fileType, abis,
-                    filter, target.kind);
+                    filter, target.kind, allowPlainFallback);
             if (candidate != null) {
                 candidates.add(candidate);
                 if (noVersion(version)) {
@@ -164,6 +177,13 @@ final class GitHubReleaseResolver {
     static Candidate assetFor(JSONObject release, String repo, String fileType,
                                       String[] abis, String assetFilter,
                                       ReleaseRepo.Kind kind) {
+        return assetFor(release, repo, fileType, abis, assetFilter, kind, true);
+    }
+
+    static Candidate assetFor(JSONObject release, String repo, String fileType,
+                                      String[] abis, String assetFilter,
+                                      ReleaseRepo.Kind kind,
+                                      boolean allowPlainFallback) {
         JSONArray assets;
         if (kind == ReleaseRepo.Kind.GITLAB) {
             JSONObject group = release.optJSONObject("assets");
@@ -184,6 +204,9 @@ final class GitHubReleaseResolver {
             order = new String[]{"apkm", "apks", "xapk", "apk"};
         } else {
             order = new String[]{"apk", "apks", "xapk", "apkm"};
+        }
+        if (!allowPlainFallback && SplitSearchPlan.isSplitType(requested)) {
+            order = withoutPlainApk(order);
         }
 
         for (String extension : order) {
@@ -349,6 +372,23 @@ final class GitHubReleaseResolver {
             }
             return body;
         }
+    }
+
+    private static String[] withoutPlainApk(String[] order) {
+        int count = 0;
+        for (String extension : order) {
+            if (!"apk".equals(extension)) {
+                count++;
+            }
+        }
+        String[] splitOnly = new String[count];
+        int kept = 0;
+        for (String extension : order) {
+            if (!"apk".equals(extension)) {
+                splitOnly[kept++] = extension;
+            }
+        }
+        return splitOnly;
     }
 }
 

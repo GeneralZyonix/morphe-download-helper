@@ -2,6 +2,7 @@ package be.alterra.morphehelper;
 
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertNotNull;
+import static org.junit.Assert.assertNull;
 import static org.junit.Assert.assertTrue;
 
 import org.json.JSONObject;
@@ -95,6 +96,37 @@ public class GitHubReleaseResolverTest {
         GitHubReleaseResolver.Candidate candidate =
                 GitHubReleaseResolver.assetFor(release, "owner/repo", "xapk",
                         ARM64, "", ReleaseRepo.Kind.GITHUB);
+        assertNotNull(candidate);
+        assertEquals("xapk", candidate.fileType);
+    }
+
+    @Test
+    public void splitPassIgnoresAPlainApkWhenNoSplitAssetExists() throws Exception {
+        JSONObject release = new JSONObject(
+                "{\"tag_name\":\"v1.0.0\",\"assets\":["
+                        + "{\"name\":\"App-1.0.0.apk\","
+                        + "\"browser_download_url\":\"https://example.com/app.apk\"}]}");
+        assertNull(GitHubReleaseResolver.assetFor(
+                release, "owner/repo", "xapk", ARM64, "",
+                ReleaseRepo.Kind.GITHUB, false));
+        GitHubReleaseResolver.Candidate plain = GitHubReleaseResolver.assetFor(
+                release, "owner/repo", "xapk", ARM64, "",
+                ReleaseRepo.Kind.GITHUB, true);
+        assertNotNull(plain);
+        assertEquals("apk", plain.fileType);
+    }
+
+    @Test
+    public void splitPassStillPrefersTheSplitAsset() throws Exception {
+        JSONObject release = new JSONObject(
+                "{\"tag_name\":\"v1.0.0\",\"assets\":["
+                        + "{\"name\":\"App-1.0.0.apk\","
+                        + "\"browser_download_url\":\"https://example.com/app.apk\"},"
+                        + "{\"name\":\"App-1.0.0.xapk\","
+                        + "\"browser_download_url\":\"https://example.com/app.xapk\"}]}");
+        GitHubReleaseResolver.Candidate candidate = GitHubReleaseResolver.assetFor(
+                release, "owner/repo", "apks", ARM64, "",
+                ReleaseRepo.Kind.GITHUB, false);
         assertNotNull(candidate);
         assertEquals("xapk", candidate.fileType);
     }

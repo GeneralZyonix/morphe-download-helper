@@ -541,6 +541,19 @@ final class ApkMirrorSearch {
                                      String[] abis, long[] requestedCodes,
                                      int deviceSdk, boolean allowSplitArchive)
             throws IOException {
+        return chooseVariantInfo(versionHtml, fileType, abis, requestedCodes,
+                deviceSdk, allowSplitArchive, true);
+    }
+
+    /**
+     * Same selection as the six-argument method. A split request with
+     * {@code allowPlainFallback} false returns null when the page has no bundle.
+     */
+    static Variant chooseVariantInfo(String versionHtml, String fileType,
+                                     String[] abis, long[] requestedCodes,
+                                     int deviceSdk, boolean allowSplitArchive,
+                                     boolean allowPlainFallback)
+            throws IOException {
         if (versionHtml == null || versionHtml.isEmpty()) {
             return null;
         }
@@ -647,16 +660,25 @@ final class ApkMirrorSearch {
         } else {
             if (bundleExactAbi != null) return bundleExactAbi;
             if (bundleExact != null) return bundleExact;
-            if (plainApkExactAbi != null) return plainApkExactAbi;
-            if (plainApkExact != null) return plainApkExact;
+            if (allowPlainFallback && plainApkExactAbi != null) return plainApkExactAbi;
+            if (allowPlainFallback && plainApkExact != null) return plainApkExact;
             if (wantsExactBuild && sawVersionCode && !exactBundle) {
                 noMatchingVariant(rejectedMinSdk, sawCompatible, deviceSdk);
                 return null;
             }
             if (bundleAbi != null) return bundleAbi;
             if (bundle != null) return bundle;
-            if (plainApkAbi != null) return plainApkAbi;
-            if (plainApk != null) return plainApk;
+            if (allowPlainFallback && plainApkAbi != null) return plainApkAbi;
+            if (allowPlainFallback && plainApk != null) return plainApk;
+        }
+        if (!allowPlainFallback && SplitSearchPlan.isSplitType(fileType)) {
+            if (fallback != null && fallback.bundle) {
+                return fallback;
+            }
+            if (fallback == null && rejectedMinSdk != Integer.MAX_VALUE) {
+                throw new IncompatibleVariantException(rejectedMinSdk, deviceSdk);
+            }
+            return null;
         }
         if (fallback == null && rejectedMinSdk != Integer.MAX_VALUE) {
             throw new IncompatibleVariantException(rejectedMinSdk, deviceSdk);

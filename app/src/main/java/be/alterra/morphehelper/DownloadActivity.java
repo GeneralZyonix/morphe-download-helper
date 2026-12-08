@@ -132,6 +132,9 @@ import okhttp3.ResponseBody;
  *   <li>Try APKPure as a last resort.</li>
  * </ol>
  *
+ * <p>A split request asks every open source for a split archive before a
+ * plain APK is accepted.</p>
+ *
  * <p>Uptodown is handled in an embedded WebView because its download endpoint uses
  * Cloudflare Turnstile. If nothing is found, the activity returns {@link #RESULT_CANCELED}
  * and Morphe shows its own manual download button.</p>
@@ -531,6 +534,8 @@ public class DownloadActivity extends Activity {
                 public void handoffToWeb(String url, String pkg,
                                          String version, String fileType)
                         throws IOException {
+                    refusePlain(fileType,
+                            "APKMirror web flow deferred until split sources are checked");
                     handoffToApkMirrorWeb(url, pkg, version, fileType);
                 }
 
@@ -593,6 +598,8 @@ public class DownloadActivity extends Activity {
 
     /** Whether Morphe accepts split archives (XAPK/APKS) for this request. */
     private boolean allowSplitArchive;
+    /** First pass of a split request refuses a plain APK. */
+    private SplitSearchPlan.Pass splitPass = SplitSearchPlan.Pass.PLAIN;
     /** The APKMirror variant picker, dismissed with the activity. */
     private AlertDialog variantPickerDialog;
 
@@ -5567,10 +5574,12 @@ public class DownloadActivity extends Activity {
 
     private File downloadFromGitHubSearch(String pkg, String version, String fileType,
                                            String[] abis) throws IOException {
+        boolean allowPlain = acceptPlainApk(fileType);
         List<GitHubReleaseResolver.Candidate> candidates =
-                GitHubReleaseResolver.search(requestedAppName, pkg, version, fileType, abis);
+                GitHubReleaseResolver.search(requestedAppName, pkg, version, fileType, abis,
+                        allowPlain);
         if (candidates.isEmpty()) {
-            throw new IOException("No matching GitHub release found");
+            missGitHub(allowPlain, "No matching GitHub release found");
         }
         IOException last = null;
         for (GitHubReleaseResolver.Candidate candidate : candidates) {
@@ -5981,6 +5990,9 @@ public class DownloadActivity extends Activity {
                     getString(R.string.source_detail_resolver_github));
             return file;
         } catch (Exception failed) {
+            if (noteIfPlainDeferred(failed)) {
+                return null;
+            }
             HelperLog.error("GitHub resolver release failed", failed);
             markSource(SourceSettings.FALLBACK, false, failed.getMessage());
             return null;
@@ -6006,8 +6018,10 @@ public class DownloadActivity extends Activity {
                         GitHubAppStore.displayName(remembered.repo));
                 return file;
             } catch (Exception error) {
-                HelperLog.error("Remembered GitHub repo failed", error);
-                markSource(SourceSettings.GITHUB, false, error.getMessage());
+                if (!noteIfPlainDeferred(error)) {
+                    HelperLog.error("Remembered GitHub repo failed", error);
+                    markSource(SourceSettings.GITHUB, false, error.getMessage());
+                }
             }
         }
 
@@ -6031,8 +6045,10 @@ public class DownloadActivity extends Activity {
                     getString(R.string.source_detail_automatic_search));
             return file;
         } catch (Exception error) {
-            HelperLog.error("Automatic GitHub search failed", error);
-            markSource(SourceSettings.GITHUB, false, error.getMessage());
+            if (!noteIfPlainDeferred(error)) {
+                HelperLog.error("Automatic GitHub search failed", error);
+                markSource(SourceSettings.GITHUB, false, error.getMessage());
+            }
         }
         return null;
     }
@@ -6040,11 +6056,12 @@ public class DownloadActivity extends Activity {
     private File downloadFromRememberedGitHub(GitHubAppStore.Entry entry, String pkg,
                                                String version, String fileType,
                                                String[] abis) throws IOException {
+        boolean allowPlain = acceptPlainApk(fileType);
         List<GitHubReleaseResolver.Candidate> candidates =
                 GitHubReleaseResolver.findInRepo(entry.repo, version, fileType, abis,
-                        entry.assetFilter);
+                        entry.assetFilter, allowPlain);
         if (candidates.isEmpty()) {
-            throw new IOException("No matching release in "
+            missGitHub(allowPlain, "No matching release in "
                     + GitHubAppStore.displayName(entry.repo));
         }
         IOException last = null;
@@ -6077,6 +6094,11 @@ public class DownloadActivity extends Activity {
         if (entry == null || !entry.enabled) {
             markSource(ManualLinkStore.SOURCE_KEY, false,
                     getString(R.string.source_detail_manual_link_missing));
+            return null;
+        }
+        if (SplitSearchPlan.isPlainApkUrl(entry.url)
+                && skipPlainSource(fileType,
+                "Manual plain APK deferred until split sources are checked")) {
             return null;
         }
         pendingSourceKey = ManualLinkStore.SOURCE_KEY;
@@ -6126,6 +6148,9 @@ public class DownloadActivity extends Activity {
                     GitHubAppStore.displayName(entry.repo));
             return file;
         } catch (Exception error) {
+            if (noteIfPlainDeferred(error)) {
+                return null;
+            }
             HelperLog.error("User GitHub repo failed", error);
             markSource(GitHubAppStore.SOURCE_KEY, false, error.getMessage());
             return null;
@@ -6187,6 +6212,80 @@ public class DownloadActivity extends Activity {
             startApiSourceProbes(pkg, version, codes, fileType, false);
         }
 
+        List<SplitSearchPlan.Pass> passes = SplitSearchPlan.passes(fileType);
+        SplitSearchPlan.Pass savedPass = splitPass;
+        try {
+            for (int passIndex = 0; passIndex < passes.size(); passIndex++) {
+                splitPass = passes.get(passIndex);
+                if (passIndex > 0) {
+                    HelperLog.info("No split archive in the open sources; "
+                            + "retrying for a plain APK");
+                }
+                File found = walkConfiguredSources(
+                        sequence, explicitSource, manualLink, userGitHub,
+                        pkg, version, codes, hasCodes, fileType, abis);
+                if (found != null) {
+                    return found;
+                }
+            }
+        } finally {
+            splitPass = savedPass;
+        }
+
+        // Official-site registry is a last-resort fallback. It is not part of
+        // the visible source order; it only runs for packages with an entry.
+        if (AppSettings.officialAppsEnabled(this)) {
+            File official = customOfficial(pkg, version, codes, fileType, abis);
+            if (official != null) {
+                return official;
+            }
+        }
+
+        // A package/version/signature rejection is not a network problem. Opening
+        // the APKPure WebView in that case only hides the reason and usually
+        // cannot produce a matching APK either. Show the verification error.
+        if (!TextUtils.isEmpty(verificationFailure)) {
+            throw new IOException(verificationFailure);
+        }
+
+        if (pendingSwitchKey != null) {
+            throw new IOException("Switched source");
+        }
+        if (allowSplitArchive && sourceAllowed(SourceSettings.APKPURE)
+                && (apkPureCanServe(fileType) || isSplitType(fileType))) {
+            main.post(() -> {
+                setStatus(R.string.download_opening_apkpure_last_resort);
+                progress.setIndeterminate(true);
+                startApkPureWebFlow(pkg, version, fileType);
+            });
+            throw new UptodownHandoffException();
+        }
+        if ("apk".equalsIgnoreCase(fileType)) {
+            if (report != null && report.hasTimeoutFailure()) {
+                throw new IOException(
+                        getString(R.string.download_error_source_timeout));
+            }
+            if (allowSplitArchive) {
+                throw new IOException(
+                        getString(R.string.download_error_no_matching_version));
+            }
+            throw new IOException(
+                    getString(R.string.download_error_no_standalone_apk));
+        }
+        throw new IOException("No enabled download source found an APK");
+    }
+
+    /**
+     * One pass over the configured sources. A split pass returns null when a
+     * source only has a plain APK, so the caller can try the remaining sources
+     * before that file is downloaded.
+     */
+    private File walkConfiguredSources(List<String> sequence, String explicitSource,
+                                       ManualLinkStore.Entry manualLink,
+                                       GitHubAppStore.Entry userGitHub,
+                                       String pkg, String version, long[] codes,
+                                       boolean hasCodes, String fileType,
+                                       String[] abis) throws IOException {
         for (String source : sequence) {
             if (pendingSwitchKey != null) {
                 throw new IOException("Switched source");
@@ -6255,48 +6354,7 @@ public class DownloadActivity extends Activity {
                 showForcedSourceMiss(source);
             }
         }
-
-        // Official-site registry is a last-resort fallback. It is not part of
-        // the visible source order; it only runs for packages with an entry.
-        if (AppSettings.officialAppsEnabled(this)) {
-            File official = customOfficial(pkg, version, codes, fileType, abis);
-            if (official != null) {
-                return official;
-            }
-        }
-
-        // A package/version/signature rejection is not a network problem. Opening
-        // the APKPure WebView in that case only hides the reason and usually
-        // cannot produce a matching APK either. Show the verification error.
-        if (!TextUtils.isEmpty(verificationFailure)) {
-            throw new IOException(verificationFailure);
-        }
-
-        if (pendingSwitchKey != null) {
-            throw new IOException("Switched source");
-        }
-        if (allowSplitArchive && sourceAllowed(SourceSettings.APKPURE)
-                && (apkPureCanServe(fileType) || isSplitType(fileType))) {
-            main.post(() -> {
-                setStatus(R.string.download_opening_apkpure_last_resort);
-                progress.setIndeterminate(true);
-                startApkPureWebFlow(pkg, version, fileType);
-            });
-            throw new UptodownHandoffException();
-        }
-        if ("apk".equalsIgnoreCase(fileType)) {
-            if (report != null && report.hasTimeoutFailure()) {
-                throw new IOException(
-                        getString(R.string.download_error_source_timeout));
-            }
-            if (allowSplitArchive) {
-                throw new IOException(
-                        getString(R.string.download_error_no_matching_version));
-            }
-            throw new IOException(
-                    getString(R.string.download_error_no_standalone_apk));
-        }
-        throw new IOException("No enabled download source found an APK");
+        return null;
     }
 
     /**
@@ -6631,6 +6689,9 @@ public class DownloadActivity extends Activity {
         } catch (UptodownHandoffException handoff) {
             throw handoff;
         } catch (Exception failed) {
+            if (noteIfPlainDeferred(failed)) {
+                return null;
+            }
             HelperLog.error("Morphe web search failed", failed);
             return null;
         }
@@ -6690,6 +6751,9 @@ public class DownloadActivity extends Activity {
                 } catch (UptodownHandoffException handoff) {
                     throw handoff;
                 } catch (Exception failed) {
+                    if (noteIfPlainDeferred(failed)) {
+                        return null;
+                    }
                     if (failed instanceof ApkMirrorSearch.IncompatibleVariantException) {
                         verificationFailure = failed.getMessage();
                     }
@@ -6702,6 +6766,9 @@ public class DownloadActivity extends Activity {
                     return file;
                 }
                 if (isDirectFile(url)) {
+                    if (deferPlainFile(url, fileType)) {
+                        return null;
+                    }
                     try {
                         File direct = downloadGitHubFile(
                                 url, null, pkg, version, fileType);
@@ -6713,6 +6780,9 @@ public class DownloadActivity extends Activity {
                     }
                 }
             } else if (isDirectFile(url)) {
+                if (deferPlainFile(url, fileType)) {
+                    return null;
+                }
                 try {
                     File file = isHost(host, "github.com")
                             ? downloadGitHubFile(url, null, pkg, version, fileType)
@@ -6744,6 +6814,9 @@ public class DownloadActivity extends Activity {
                     return file;
                 }
                 if (isDirectFile(fallbackUrl)) {
+                    if (deferPlainFile(fallbackUrl, fileType)) {
+                        return null;
+                    }
                     try {
                         File direct = downloadGitHubFile(
                                 fallbackUrl, null, pkg, version, fileType);
@@ -6771,6 +6844,9 @@ public class DownloadActivity extends Activity {
                     } catch (UptodownHandoffException handoff) {
                         throw handoff;
                     } catch (Exception failed) {
+                        if (noteIfPlainDeferred(failed)) {
+                            return null;
+                        }
                         HelperLog.error("Fallback failed", failed);
                         fallbackFailure = failed.getMessage();
                     }
@@ -6785,6 +6861,10 @@ public class DownloadActivity extends Activity {
 
     private File customApkCube(String pkg, String version, long[] codes,
                                String fileType, String[] abis) throws IOException {
+        if (skipPlainSource(fileType,
+                "APKCube web flow deferred until split sources are checked")) {
+            return null;
+        }
         setSourceLabel(R.string.source_label_apkcube);
         setStatus(R.string.download_searching_apkcube);
         final String url = apkCubeUrl(pkg, codes, abis);
@@ -7036,6 +7116,14 @@ public class DownloadActivity extends Activity {
         } catch (UptodownHandoffException handoff) {
             throw handoff;
         } catch (Exception failed) {
+            if (noteIfPlainDeferred(failed)) {
+                return null;
+            }
+            if (!acceptPlainApk(fileType) && failed.getMessage() != null
+                    && failed.getMessage().contains("No download variant")) {
+                HelperLog.info("APKMirror has no bundle; plain APK deferred");
+                return null;
+            }
             if (failed instanceof ApkMirrorSearch.IncompatibleVariantException) {
                 verificationFailure = failed.getMessage();
             }
@@ -7064,6 +7152,10 @@ public class DownloadActivity extends Activity {
                 if (shouldSkipUptodownWebFallback(error)) {
                     markSource(SourceSettings.UPTODOWN, false,
                             error.getMessage());
+                    return null;
+                }
+                if (skipPlainSource(fileType,
+                        "Uptodown web flow deferred until split sources are checked")) {
                     return null;
                 }
                 handoffToUptodownWeb(
@@ -7101,6 +7193,10 @@ public class DownloadActivity extends Activity {
             boolean versionedPage = release != null || !specificVersion;
             if (app != null && versionedPage
                     && UptodownApi.canUseWebFallback(version, app.lastVersion)) {
+                if (skipPlainSource(fileType,
+                        "Uptodown web flow deferred until split sources are checked")) {
+                    return null;
+                }
                 handoffToUptodownWeb(
                         uptodownWebUrl(app, release), pkg, version, fileType);
             }
@@ -7182,7 +7278,12 @@ public class DownloadActivity extends Activity {
         }, "uptodown-icon").start();
     }
 
-    private File customFdroid(String pkg, String version, long[] codes, String fileType) {        setSourceLabel(R.string.source_label_fdroid);
+    private File customFdroid(String pkg, String version, long[] codes, String fileType) {
+        if (skipPlainSource(fileType,
+                "F-Droid publishes APKs only; deferred while split archives are still open")) {
+            return null;
+        }
+        setSourceLabel(R.string.source_label_fdroid);
         setStatus(R.string.download_checking_fdroid);
         try {
             File file = downloadFromFdroid(pkg, version, codes, fileType);
@@ -7196,6 +7297,10 @@ public class DownloadActivity extends Activity {
     }
 
     private File customAptoide(String pkg, String version, long[] codes, String fileType) {
+        if (skipPlainSource(fileType,
+                "Aptoide publishes APKs only; deferred while split archives are still open")) {
+            return null;
+        }
         setSourceLabel(R.string.source_label_aptoide);
         setStatus(R.string.download_searching_aptoide);
         try {
@@ -7356,6 +7461,10 @@ public class DownloadActivity extends Activity {
 
         // A direct file can be streamed immediately; no HTML parsing is needed.
         if (isDirectFile(url)) {
+            if (SplitSearchPlan.isPlainApkUrl(url)) {
+                refusePlain(fileType,
+                        "Direct plain APK deferred until split sources are checked");
+            }
             HelperLog.info("Fallback is a direct file");
             return downloadFile(url, null, pkg, version, fileType);
         }
@@ -7371,6 +7480,8 @@ public class DownloadActivity extends Activity {
         // that APKCube has the build. Open its WebView immediately instead of
         // walking through APKMirror, APKPure and Uptodown first.
         if (isHost(host, "apkcube.com")) {
+            refusePlain(fileType,
+                    "APKCube link deferred until split sources are checked");
             HelperLog.info("Fallback host is APKCube");
             if (!SourceSettings.isEnabled(this, SourceSettings.APKCUBE)) {
                 throw new IOException("APKCube source is disabled");
@@ -7384,6 +7495,8 @@ public class DownloadActivity extends Activity {
 
         // Uptodown support is kept for future use but disabled at the feature-switch level.
         if (isHost(host, "uptodown.com")) {
+            refusePlain(fileType,
+                    "Uptodown link deferred until split sources are checked");
             HelperLog.info("Fallback host is Uptodown");
             return downloadFromUptodown(url, pkg, version, fileType);
         }
@@ -7393,11 +7506,15 @@ public class DownloadActivity extends Activity {
 
             // /download.php?... is already the final file endpoint.
             if (lower.contains("/download.php?")) {
+                refusePlain(fileType,
+                        "APKMirror file link deferred until split sources are checked");
                 return downloadFile(url, null, pkg, version, fileType);
             }
 
             // /download/?key=... is the intermediate key page.
             if (lower.contains("/download/?key=")) {
+                refusePlain(fileType,
+                        "APKMirror key page deferred until split sources are checked");
                 return ApkMirrorSource.keyPage(
                         url, pkg, version, fileType, apkMirrorHost);
             }
@@ -7415,26 +7532,24 @@ public class DownloadActivity extends Activity {
                                 releaseHtml, fileType, abis,
                                 validationCodes(), Build.VERSION.SDK_INT,
                                 allowSplitArchive);
-                        if (variant != null) {
-                            return ApkMirrorSource.variantPage(
-                                    absolute(variant.url), pkg, version,
-                                    fileType, variant.bundle, apkMirrorHost);
-                        }
-                        HelperLog.info("APKMirror release page had no matching "
-                                + "variant; using the resolver variant");
+                        return deliverApkMirrorVariant(
+                                variant, url, pkg, version, fileType);
                     } catch (ApkMirrorSearch.IncompatibleVariantException incompatible) {
                         throw incompatible;
+                    } catch (SplitSearchPlan.PlainDeferredException deferred) {
+                        throw deferred;
                     } catch (IOException error) {
                         HelperLog.info("APKMirror release page failed: "
                                 + error.getMessage());
-                        if (isApkMirrorWebFallback(error)) {
+                        if (isApkMirrorWebFallback(error) && acceptPlainApk(fileType)) {
                             handoffToApkMirrorWeb(
                                     releaseUrl, pkg, version, fileType);
                         }
+                        refusePlain(fileType,
+                                "APKMirror release page unread; plain APK deferred");
                     }
                 }
-                return ApkMirrorSource.variantPage(
-                        url, pkg, version, fileType, apkMirrorHost);
+                return deliverApkMirrorVariant(null, url, pkg, version, fileType);
             }
 
             // -release/ is a version page; pick the best variant for the requested type.
@@ -7443,10 +7558,7 @@ public class DownloadActivity extends Activity {
                         httpGet(url, null), fileType, abis,
                         validationCodes(), Build.VERSION.SDK_INT,
                         allowSplitArchive);
-                if (variant == null) throw new IOException("No APKMirror variant found");
-                return ApkMirrorSource.variantPage(
-                        absolute(variant.url), pkg, version, fileType,
-                        variant.bundle, apkMirrorHost);
+                return deliverApkMirrorVariant(variant, null, pkg, version, fileType);
             }
 
             // /apk/<developer>/<app>/ is an app page; find the requested version first.
@@ -7467,9 +7579,7 @@ public class DownloadActivity extends Activity {
                         httpGet(absolute(versionUrl), url), fileType, abis,
                         validationCodes(), Build.VERSION.SDK_INT,
                         allowSplitArchive);
-                if (variant == null) throw new IOException("No APKMirror variant found");
-                return ApkMirrorSource.variantPage(absolute(variant.url),
-                        pkg, version, fileType, variant.bundle, apkMirrorHost);
+                return deliverApkMirrorVariant(variant, null, pkg, version, fileType);
             }
 
             // Search URL or anything else: resolve from the first result.
@@ -7501,10 +7611,9 @@ public class DownloadActivity extends Activity {
                             httpGet(absolute(appVersion), absolute(appUrl)),
                             fileType, abis, validationCodes(),
                             Build.VERSION.SDK_INT, allowSplitArchive);
-                    if (variant != null) {
-                        return ApkMirrorSource.variantPage(
-                                absolute(variant.url), pkg, version, fileType,
-                                variant.bundle, apkMirrorHost);
+                    if (variant != null || !acceptPlainApk(fileType)) {
+                        return deliverApkMirrorVariant(
+                                variant, null, pkg, version, fileType);
                     }
                 }
             }
@@ -7526,9 +7635,10 @@ public class DownloadActivity extends Activity {
                                                            int deviceSdk,
                                                            boolean allowSplitArchive)
             throws IOException {
+        boolean allowPlain = acceptPlainApk(fileType);
         ApkMirrorSearch.Variant best = ApkMirrorSearch.chooseVariantInfo(
                 versionHtml, fileType, abis, requestedCodes, deviceSdk,
-                allowSplitArchive);
+                allowSplitArchive, allowPlain);
         if (best == null || !AppSettings.askApkVariants(this)) {
             return best;
         }
@@ -7537,6 +7647,15 @@ public class DownloadActivity extends Activity {
                         ApkMirrorSearch.compatibleVariants(
                                 versionHtml, deviceSdk, allowSplitArchive),
                         requestedCodes, best.versionCode);
+        if (!allowPlain) {
+            List<ApkMirrorSearch.Variant> bundles = new ArrayList<>();
+            for (ApkMirrorSearch.Variant variant : variants) {
+                if (variant.bundle) {
+                    bundles.add(variant);
+                }
+            }
+            variants = bundles;
+        }
         if (variants.size() <= 1) {
             return best;
         }
@@ -9370,7 +9489,69 @@ public class DownloadActivity extends Activity {
 
     /** Returns true for split-archive formats that APKPure serves from its XAPK endpoint. */
     private boolean isSplitType(String fileType) {
-        return "xapk".equalsIgnoreCase(fileType) || "apks".equalsIgnoreCase(fileType)
-                || "apkm".equalsIgnoreCase(fileType);
+        return SplitSearchPlan.isSplitType(fileType);
+    }
+
+    private boolean acceptPlainApk(String fileType) {
+        return SplitSearchPlan.acceptPlain(fileType, splitPass);
+    }
+
+    private void refusePlain(String fileType, String reason)
+            throws SplitSearchPlan.PlainDeferredException {
+        if (!acceptPlainApk(fileType)) {
+            throw new SplitSearchPlan.PlainDeferredException(reason);
+        }
+    }
+
+    /** Returns true when this source should be skipped on the split pass. */
+    private boolean skipPlainSource(String fileType, String reason) {
+        if (acceptPlainApk(fileType)) {
+            return false;
+        }
+        HelperLog.info(reason);
+        return true;
+    }
+
+    private boolean deferPlainFile(String url, String fileType) {
+        return SplitSearchPlan.isPlainApkUrl(url)
+                && skipPlainSource(fileType,
+                "Plain APK deferred until split sources are checked");
+    }
+
+    private void missGitHub(boolean allowPlain, String missing) throws IOException {
+        if (!allowPlain) {
+            throw new SplitSearchPlan.PlainDeferredException(
+                    "GitHub has no split asset; plain APK deferred");
+        }
+        throw new IOException(missing);
+    }
+
+    private boolean noteIfPlainDeferred(Exception error) {
+        if (!(error instanceof SplitSearchPlan.PlainDeferredException)) {
+            return false;
+        }
+        HelperLog.info(error.getMessage());
+        return true;
+    }
+
+    /** Downloads the chosen row, or defers a plain row on the split pass. */
+    private File deliverApkMirrorVariant(ApkMirrorSearch.Variant variant,
+                                         String resolverUrl, String pkg,
+                                         String version, String fileType)
+            throws IOException {
+        if (variant != null && (variant.bundle || acceptPlainApk(fileType))) {
+            return ApkMirrorSource.variantPage(
+                    absolute(variant.url), pkg, version, fileType,
+                    variant.bundle, apkMirrorHost);
+        }
+        refusePlain(fileType,
+                "APKMirror plain APK deferred until split sources are checked");
+        if (resolverUrl != null) {
+            HelperLog.info("APKMirror release page had no matching variant; "
+                    + "using the resolver variant");
+            return ApkMirrorSource.variantPage(
+                    resolverUrl, pkg, version, fileType, apkMirrorHost);
+        }
+        throw new IOException("No APKMirror variant found");
     }
 }
