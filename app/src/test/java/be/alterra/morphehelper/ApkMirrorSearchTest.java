@@ -270,6 +270,61 @@ public class ApkMirrorSearchTest {
     }
 
     @Test
+    public void splitRequestSkipsTheOnlyPlainApkUntilThePlainPass() throws Exception {
+        String apk = "/apk/dev/app/app-1-0-0-release/"
+                + "app-1-0-0-android-apk-download/";
+        String page = typedVariantRow(apk, "universal", "Android 5.0+",
+                "10", false, "nodpi");
+
+        for (String type : new String[]{"xapk", "apks", "apkm"}) {
+            assertNull(ApkMirrorSearch.chooseVariantInfo(
+                    page, type, new String[]{"arm64-v8a"}, new long[]{10},
+                    36, true, false));
+            ApkMirrorSearch.Variant plain = ApkMirrorSearch.chooseVariantInfo(
+                    page, type, new String[]{"arm64-v8a"}, new long[]{10},
+                    36, true, true);
+            assertNotNull(type, plain);
+            assertEquals(apk, plain.url);
+            assertFalse(plain.bundle);
+        }
+    }
+
+    @Test
+    public void splitRequestKeepsABundleAheadOfThePlainApk() throws Exception {
+        String bundle = "/apk/dev/app/app-1-0-0-release/"
+                + "app-1-0-0-2-android-apk-download/";
+        String apk = "/apk/dev/app/app-1-0-0-release/"
+                + "app-1-0-0-android-apk-download/";
+        String page = typedVariantRow(apk, "universal", "Android 5.0+",
+                "10", false, "nodpi")
+                + typedVariantRow(bundle, "arm64-v8a", "Android 5.0+",
+                "10", true, "nodpi");
+
+        ApkMirrorSearch.Variant picked = ApkMirrorSearch.chooseVariantInfo(
+                page, "xapk", new String[]{"arm64-v8a"}, new long[]{10},
+                36, true, false);
+
+        assertNotNull(picked);
+        assertEquals(bundle, picked.url);
+        assertTrue(picked.bundle);
+    }
+
+    @Test
+    public void plainApkRequestIgnoresTheSplitDeferralFlag() throws Exception {
+        String apk = "/apk/dev/app/app-1-0-release/app-1-0-android-apk-download/";
+        String page = typedVariantRow(apk, "universal", "Android 5.0+",
+                "10", false, "nodpi");
+
+        ApkMirrorSearch.Variant picked = ApkMirrorSearch.chooseVariantInfo(
+                page, "apk", new String[]{"arm64-v8a"}, new long[]{10},
+                36, true, false);
+
+        assertNotNull(picked);
+        assertEquals(apk, picked.url);
+        assertFalse(picked.bundle);
+    }
+
+    @Test
     public void choosesTheRequestedBuildCodeInsteadOfTheFirstVariant() throws Exception {
         String wrongBuild = "/apk/facebook-2/facebook/facebook-588-release/"
                 + "facebook-588-5-android-apk-download/";
