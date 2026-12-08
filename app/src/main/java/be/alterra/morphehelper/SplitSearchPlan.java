@@ -43,6 +43,18 @@ final class SplitSearchPlan {
         return pass != Pass.SPLIT || !isSplitType(fileType);
     }
 
+    /**
+     * The asset kind a source should ask for on this pass. Split requests ask
+     * for a plain APK only on the plain pass, so sources that filter by kind
+     * (such as Uptodown) can still supply their standalone fallback.
+     */
+    static String lookupFileType(String fileType, Pass pass) {
+        if (isSplitType(fileType) && pass == Pass.PLAIN) {
+            return "apk";
+        }
+        return fileType;
+    }
+
     /** True when the URL path is a split archive rather than a plain APK. */
     static boolean isSplitUrl(String url) {
         String path = pathWithoutQuery(url);

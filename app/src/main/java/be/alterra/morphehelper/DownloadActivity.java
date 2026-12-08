@@ -6861,8 +6861,12 @@ public class DownloadActivity extends Activity {
 
     private File customApkCube(String pkg, String version, long[] codes,
                                String fileType, String[] abis) throws IOException {
+        // APKCube's ad-gated WebView is slow and often serves a different build
+        // than the one requested. Keep it out of the split pass so the faster
+        // API sources can supply the exact split first; the plain pass still
+        // tries APKCube as a fallback.
         if (skipPlainSource(fileType,
-                "APKCube web flow deferred until split sources are checked")) {
+                "APKCube web flow deferred to the plain pass (slow/ad-gated)")) {
             return null;
         }
         setSourceLabel(R.string.source_label_apkcube);
@@ -7168,7 +7172,14 @@ public class DownloadActivity extends Activity {
         UptodownApi.Release release = null;
         try {
             app = UptodownApi.resolve(pkg);
-            release = UptodownApi.findRelease(app, version, fileType);
+            // On the plain pass, ask Uptodown for its standalone APK. Reusing
+            // the split type here would keep filtering for an XAPK and hide
+            // Uptodown's only fallback for apps it publishes as a plain APK.
+            String lookupType = SplitSearchPlan.lookupFileType(fileType, splitPass);
+            if (isSplitType(fileType) && acceptPlainApk(fileType)) {
+                HelperLog.info("Uptodown plain pass: looking for a standalone APK");
+            }
+            release = UptodownApi.findRelease(app, version, lookupType);
             if (release == null) {
                 throw new IOException("No matching Uptodown release");
             }
@@ -7184,6 +7195,12 @@ public class DownloadActivity extends Activity {
             if (shouldSkipUptodownWebFallback(error)) {
                 markSource(SourceSettings.UPTODOWN, false,
                         error.getMessage());
+                return null;
+            }
+            if (!acceptPlainApk(fileType) && isUptodownSplitMiss(error)) {
+                // Do not cache this as a Uptodown failure: the plain pass asks
+                // for an APK and may still find the requested build.
+                HelperLog.info("Uptodown has no split archive; deferring to the plain pass");
                 return null;
             }
             boolean specificVersion = !TextUtils.isEmpty(version)
@@ -7222,6 +7239,20 @@ public class DownloadActivity extends Activity {
     private static boolean shouldSkipUptodownWebFallback(Exception error) {
         return error instanceof DownloadedFileValidator.VersionMismatchException
                 || error instanceof DownloadedFileValidator.IncompatibleSdkException;
+    }
+
+    /**
+     * True when Uptodown had no split build for the request. The plain pass can
+     * still use the source's standalone APK, so this is a deferral rather than
+     * a cached source failure.
+     */
+    private static boolean isUptodownSplitMiss(Exception error) {
+        String message = error == null ? null : error.getMessage();
+        if (message == null) {
+            return false;
+        }
+        String lower = message.toLowerCase(Locale.US);
+        return lower.contains("not found") || lower.contains("no uptodown release");
     }
 
     private File finishUptodownDownload(UptodownApi.Prepared prepared,

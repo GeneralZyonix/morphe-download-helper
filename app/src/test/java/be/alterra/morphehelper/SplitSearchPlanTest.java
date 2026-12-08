@@ -30,6 +30,18 @@ public class SplitSearchPlanTest {
     }
 
     @Test
+    public void plainPassAsksForTheStandaloneAssetType() {
+        assertEquals("apk", SplitSearchPlan.lookupFileType(
+                "xapk", SplitSearchPlan.Pass.PLAIN));
+        assertEquals("apk", SplitSearchPlan.lookupFileType(
+                "apks", SplitSearchPlan.Pass.PLAIN));
+        assertEquals("xapk", SplitSearchPlan.lookupFileType(
+                "xapk", SplitSearchPlan.Pass.SPLIT));
+        assertEquals("apk", SplitSearchPlan.lookupFileType(
+                "apk", SplitSearchPlan.Pass.PLAIN));
+    }
+
+    @Test
     public void plainApkUrlsAreNotSplitArchives() {
         assertTrue(SplitSearchPlan.isPlainApkUrl(
                 "https://example.test/app-1.0.0.apk"));
