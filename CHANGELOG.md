@@ -19,6 +19,31 @@ and your patches are not affected.
 The full steps are in [SIGNING.md](SIGNING.md). Include this notice in stable
 release notes until the migration is complete.
 
+## [3.5-rc.6] - 2026-12-08
+
+<!-- prerelease -->
+Sixth release candidate. 3.4 remains the latest stable release. Adds
+Simplified Chinese and makes split requests prefer a split archive.
+
+### Added
+
+- Simplified Chinese translation.
+
+### Changed
+
+- XAPK/APKS/APKM requests now ask the enabled API sources for a split archive
+  before accepting a plain APK. APKMirror and GitHub plain assets, plus the
+  APKCube/Uptodown web flows, are deferred to the second pass.
+- APKPure's standalone base-APK endpoint stays out of split-request fallbacks.
+
+### Fixed
+
+- Uptodown's standalone APK is now used on the plain-APK pass, so an app that
+  Uptodown only publishes as a plain APK can still resolve.
+
+Thanks to @ComoEstaisAmigos for the split-search fix and @a120065232 for the
+Simplified Chinese translation.
+
 ## [3.5-rc.5] - 2026-12-07
 
 <!-- prerelease -->
