@@ -70,6 +70,8 @@ Please verify that:
 | Dutch | `values-nl/strings.xml` | Auto-translated with maintainer approval; review pending |
 | Turkish | `values-tr/strings.xml` | Maintainer-requested first pass; review pending |
 | Spanish | `values-es/strings.xml` | Maintainer-requested first pass; review pending |
+| Chinese (Simplified) | `values-zh/strings.xml` | Contributed by @a120065232 |
+| Polish | `values-pl/strings.xml` | Contributed by @nightznero |
 
 The French translation covers the VirusTotal settings and upload-progress messages too.
 The Dutch, Turkish, and Spanish files are complete first passes and exceptions to the
