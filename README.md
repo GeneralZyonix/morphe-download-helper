@@ -60,18 +60,18 @@ safe just because an AI generated it.
 Grab one of the two current builds from the
 [Releases page](https://github.com/GeneralZyonix/morphe-download-helper/releases):
 
-> **3.4 is the latest stable release.** A large update with Morphe protocol v3, official app sources, a device-aware Patches tab, Material 3 Expressive, download and source-health tools, and the Quick Settings tile.
+> **3.5 is the latest stable release.** Adds the APKMirror variant picker, split-first source search, APKCube verification improvements, and Simplified Chinese and Polish translations.
 
 > **Important: one-time reinstall for older builds.** Builds before 3.3.0-rc.3
 > were signed with temporary CI debug keys. Users on 3.2.1, 3.3.0-rc.1, or
-> 3.3.0-rc.2 must export settings, uninstall the helper once, install 3.4, then
+> 3.3.0-rc.2 must export settings, uninstall the helper once, install 3.5, then
 > restore the backup. Users on 3.3.0 or later can update in place.
 > Full instructions: [SIGNING.md](SIGNING.md).
 
 | Build | Launcher icon | Best for |
 | --- | --- | --- |
-| **Icon** - `MorpheDownloadHelper-v3.4-universal.apk` | Always shown | Normal use. The icon appears immediately after installation. There is no hide toggle. |
-| **No-icon** - `MorpheDownloadHelper-v3.4-universal-noicon.apk` | Never shown | A clean app drawer. Add the **Morphe Helper** Quick Settings tile, or open it when Morphe starts a download. |
+| **Icon** - `MorpheDownloadHelper-v3.5-universal.apk` | Always shown | Normal use. The icon appears immediately after installation. There is no hide toggle. |
+| **No-icon** - `MorpheDownloadHelper-v3.5-universal-noicon.apk` | Never shown | A clean app drawer. Add the **Morphe Helper** Quick Settings tile, or open it when Morphe starts a download. |
 
 Both builds have the same package name, version, signing key, and features. Install one or
 the other, not both. The in-app updater stays on the build you installed. When switching

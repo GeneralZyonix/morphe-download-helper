@@ -19,6 +19,61 @@ and your patches are not affected.
 The full steps are in [SIGNING.md](SIGNING.md). Include this notice in stable
 release notes until the migration is complete.
 
+## [3.5] - 2026-12-11
+
+First stable release of 3.5. Includes every change from 3.5-rc.1 through rc.6,
+plus the French, Polish, and Simplified Chinese translation updates.
+
+### Added
+
+- **APKMirror variant picker**: the optional **Ask when variants are available**
+  mode shows the compatible variants before downloading, with format, ABI,
+  minimum Android, DPI, size, signer, and build code. Automatic mode remains the
+  default, and the picker currently supports APKMirror only.
+- Simplified Chinese and Polish translations. The French translation is synced
+  with the complete 3.5 string set.
+
+### Changed
+
+- Automatic APKMirror selection now infers the build code when Morphe sends
+  none, prefers an exact-code ABI bundle over a universal APK when split
+  archives are allowed, and removes `forcebaseapk` so the full bundle
+  downloads. In normal mode this means requests such as Google Photos download
+  the smaller compatible ABI bundle instead of the universal APK.
+- XAPK/APKS/APKM requests now ask the enabled API sources for a split archive
+  before accepting a plain APK. APKMirror and GitHub plain assets, plus the
+  APKCube/Uptodown web flows, are deferred to the second pass. APKPure's
+  standalone base-APK endpoint stays out of split-request fallbacks.
+- When APKCube asks for a press-and-hold check, the helper scrolls the hold
+  control into view and pulses a yellow outline around it. The hold remains a
+  real user touch; the helper does not bypass the verification.
+- Settings now describes the APK variant mode and its current APKMirror-only
+  limitation.
+
+### Fixed
+
+- The variant picker now uses a scrollable Material dialog, so vertical swipes
+  scroll the variant list instead of moving the window.
+- Validated downloads cached before the variant-selection change are ignored,
+  and advanced mode bypasses the validated APK cache, so an old universal APK
+  cannot be served ahead of the new smaller-variant selection.
+- APKCube reads the app version from the captured download filename and rejects
+  a different build before downloading it, instead of downloading the whole
+  file and failing validation afterwards.
+- Failed split-aware APK requests now say that no source had the requested
+  version and build, instead of incorrectly claiming Morphe required a
+  standalone APK.
+- Uptodown's standalone APK is now used on the plain-APK pass, so an app that
+  Uptodown only publishes as a plain APK can still resolve.
+
+### Upgrade note
+
+Builds before 3.3.0-rc.3 still need the one-time reinstall described in
+[SIGNING.md](SIGNING.md). Builds from 3.3.0 onward update in place.
+
+Thanks to @a120065232, @nightznero, @foXaCe, and @ComoEstaisAmigos for the
+translation and split-search contributions.
+
 ## [3.5-rc.6] - 2026-12-08
 
 <!-- prerelease -->
