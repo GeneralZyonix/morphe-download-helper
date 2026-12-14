@@ -103,6 +103,7 @@ public class SettingsActivity extends Activity {
     private static final String STATE_SCROLL_Y = "scroll_y";
     static final String EXTRA_SECTION = "open_section";
     static final String EXTRA_SECTION_SOURCES = "sources";
+    static final String EXTRA_SECTION_SECURITY = "security";
     static final String EXTRA_SHARE_TEXT = "share_text";
     /** Shows only the requested section sheet, over the caller's screen. */
     static final String EXTRA_SHEET_ONLY = "sheet_only";
@@ -116,7 +117,7 @@ public class SettingsActivity extends Activity {
     private static final String SECTION_WEB = "web";
     private static final String SECTION_SOURCES = "sources";
     private static final String SECTION_STORAGE = "storage";
-    private static final String SECTION_SECURITY = "security";
+    private static final String SECTION_SECURITY = EXTRA_SECTION_SECURITY;
     private static final String SECTION_BATTERY = "battery";
     private static final String SECTION_BACKUP = "backup";
     private boolean batteryIgnoring;
@@ -1596,6 +1597,12 @@ public class SettingsActivity extends Activity {
                         : R.string.virustotal_not_set));
         keyRow.setOnClickListener(v -> showVirusTotalKeyDialog());
         card.addView(keyRow);
+
+        LinearLayout scanFileRow = settingRow(getString(R.string.scan_title),
+                getString(R.string.scan_settings_summary));
+        scanFileRow.setOnClickListener(v ->
+                startActivity(new Intent(this, ScanFileActivity.class)));
+        card.addView(scanFileRow);
 
         LinearLayout detectionRow = new LinearLayout(this);
         detectionRow.setOrientation(LinearLayout.HORIZONTAL);

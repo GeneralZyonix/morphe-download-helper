@@ -855,6 +855,46 @@
     <string name="virustotal_quota_reason">VirusTotal quota exceeded; handoff aborted: %1$s</string>
     <string name="virustotal_quota_status">VirusTotal quota exceeded.</string>
 
+    <!-- Manual VirusTotal scan screen. -->
+    <string name="scan_title">Scan patched APK</string>
+    <string name="scan_card_summary">Check a patched file with VirusTotal</string>
+    <string name="scan_settings_summary">Choose a patched APK to check with VirusTotal</string>
+    <string name="scan_overline">VIRUSTOTAL</string>
+    <string name="scan_intro">Choose a patched APK to check it with VirusTotal. This uses the same VirusTotal settings as downloads.</string>
+    <string name="scan_file_label">Selected file</string>
+    <string name="scan_no_file">No APK selected.</string>
+    <string name="scan_choose">Choose APK</string>
+    <string name="scan_choose_another">Choose another APK</string>
+    <string name="scan_preparing">Preparing file…</string>
+    <string name="scan_file_meta">%1$s · %2$s</string>
+    <string name="scan_hash_label">SHA-256</string>
+    <string name="scan_result_label">Result</string>
+    <string name="scan_clean_title">No detections found</string>
+    <string name="scan_detected_title">Detections found</string>
+    <string name="scan_unknown_title">Not known to VirusTotal</string>
+    <string name="scan_pending_title">Analysis still pending</string>
+    <string name="scan_quota_title">VirusTotal quota exceeded</string>
+    <string name="scan_denied_title">VirusTotal rejected the API key</string>
+    <string name="scan_error_title">Scan failed</string>
+    <string name="scan_cancelled_title">Scan cancelled</string>
+    <string name="scan_disabled_title">VirusTotal is off</string>
+    <string name="scan_disabled_body">Turn on VirusTotal checks in Security settings to scan a file.</string>
+    <string name="scan_no_key_title">VirusTotal API key missing</string>
+    <string name="scan_no_key_body">Add a VirusTotal API key in Security settings to scan a file.</string>
+    <string name="scan_security_hint">Turn on VirusTotal checks and add an API key in Security settings to scan files.</string>
+    <string name="scan_unknown_hint">Enable “Upload unknown files” in Security settings to submit this APK for analysis.</string>
+    <string name="scan_pending_hint">You can check the report later or scan again.</string>
+    <string name="scan_cancelled_body">The scan was cancelled.</string>
+    <string name="scan_file_failed">Could not read the selected file: %1$s</string>
+    <string name="scan_report_failed">No browser can open the VirusTotal report.</string>
+    <string name="scan_advisory">VirusTotal results are advisory. Patched APKs are often re-signed, which can cause false positives.</string>
+    <string name="scan_privacy_hash">Only the file’s SHA-256 hash is sent to VirusTotal.</string>
+    <string name="scan_privacy_upload">Depending on your VirusTotal settings, the APK may be uploaded to VirusTotal for analysis.</string>
+    <string name="scan_open_security">Open security settings</string>
+    <string name="scan_scan_again">Scan again</string>
+    <string name="scan_cancel">Cancel scan</string>
+    <string name="scan_cancelling">Cancelling scan…</string>
+
     <!-- Release history picker. -->
     <string name="update_change_version">Change version</string>
     <string name="update_loading_versions">Loading versions...</string>

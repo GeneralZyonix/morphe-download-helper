@@ -1086,4 +1086,44 @@
     <string name="settings_official_apps_refreshed">Officiële lijst vernieuwd: %1$d apps.</string>
     <string name="settings_official_apps_refresh_failed">Kon de officiële lijst niet vernieuwen.</string>
     <string name="download_resolving_official">Officiële site controleren…</string>
+
+    <!-- Manual VirusTotal scan screen. -->
+    <string name="scan_title">Gepatchte APK scannen</string>
+    <string name="scan_card_summary">Controleer een gepatcht bestand met VirusTotal</string>
+    <string name="scan_settings_summary">Kies een gepatchte APK om te controleren met VirusTotal</string>
+    <string name="scan_overline">VIRUSTOTAL</string>
+    <string name="scan_intro">Kies een gepatchte APK om deze met VirusTotal te controleren. Dit gebruikt dezelfde VirusTotal-instellingen als downloads.</string>
+    <string name="scan_file_label">Geselecteerd bestand</string>
+    <string name="scan_no_file">Geen APK geselecteerd.</string>
+    <string name="scan_choose">APK kiezen</string>
+    <string name="scan_choose_another">Andere APK kiezen</string>
+    <string name="scan_preparing">Bestand voorbereiden…</string>
+    <string name="scan_file_meta">%1$s · %2$s</string>
+    <string name="scan_hash_label">SHA-256</string>
+    <string name="scan_result_label">Resultaat</string>
+    <string name="scan_clean_title">Geen detecties gevonden</string>
+    <string name="scan_detected_title">Detecties gevonden</string>
+    <string name="scan_unknown_title">Niet bekend bij VirusTotal</string>
+    <string name="scan_pending_title">Analyse nog in behandeling</string>
+    <string name="scan_quota_title">VirusTotal-quota overschreden</string>
+    <string name="scan_denied_title">VirusTotal heeft de API-sleutel geweigerd</string>
+    <string name="scan_error_title">Scan mislukt</string>
+    <string name="scan_cancelled_title">Scan geannuleerd</string>
+    <string name="scan_disabled_title">VirusTotal staat uit</string>
+    <string name="scan_disabled_body">Schakel VirusTotal-controles in bij Beveiliging om een bestand te scannen.</string>
+    <string name="scan_no_key_title">VirusTotal API-sleutel ontbreekt</string>
+    <string name="scan_no_key_body">Voeg een VirusTotal API-sleutel toe bij Beveiliging om een bestand te scannen.</string>
+    <string name="scan_security_hint">Schakel VirusTotal-controles in en voeg een API-sleutel toe bij Beveiliging om bestanden te scannen.</string>
+    <string name="scan_unknown_hint">Schakel ‘Upload onbekende bestanden’ in bij Beveiliging om deze APK ter analyse in te dienen.</string>
+    <string name="scan_pending_hint">Je kunt het rapport later bekijken of opnieuw scannen.</string>
+    <string name="scan_cancelled_body">De scan is geannuleerd.</string>
+    <string name="scan_file_failed">Kan het geselecteerde bestand niet lezen: %1$s</string>
+    <string name="scan_report_failed">Geen browser kan het VirusTotal-rapport openen.</string>
+    <string name="scan_advisory">VirusTotal-resultaten zijn adviserend. Gepatchte APK’s worden vaak opnieuw ondertekend, wat valse positieven kan veroorzaken.</string>
+    <string name="scan_privacy_hash">Alleen de SHA-256-hash van het bestand wordt naar VirusTotal verzonden.</string>
+    <string name="scan_privacy_upload">Afhankelijk van je VirusTotal-instellingen kan de APK naar VirusTotal worden geüpload voor analyse.</string>
+    <string name="scan_open_security">Beveiligingsinstellingen openen</string>
+    <string name="scan_scan_again">Opnieuw scannen</string>
+    <string name="scan_cancel">Scan annuleren</string>
+    <string name="scan_cancelling">Scan wordt geannuleerd…</string>
 </resources>

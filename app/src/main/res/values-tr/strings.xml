@@ -1112,4 +1112,44 @@
     <string name="settings_official_apps_refreshed">Resmî liste yenilendi: %1$d uygulama.</string>
     <string name="settings_official_apps_refresh_failed">Resmî liste yenilenemedi.</string>
     <string name="download_resolving_official">Resmî site kontrol ediliyor…</string>
+
+    <!-- Manual VirusTotal scan screen. -->
+    <string name="scan_title">Yamalanmış APK’yı tara</string>
+    <string name="scan_card_summary">Yamalanmış bir dosyayı VirusTotal ile kontrol et</string>
+    <string name="scan_settings_summary">VirusTotal ile kontrol etmek için yamalanmış bir APK seçin</string>
+    <string name="scan_overline">VIRUSTOTAL</string>
+    <string name="scan_intro">VirusTotal ile kontrol etmek için yamalanmış bir APK seçin. Bu, indirmelerle aynı VirusTotal ayarlarını kullanır.</string>
+    <string name="scan_file_label">Seçilen dosya</string>
+    <string name="scan_no_file">APK seçilmedi.</string>
+    <string name="scan_choose">APK seç</string>
+    <string name="scan_choose_another">Başka APK seç</string>
+    <string name="scan_preparing">Dosya hazırlanıyor…</string>
+    <string name="scan_file_meta">%1$s · %2$s</string>
+    <string name="scan_hash_label">SHA-256</string>
+    <string name="scan_result_label">Sonuç</string>
+    <string name="scan_clean_title">Algılama bulunamadı</string>
+    <string name="scan_detected_title">Algılama bulundu</string>
+    <string name="scan_unknown_title">VirusTotal tarafından bilinmiyor</string>
+    <string name="scan_pending_title">Analiz hâlâ beklemede</string>
+    <string name="scan_quota_title">VirusTotal kotası aşıldı</string>
+    <string name="scan_denied_title">VirusTotal API anahtarını reddetti</string>
+    <string name="scan_error_title">Tarama başarısız</string>
+    <string name="scan_cancelled_title">Tarama iptal edildi</string>
+    <string name="scan_disabled_title">VirusTotal kapalı</string>
+    <string name="scan_disabled_body">Bir dosyayı taramak için Güvenlik ayarlarında VirusTotal kontrollerini açın.</string>
+    <string name="scan_no_key_title">VirusTotal API anahtarı eksik</string>
+    <string name="scan_no_key_body">Bir dosyayı taramak için Güvenlik ayarlarında bir VirusTotal API anahtarı ekleyin.</string>
+    <string name="scan_security_hint">Dosyaları taramak için Güvenlik ayarlarında VirusTotal kontrollerini açın ve bir API anahtarı ekleyin.</string>
+    <string name="scan_unknown_hint">Bu APK’yı analize göndermek için Güvenlik ayarlarında “Bilinmeyen dosyaları yükle” seçeneğini etkinleştirin.</string>
+    <string name="scan_pending_hint">Raporu daha sonra kontrol edebilir veya yeniden tarayabilirsiniz.</string>
+    <string name="scan_cancelled_body">Tarama kullanıcı tarafından iptal edildi.</string>
+    <string name="scan_file_failed">Seçilen dosya okunamadı: %1$s</string>
+    <string name="scan_report_failed">VirusTotal raporunu açabilecek bir tarayıcı yok.</string>
+    <string name="scan_advisory">VirusTotal sonuçları yol göstericidir. Yamalanmış APK’lar sıklıkla yeniden imzalandığı için yanlış pozitifler görülebilir.</string>
+    <string name="scan_privacy_hash">VirusTotal’a yalnızca dosyanın SHA-256 karması gönderilir.</string>
+    <string name="scan_privacy_upload">VirusTotal ayarlarınıza bağlı olarak APK, analiz için VirusTotal’a yüklenebilir.</string>
+    <string name="scan_open_security">Güvenlik ayarlarını aç</string>
+    <string name="scan_scan_again">Yeniden tara</string>
+    <string name="scan_cancel">Taramayı iptal et</string>
+    <string name="scan_cancelling">Tarama iptal ediliyor…</string>
 </resources>

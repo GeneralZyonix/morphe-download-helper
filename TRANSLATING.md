@@ -6,11 +6,11 @@ The English source strings are in
 A French example is available in
 [app/src/main/res/values-fr/strings.xml](app/src/main/res/values-fr/strings.xml).
 
-New strings are added in English only. Translations are community-maintained: missing
-translations fall back to English until a contributor submits them. Please do not
-auto-translate new strings in pull requests. The Dutch, Turkish, and Spanish first passes were
-added at the maintainer’s request and are still being reviewed; other languages should
-follow the contributor workflow below.
+New strings are added in English first. French, Polish, and Simplified Chinese are
+community-maintained by their contributors; missing translations fall back to English
+until a contributor submits them. Dutch, Turkish, and Spanish do not have a dedicated
+translator, so the maintainer auto-translates new strings for them; corrections are
+welcome. Please do not auto-translate new strings in pull requests.
 
 ## Add a language
 
@@ -67,13 +67,13 @@ Please verify that:
 | --- | --- | --- |
 | English | `values/strings.xml` | Source |
 | French | `values-fr/strings.xml` | Contributed by @foXaCe |
-| Dutch | `values-nl/strings.xml` | Auto-translated with maintainer approval; review pending |
-| Turkish | `values-tr/strings.xml` | Maintainer-requested first pass; review pending |
-| Spanish | `values-es/strings.xml` | Maintainer-requested first pass; review pending |
+| Dutch | `values-nl/strings.xml` | Auto-translated by the maintainer; corrections welcome |
+| Turkish | `values-tr/strings.xml` | Auto-translated by the maintainer; corrections welcome |
+| Spanish | `values-es/strings.xml` | Auto-translated by the maintainer; corrections welcome |
 | Chinese (Simplified) | `values-zh/strings.xml` | Contributed by @a120065232 |
 | Polish | `values-pl/strings.xml` | Contributed by @nightznero |
 
 The French translation covers the VirusTotal settings and upload-progress messages too.
-The Dutch, Turkish, and Spanish files are complete first passes and exceptions to the
-normal contributor workflow. Community corrections are welcome; the project does not
-auto-translate other languages.
+French, Polish, and Simplified Chinese follow the contributor workflow. Dutch, Turkish,
+and Spanish do not have a dedicated translator, so new strings are auto-translated by
+the maintainer; community corrections are welcome.

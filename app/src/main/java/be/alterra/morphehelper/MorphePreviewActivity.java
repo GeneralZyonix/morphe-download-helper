@@ -1005,6 +1005,10 @@ public class MorphePreviewActivity extends Activity {
                 () -> selectTab(TAB_DOWNLOADS, true));
         header.addView(refresh, new LinearLayout.LayoutParams(dp(42), dp(42)));
 
+        addSettingsActionCard(root, R.drawable.ic_section_security,
+                R.string.scan_title, R.string.scan_card_summary,
+                () -> startActivity(new Intent(this, ScanFileActivity.class)));
+
         downloadsSearch = new EditText(this);
         downloadsSearch.setSingleLine(true);
         downloadsSearch.setHint(R.string.preview_downloads_search_hint);
