@@ -2033,6 +2033,17 @@ public class DownloadActivity extends Activity {
         String type = JSONObject.quote(uptodownFileType == null ? "" : uptodownFileType);
         String abi = JSONObject.quote(
                 requestAbis != null && requestAbis.length > 0 ? requestAbis[0] : "");
+        StringBuilder abisBuilder = new StringBuilder("[");
+        if (requestAbis != null) {
+            for (int i = 0; i < requestAbis.length; i++) {
+                if (i > 0) {
+                    abisBuilder.append(',');
+                }
+                abisBuilder.append(JSONObject.quote(
+                        requestAbis[i] == null ? "" : requestAbis[i]));
+            }
+        }
+        String deviceAbis = abisBuilder.append(']').toString();
         StringBuilder codesBuilder = new StringBuilder("[");
         if (requestVersionCodes != null) {
             for (int i = 0; i < requestVersionCodes.length; i++) {
@@ -2049,7 +2060,7 @@ public class DownloadActivity extends Activity {
                 if(window.__mhApkMirrorStarted)return;
                 window.__mhApkMirrorStarted=true;
                 var pkg=__MH_PKG__,ver=__MH_VER__,name=__MH_NAME__,fileType=__MH_TYPE__,abi=__MH_ABI__;
-                var codes=__MH_CODES__,allowSplit=__MH_ALLOW_SPLIT__;
+                var codes=__MH_CODES__,allowSplit=__MH_ALLOW_SPLIT__,abis=__MH_ABIS__;
                 var nameLower=(name||'').toLowerCase();
                 var nameSlug=nameLower.replace(/[^a-z0-9]+/g,'-').replace(/^-+|-+$/g,'');
                 var pkgParts=(pkg||'').toLowerCase().split('.').filter(function(p){
@@ -2211,6 +2222,20 @@ public class DownloadActivity extends Activity {
                     }
                     if(isRelease(p)){
                         if(ver&&!(p.indexOf(verSlug)>=0||p.indexOf(verCoreSlug)>=0||hasVer(p)))return null;
+                        function archOk(rt){
+                            if((rt||'').indexOf('universal')>=0)return true;
+                            var named=(rt||'').match(/arm64-v8a|armeabi-v7a|armeabi|x86_64|x86/);
+                            if(!named)return abis.length>0;
+                            if(!abis.length)return false;
+                            for(var i=0;i<abis.length;i++){
+                                var want=(abis[i]||'').toLowerCase();
+                                if(!want)continue;
+                                if(want==='armeabi'){
+                                    if(/armeabi(?!-v7a)/.test(rt))return true;
+                                }else if(rt.indexOf(want)>=0)return true;
+                            }
+                            return false;
+                        }
                         var vs=document.querySelectorAll('a');
                         var variants=[];
                         for(var v=0;v<vs.length;v++){
@@ -2229,6 +2254,7 @@ public class DownloadActivity extends Activity {
                             }
                             // "BUNDLE n" is APKMirror's split badge, not the file
                             // format. The URL suffix is the authoritative format.
+                            if(!archOk(rt))continue;
                             var isApkm=vp.endsWith('-android-apkm-download/');
                             var isApks=vp.endsWith('-android-apks-download/');
                             var rc=rowCode(row);
@@ -2364,6 +2390,7 @@ public class DownloadActivity extends Activity {
                 .replace("__MH_VER__", version)
                 .replace("__MH_NAME__", name)
                 .replace("__MH_TYPE__", type)
+                .replace("__MH_ABIS__", deviceAbis)
                 .replace("__MH_ABI__", abi)
                 .replace("__MH_CODES__", codes)
                 .replace("__MH_ALLOW_SPLIT__", allowSplit);
@@ -7676,7 +7703,7 @@ public class DownloadActivity extends Activity {
         List<ApkMirrorSearch.Variant> variants =
                 ApkMirrorSearch.sameBuild(
                         ApkMirrorSearch.compatibleVariants(
-                                versionHtml, deviceSdk, allowSplitArchive),
+                                versionHtml, deviceSdk, allowSplitArchive, abis),
                         requestedCodes, best.versionCode);
         if (!allowPlain) {
             List<ApkMirrorSearch.Variant> bundles = new ArrayList<>();
