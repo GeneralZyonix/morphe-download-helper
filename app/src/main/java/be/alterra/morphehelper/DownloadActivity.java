@@ -731,6 +731,7 @@ public class DownloadActivity extends Activity {
      */
     private final Set<String> attemptedSources = Collections.newSetFromMap(
             new ConcurrentHashMap<>());
+    private boolean sourceDeferred;
     private String requestPkg;
     private String requestVersion;
     private String requestFileType;
@@ -6331,6 +6332,7 @@ public class DownloadActivity extends Activity {
                 continue;
             }
             attemptedSources.add(source);
+            sourceDeferred = false;
             if (cacheAllowed && SourceNegativeCache.isCacheableSource(source)) {
                 String cached = SourceNegativeCache.get(this, source, pkg, version,
                         codes, fileType);
@@ -6377,6 +6379,7 @@ public class DownloadActivity extends Activity {
             if (file != null) {
                 return file;
             }
+            SplitSearchPlan.releaseIfDeferred(attemptedSources, source, sourceDeferred);
             if (explicit) {
                 showForcedSourceMiss(source);
             }
@@ -7152,7 +7155,7 @@ public class DownloadActivity extends Activity {
             }
             if (!acceptPlainApk(fileType) && failed.getMessage() != null
                     && failed.getMessage().contains("No download variant")) {
-                HelperLog.info("APKMirror has no bundle; plain APK deferred");
+                deferSource("APKMirror has no bundle; plain APK deferred");
                 return null;
             }
             if (failed instanceof ApkMirrorSearch.IncompatibleVariantException) {
@@ -7227,7 +7230,7 @@ public class DownloadActivity extends Activity {
             if (!acceptPlainApk(fileType) && isUptodownSplitMiss(error)) {
                 // Do not cache this as a Uptodown failure: the plain pass asks
                 // for an APK and may still find the requested build.
-                HelperLog.info("Uptodown has no split archive; deferring to the plain pass");
+                deferSource("Uptodown has no split archive; deferring to the plain pass");
                 return null;
             }
             boolean specificVersion = !TextUtils.isEmpty(version)
@@ -9566,8 +9569,13 @@ public class DownloadActivity extends Activity {
         if (acceptPlainApk(fileType)) {
             return false;
         }
-        HelperLog.info(reason);
+        deferSource(reason);
         return true;
+    }
+
+    private void deferSource(String reason) {
+        sourceDeferred = true;
+        HelperLog.info(reason);
     }
 
     private boolean deferPlainFile(String url, String fileType) {
@@ -9588,7 +9596,7 @@ public class DownloadActivity extends Activity {
         if (!(error instanceof SplitSearchPlan.PlainDeferredException)) {
             return false;
         }
-        HelperLog.info(error.getMessage());
+        deferSource(error.getMessage());
         return true;
     }
 
@@ -9597,7 +9605,7 @@ public class DownloadActivity extends Activity {
                                          String resolverUrl, String pkg,
                                          String version, String fileType)
             throws IOException {
-        if (variant != null && (variant.bundle || acceptPlainApk(fileType))) {
+        if (variant != null) {
             return ApkMirrorSource.variantPage(
                     absolute(variant.url), pkg, version, fileType,
                     variant.bundle, apkMirrorHost);

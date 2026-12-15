@@ -434,11 +434,14 @@ public class ApkMirrorSearchTest {
                 "10", false, "nodpi");
         String[] v7a = {"armeabi-v7a", "armeabi"};
 
-        assertNull(ApkMirrorSearch.chooseVariantInfo(
-                page, "apkm", v7a, new long[]{}, 31, true, false));
+        ApkMirrorSearch.Variant onSplitPass = ApkMirrorSearch.chooseVariantInfo(
+                page, "apkm", v7a, new long[]{}, 31, true, false);
         ApkMirrorSearch.Variant picked = ApkMirrorSearch.chooseVariantInfo(
                 page, "apkm", v7a, new long[]{}, 31, true, true);
 
+        assertNotNull(onSplitPass);
+        assertEquals(universal, onSplitPass.url);
+        assertFalse(onSplitPass.bundle);
         assertNotNull(picked);
         assertEquals(universal, picked.url);
         assertFalse(picked.bundle);
@@ -484,13 +487,16 @@ public class ApkMirrorSearchTest {
                 + typedVariantRow(universal, "universal", "Android 10+",
                 "10", false, "nodpi");
 
-        assertNull(ApkMirrorSearch.chooseVariantInfo(
+        ApkMirrorSearch.Variant onSplitPass = ApkMirrorSearch.chooseVariantInfo(
                 page, "apkm", new String[]{"arm64-v8a"}, new long[]{10},
-                31, true, false));
+                31, true, false);
         ApkMirrorSearch.Variant picked = ApkMirrorSearch.chooseVariantInfo(
                 page, "apkm", new String[]{"arm64-v8a"}, new long[]{10},
                 31, true, true);
 
+        assertNotNull(onSplitPass);
+        assertEquals(universal, onSplitPass.url);
+        assertFalse(onSplitPass.bundle);
         assertNotNull(picked);
         assertEquals(universal, picked.url);
     }
@@ -516,7 +522,7 @@ public class ApkMirrorSearchTest {
     }
 
     @Test
-    public void v7aDoesNotDownloadArm64WhenUniversalNeedsANewerAndroid() throws Exception {
+    public void sdkCompatibleBundleStaysWhenNoRowMatchesTheDeviceAbi() throws Exception {
         String arm64 = "/apk/dev/app/app-1-2-android-apk-download/";
         String universal = "/apk/dev/app/app-1-android-apk-download/";
         String page = typedVariantRow(universal, "universal", "Android 12L+",
@@ -524,15 +530,13 @@ public class ApkMirrorSearchTest {
                 + typedVariantRow(arm64, "arm64-v8a", "Android 10+",
                 "10", true, "480-640dpi");
 
-        try {
-            ApkMirrorSearch.chooseVariantInfo(
-                    page, "apkm", new String[]{"armeabi-v7a", "armeabi"},
-                    new long[]{}, 31, true, true);
-        } catch (ApkMirrorSearch.IncompatibleVariantException expected) {
-            assertEquals(32, expected.minSdk);
-            return;
-        }
-        throw new AssertionError("Expected the 12L universal to be the only survivor");
+        ApkMirrorSearch.Variant picked = ApkMirrorSearch.chooseVariantInfo(
+                page, "apkm", new String[]{"armeabi-v7a", "armeabi"},
+                new long[]{}, 31, true, false);
+
+        assertNotNull(picked);
+        assertEquals(arm64, picked.url);
+        assertTrue(picked.bundle);
     }
 
     @Test

@@ -558,7 +558,12 @@ final class ApkMirrorSearch {
             return null;
         }
         VariantSet parsed = parseVariants(versionHtml, deviceSdk, allowSplitArchive);
-        java.util.List<Variant> variants = retainSupportedAbis(parsed.variants, abis);
+        java.util.List<Variant> abiKept = retainSupportedAbis(parsed.variants, abis);
+        boolean takePlainNow = containsBundle(parsed.variants)
+                && !abiKept.isEmpty()
+                && !containsBundle(abiKept);
+        java.util.List<Variant> variants = abiKept.isEmpty()
+                ? parsed.variants : abiKept;
         boolean sawVersionCode = parsed.sawVersionCode;
         boolean sawCompatible = parsed.sawCompatible;
         int rejectedMinSdk = parsed.rejectedMinSdk;
@@ -660,6 +665,11 @@ final class ApkMirrorSearch {
         } else {
             if (bundleExactAbi != null) return bundleExactAbi;
             if (bundleExact != null) return bundleExact;
+            if (takePlainNow && plainApkExactAbi != null) return plainApkExactAbi;
+            if (takePlainNow && plainApkUniversal != null) return plainApkUniversal;
+            if (takePlainNow && plainApkExact != null) return plainApkExact;
+            if (takePlainNow && plainApkAbi != null) return plainApkAbi;
+            if (takePlainNow && plainApk != null) return plainApk;
             if (allowPlainFallback && plainApkExactAbi != null) return plainApkExactAbi;
             if (allowPlainFallback && plainApkExact != null) return plainApkExact;
             if (wantsExactBuild && sawVersionCode && !exactBundle) {
@@ -723,6 +733,18 @@ final class ApkMirrorSearch {
             }
         }
         return kept;
+    }
+
+    private static boolean containsBundle(java.util.List<Variant> variants) {
+        if (variants == null) {
+            return false;
+        }
+        for (Variant variant : variants) {
+            if (variant.bundle) {
+                return true;
+            }
+        }
+        return false;
     }
 
     static boolean supportsDeviceAbi(String rowAbi, String[] deviceAbis) {
