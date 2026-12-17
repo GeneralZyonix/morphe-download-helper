@@ -4,6 +4,9 @@ import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertTrue;
 
+import java.util.HashSet;
+import java.util.Set;
+
 import org.junit.Test;
 
 /** JVM tests for the split-then-plain source passes. */
@@ -39,6 +42,19 @@ public class SplitSearchPlanTest {
                 "xapk", SplitSearchPlan.Pass.SPLIT));
         assertEquals("apk", SplitSearchPlan.lookupFileType(
                 "apk", SplitSearchPlan.Pass.PLAIN));
+    }
+
+    @Test
+    public void deferredSourceIsNotAnAttempt() {
+        Set<String> attempted = new HashSet<>();
+        attempted.add("apkmirror");
+        attempted.add("apkpure");
+
+        SplitSearchPlan.releaseIfDeferred(attempted, "apkmirror", true);
+        SplitSearchPlan.releaseIfDeferred(attempted, "apkpure", false);
+
+        assertFalse(attempted.contains("apkmirror"));
+        assertTrue(attempted.contains("apkpure"));
     }
 
     @Test

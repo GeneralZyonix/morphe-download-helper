@@ -558,7 +558,12 @@ final class ApkMirrorSearch {
             return null;
         }
         VariantSet parsed = parseVariants(versionHtml, deviceSdk, allowSplitArchive);
-        java.util.List<Variant> variants = parsed.variants;
+        java.util.List<Variant> abiKept = retainSupportedAbis(parsed.variants, abis);
+        boolean takePlainNow = containsBundle(parsed.variants)
+                && !abiKept.isEmpty()
+                && !containsBundle(abiKept);
+        java.util.List<Variant> variants = abiKept.isEmpty()
+                ? parsed.variants : abiKept;
         boolean sawVersionCode = parsed.sawVersionCode;
         boolean sawCompatible = parsed.sawCompatible;
         int rejectedMinSdk = parsed.rejectedMinSdk;
@@ -660,6 +665,11 @@ final class ApkMirrorSearch {
         } else {
             if (bundleExactAbi != null) return bundleExactAbi;
             if (bundleExact != null) return bundleExact;
+            if (takePlainNow && plainApkExactAbi != null) return plainApkExactAbi;
+            if (takePlainNow && plainApkUniversal != null) return plainApkUniversal;
+            if (takePlainNow && plainApkExact != null) return plainApkExact;
+            if (takePlainNow && plainApkAbi != null) return plainApkAbi;
+            if (takePlainNow && plainApk != null) return plainApk;
             if (allowPlainFallback && plainApkExactAbi != null) return plainApkExactAbi;
             if (allowPlainFallback && plainApkExact != null) return plainApkExact;
             if (wantsExactBuild && sawVersionCode && !exactBundle) {
@@ -686,11 +696,82 @@ final class ApkMirrorSearch {
         return fallback;
     }
 
-    /** Every compatible variant row, in page order, for the picker. */
+    /** Every SDK-compatible variant row, in page order, for the picker. */
     static java.util.List<Variant> compatibleVariants(String versionHtml,
                                                        int deviceSdk,
                                                        boolean allowSplitArchive) {
         return parseVariants(versionHtml, deviceSdk, allowSplitArchive).variants;
+    }
+
+    /**
+     * Picker rows this device can install. A named ABI must be in
+     * {@code abis}. Universal rows stay. An empty list keeps only universal.
+     */
+    static java.util.List<Variant> compatibleVariants(String versionHtml,
+                                                       int deviceSdk,
+                                                       boolean allowSplitArchive,
+                                                       String[] abis) {
+        return retainSupportedAbis(
+                compatibleVariants(versionHtml, deviceSdk, allowSplitArchive),
+                abis);
+    }
+
+    /**
+     * Removes rows whose CPU the device cannot run. Universal stays. A blank
+     * ABI stays only when the device reported at least one ABI, because the
+     * page then failed to label the row. An empty device list keeps universal.
+     */
+    private static java.util.List<Variant> retainSupportedAbis(
+            java.util.List<Variant> variants, String[] deviceAbis) {
+        java.util.List<Variant> kept = new java.util.ArrayList<>();
+        if (variants == null) {
+            return kept;
+        }
+        for (Variant variant : variants) {
+            if (supportsDeviceAbi(variant.abi, deviceAbis)) {
+                kept.add(variant);
+            }
+        }
+        return kept;
+    }
+
+    private static boolean containsBundle(java.util.List<Variant> variants) {
+        if (variants == null) {
+            return false;
+        }
+        for (Variant variant : variants) {
+            if (variant.bundle) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    static boolean supportsDeviceAbi(String rowAbi, String[] deviceAbis) {
+        if ("universal".equalsIgnoreCase(rowAbi)) {
+            return true;
+        }
+        boolean deviceKnown = false;
+        if (deviceAbis != null) {
+            for (String deviceAbi : deviceAbis) {
+                if (deviceAbi != null && !deviceAbi.isEmpty()) {
+                    deviceKnown = true;
+                    break;
+                }
+            }
+        }
+        if (rowAbi == null || rowAbi.isEmpty()) {
+            return deviceKnown;
+        }
+        if (!deviceKnown) {
+            return false;
+        }
+        for (String deviceAbi : deviceAbis) {
+            if (deviceAbi != null && deviceAbi.equalsIgnoreCase(rowAbi)) {
+                return true;
+            }
+        }
+        return false;
     }
 
     /**
