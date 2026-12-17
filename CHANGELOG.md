@@ -19,6 +19,45 @@ and your patches are not affected.
 The full steps are in [SIGNING.md](SIGNING.md). Include this notice in stable
 release notes until the migration is complete.
 
+## [3.6-rc.1] - 2026-12-17
+
+<!-- prerelease -->
+First release candidate for 3.6. 3.5 remains the latest stable release. Adds
+manual VirusTotal scanning for patched APKs and an official DeepSeek source,
+and fixes APKMirror ABI selection.
+
+### Added
+
+- **Scan patched APK**: choose a patched APK from the Downloads tab or
+  Settings → Security and check it with VirusTotal. It reuses the existing
+  VirusTotal hash/upload settings, shows the result and SHA-256, and links to
+  the report. There is no automatic post-patch scanning, and uploads still
+  follow the existing opt-in settings.
+- DeepSeek (`com.deepseek.chat`) in the official app registry: direct
+  arm64-v8a APK, latest 2.10.3 (versionCode 307).
+
+### Changed
+
+- APKMirror variant selection now skips rows whose ABI the device cannot run.
+  Universal rows remain as fallback, the variant picker and APKMirror WebView
+  follow the same filter, and a compatible plain row can be used immediately
+  when the only bundle is for another ABI.
+- Deferred split-search sources are retried on the plain-APK pass instead of
+  being treated as already attempted.
+
+### Fixed
+
+- APKMirror ABI matching is exact (`x86` no longer matches `x86_64`), and the
+  plain-row fallback still honors the requested build code.
+
+### Translations
+
+- Dutch, Turkish, and Spanish were auto-translated for the new scan screen.
+  French, Polish, and Simplified Chinese fall back to English until their
+  contributors update them.
+
+Thanks to @ComoEstaisAmigos for the APKMirror ABI fix.
+
 ## [3.5] - 2026-12-11
 
 First stable release of 3.5. Includes every change from 3.5-rc.1 through rc.6,
