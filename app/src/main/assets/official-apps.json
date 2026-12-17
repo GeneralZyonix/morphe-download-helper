@@ -1,11 +1,12 @@
 {
   "version": 1,
-  "updatedAt": "2026-12-02T21:05:00Z",
+  "updatedAt": "2026-12-17T00:00:00Z",
   "allowedHosts": [
     "proton.me",
     "telegram.org",
     "download.cdn.viber.com",
-    "assets.quetta.net"
+    "assets.quetta.net",
+    "download.deepseek.com"
   ],
   "apps": {
     "proton.android.pass": {
@@ -71,6 +72,19 @@
           "abi": "armeabi-v7a",
           "url": "https://assets.quetta.net/apks/build/QuettaBrowser-2.0.9-596-arm.apk",
           "latestVersionCode": 5966
+        }
+      ]
+    },
+    "com.deepseek.chat": {
+      "name": "DeepSeek",
+      "kind": "direct",
+      "latestOnly": true,
+      "latestVersionName": "2.10.3",
+      "variants": [
+        {
+          "abi": "arm64-v8a",
+          "url": "https://download.deepseek.com/apk/deepseek.apk",
+          "latestVersionCode": 307
         }
       ]
     }
