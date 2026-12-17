@@ -666,10 +666,7 @@ final class ApkMirrorSearch {
             if (bundleExactAbi != null) return bundleExactAbi;
             if (bundleExact != null) return bundleExact;
             if (takePlainNow && plainApkExactAbi != null) return plainApkExactAbi;
-            if (takePlainNow && plainApkUniversal != null) return plainApkUniversal;
             if (takePlainNow && plainApkExact != null) return plainApkExact;
-            if (takePlainNow && plainApkAbi != null) return plainApkAbi;
-            if (takePlainNow && plainApk != null) return plainApk;
             if (allowPlainFallback && plainApkExactAbi != null) return plainApkExactAbi;
             if (allowPlainFallback && plainApkExact != null) return plainApkExact;
             if (wantsExactBuild && sawVersionCode && !exactBundle) {
@@ -678,6 +675,9 @@ final class ApkMirrorSearch {
             }
             if (bundleAbi != null) return bundleAbi;
             if (bundle != null) return bundle;
+            if (takePlainNow && plainApkUniversal != null) return plainApkUniversal;
+            if (takePlainNow && plainApkAbi != null) return plainApkAbi;
+            if (takePlainNow && plainApk != null) return plainApk;
             if (allowPlainFallback && plainApkAbi != null) return plainApkAbi;
             if (allowPlainFallback && plainApk != null) return plainApk;
         }

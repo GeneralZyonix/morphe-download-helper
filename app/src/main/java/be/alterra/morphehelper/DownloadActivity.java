@@ -2228,12 +2228,10 @@ public class DownloadActivity extends Activity {
                             var named=(rt||'').match(/arm64-v8a|armeabi-v7a|armeabi|x86_64|x86/);
                             if(!named)return abis.length>0;
                             if(!abis.length)return false;
+                            var rowAbi=named[0];
                             for(var i=0;i<abis.length;i++){
                                 var want=(abis[i]||'').toLowerCase();
-                                if(!want)continue;
-                                if(want==='armeabi'){
-                                    if(/armeabi(?!-v7a)/.test(rt))return true;
-                                }else if(rt.indexOf(want)>=0)return true;
+                                if(want&&want===rowAbi)return true;
                             }
                             return false;
                         }

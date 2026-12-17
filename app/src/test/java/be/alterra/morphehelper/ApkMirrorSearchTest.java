@@ -557,6 +557,30 @@ public class ApkMirrorSearchTest {
     }
 
     @Test
+    public void v7aDoesNotTakeAPlainRowWithAnotherBuildCode() throws Exception {
+        String arm64 = "/apk/dev/app/app-1-android-apk-download/";
+        String universal = "/apk/dev/app/app-1-2-android-apk-download/";
+        String page = typedVariantRow(arm64, "arm64-v8a", "Android 10+",
+                "10", true, "nodpi")
+                + typedVariantRow(universal, "universal", "Android 10+",
+                "9", false, "nodpi");
+
+        ApkMirrorSearch.Variant picked = ApkMirrorSearch.chooseVariantInfo(
+                page, "apkm", new String[]{"armeabi-v7a", "armeabi"},
+                new long[]{10}, 31, true, false);
+
+        assertNull(picked);
+    }
+
+    @Test
+    public void abiMatchingIsExactForX86AndX86_64() {
+        assertTrue(ApkMirrorSearch.supportsDeviceAbi("x86", new String[]{"x86"}));
+        assertFalse(ApkMirrorSearch.supportsDeviceAbi("x86_64", new String[]{"x86"}));
+        assertFalse(ApkMirrorSearch.supportsDeviceAbi("x86", new String[]{"x86_64"}));
+        assertTrue(ApkMirrorSearch.supportsDeviceAbi("universal", new String[]{}));
+    }
+
+    @Test
     public void sameBuildDropsVariantsWithAnotherBuildCode() {
         ApkMirrorSearch.Variant current = new ApkMirrorSearch.Variant(
                 "/current", true, 52722023, "arm64-v8a", 29, "320-640dpi");
