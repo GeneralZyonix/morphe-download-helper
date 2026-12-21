@@ -1,13 +1,16 @@
 {
   "version": 1,
-  "updatedAt": "2026-12-18T00:00:00Z",
+  "updatedAt": "2026-12-21T09:15:00Z",
   "allowedHosts": [
     "proton.me",
     "telegram.org",
     "download.cdn.viber.com",
     "assets.quetta.net",
     "download.deepseek.com",
-    "download.qwen.ai"
+    "download.qwen.ai",
+    "updates.signal.org",
+    "github.com",
+    "status.app"
   ],
   "apps": {
     "proton.android.pass": {
@@ -101,6 +104,32 @@
           "latestVersionCode": 2090100
         }
       ]
+    },
+    "org.thoughtcrime.securesms": {
+      "name": "Signal",
+      "kind": "page",
+      "pageUrl": "https://updates.signal.org/android/latest.json",
+      "apkPattern": "\"url\"\\s*:\\s*\"([^\"]+\\.apk)\"",
+      "latestOnly": true,
+      "latestVersionName": "8.39.5",
+      "latestVersionCode": 179701
+    },
+    "network.loki.messenger": {
+      "name": "Session",
+      "kind": "page",
+      "pageUrl": "https://api.github.com/repos/session-foundation/session-android/releases/latest",
+      "apkPattern": "\"browser_download_url\"\\s*:\\s*\"([^\"]+universal-play-release\\.apk)\"",
+      "latestOnly": true,
+      "latestVersionName": "1.33.12",
+      "latestVersionCode": 4605
+    },
+    "app.status.mobile": {
+      "name": "Status",
+      "kind": "direct",
+      "url": "https://status.app/api/download/android",
+      "latestOnly": true,
+      "latestVersionName": "",
+      "latestVersionCode": 29889816
     }
   }
 }
