@@ -130,6 +130,7 @@
     <string name="main_developer_role">Morphe Download Helper geliştiricisi</string>
     <string name="main_developer_avatar">GitHub\'da GeneralZyonix</string>
     <string name="main_link_releases">Sürümler</string>
+    <string name="main_link_desktop">Masaüstü GitHub</string>
 
     <string name="guide_overline">Kurulum</string>
     <string name="appearance_overline">Tema &amp; renk</string>

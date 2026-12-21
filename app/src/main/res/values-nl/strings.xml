@@ -135,6 +135,7 @@
     <string name="main_developer_role">Ontwikkelaar van Morphe Download Helper</string>
     <string name="main_developer_avatar">AlgemeenZyonix op GitHub</string>
     <string name="main_link_releases">Releases</string>
+    <string name="main_link_desktop">Desktop-GitHub</string>
     <string name="guide_overline">Installatie</string>
     <string name="appearance_overline">Thema &amp; kleur</string>
     <string name="main_error_open_morphe">Kan Morphe: %1$s niet openen</string>

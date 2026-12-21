@@ -119,6 +119,8 @@ public class MorphePreviewActivity extends Activity {
     private static final String FEATURE_REQUEST_URL =
             "https://github.com/GeneralZyonix/morphe-download-helper/issues/new"
                     + "?template=feature_request.yml";
+    private static final String DESKTOP_GITHUB_URL =
+            "https://github.com/GeneralZyonix/morphe-download-helper-desktop";
 
     private ThemePalette palette;
     private FrameLayout contentHost;
@@ -972,6 +974,16 @@ public class MorphePreviewActivity extends Activity {
         redditParams.setMarginStart(dp(4));
         links.addView(reddit, redditParams);
         block.addView(links);
+
+        TextView desktop = M3Ui.outlinedButton(this, palette,
+                getString(R.string.main_link_desktop),
+                R.drawable.ic_external_link, TEXT);
+        desktop.setOnClickListener(v -> openUrl(DESKTOP_GITHUB_URL));
+        LinearLayout.LayoutParams desktopParams = new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.WRAP_CONTENT, dp(42));
+        desktopParams.topMargin = dp(8);
+        desktopParams.gravity = Gravity.CENTER_HORIZONTAL;
+        block.addView(desktop, desktopParams);
         return block;
     }
 

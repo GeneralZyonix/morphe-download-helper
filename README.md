@@ -18,6 +18,9 @@ the requested package/version/build, and hands it back through Morphe's open
 
 It is a downloader, not a patcher. It never installs, modifies, or uploads an app on its own.
 
+Looking for the Windows, macOS, or Linux version? See
+**[Morphe Download Helper Desktop](https://github.com/GeneralZyonix/morphe-download-helper-desktop)**.
+
 > **Unofficial:** this project is not affiliated with, endorsed by, or maintained by the
 > Morphe project. Morphe ships no helper of its own and does not endorse any helper.
 >
