@@ -63,6 +63,7 @@ final class AppSettings {
     private static final String KEY_PATCH_SCAN_INSTALLED = "patch_scan_installed";
     private static final String KEY_PATCH_SHOW_UNINSTALLED = "patch_show_uninstalled";
     private static final String KEY_PATCH_SEARCH_SOURCES = "patch_search_sources";
+    private static final String KEY_BACKUP_PATCHED_APPS = "backup_manual_patched_apps";
     private static final String KEY_MULTI_THREAD = "multi_thread_downloads";
     private static final String KEY_MAX_CONNECTIONS = "max_connections";
     private static final String KEY_ASK_APK_VARIANTS = "ask_apk_variants";
@@ -504,6 +505,16 @@ final class AppSettings {
 
     static void setPatchSearchSources(Context context, boolean enabled) {
         prefs(context).edit().putBoolean(KEY_PATCH_SEARCH_SOURCES, enabled)
+                .apply();
+    }
+
+    /** Opt-in: include manually marked patched apps in settings backups. */
+    static boolean backupManualPatchedApps(Context context) {
+        return prefs(context).getBoolean(KEY_BACKUP_PATCHED_APPS, false);
+    }
+
+    static void setBackupManualPatchedApps(Context context, boolean enabled) {
+        prefs(context).edit().putBoolean(KEY_BACKUP_PATCHED_APPS, enabled)
                 .apply();
     }
 

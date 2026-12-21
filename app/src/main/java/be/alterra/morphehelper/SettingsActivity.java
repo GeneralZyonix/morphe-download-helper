@@ -1385,6 +1385,42 @@ public class SettingsActivity extends Activity {
         importRow.setOnClickListener(v -> showImportConfirm());
         card.addView(importRow);
 
+        LinearLayout backupMarksRow = new LinearLayout(this);
+        backupMarksRow.setOrientation(LinearLayout.HORIZONTAL);
+        backupMarksRow.setGravity(Gravity.CENTER_VERTICAL);
+        backupMarksRow.setPadding(dp(14), dp(12), dp(14), dp(12));
+        backupMarksRow.setBackground(M3Ui.filled(this,
+                M3Ui.surfaceContainerHigh(palette), 20,
+                Math.max(1, dp(1)), M3Ui.outlineVariant(palette)));
+        LinearLayout.LayoutParams backupMarksParams =
+                new LinearLayout.LayoutParams(
+                        ViewGroup.LayoutParams.MATCH_PARENT,
+                        ViewGroup.LayoutParams.WRAP_CONTENT);
+        backupMarksParams.topMargin = dp(8);
+        backupMarksRow.setLayoutParams(backupMarksParams);
+        LinearLayout backupMarksLabels = new LinearLayout(this);
+        backupMarksLabels.setOrientation(LinearLayout.VERTICAL);
+        backupMarksLabels.addView(text(getString(R.string.settings_backup_patched_apps),
+                14, TEXT, true));
+        TextView backupMarksDetail = text(
+                getString(R.string.settings_backup_patched_apps_detail),
+                12, MUTED, false);
+        backupMarksDetail.setPadding(0, dp(3), 0, 0);
+        backupMarksLabels.addView(backupMarksDetail);
+        backupMarksRow.addView(backupMarksLabels, new LinearLayout.LayoutParams(
+                0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
+
+        MaterialSwitch backupMarksSwitch = new MaterialSwitch(this);
+        backupMarksSwitch.setChecked(AppSettings.backupManualPatchedApps(this));
+        styleSwitch(backupMarksSwitch);
+        backupMarksSwitch.setOnCheckedChangeListener((buttonView, isChecked) -> {
+            AppSettings.setBackupManualPatchedApps(this, isChecked);
+            PublicSettings.write(this);
+        });
+        backupMarksRow.addView(backupMarksSwitch,
+                new LinearLayout.LayoutParams(dp(64), dp(48)));
+        card.addView(backupMarksRow);
+
         if (PublicSettings.exists(this)) {
             LinearLayout deleteFile = settingRow(getString(R.string.settings_delete_file),
                     getString(R.string.settings_delete_file_detail));

@@ -1152,4 +1152,15 @@
     <string name="scan_scan_again">Yeniden tara</string>
     <string name="scan_cancel">Taramayı iptal et</string>
     <string name="scan_cancelling">Tarama iptal ediliyor…</string>
+
+    <!-- Manual patched marks and backup. -->
+    <string name="patches_marked_title">Yamalı olarak işaretlendi</string>
+    <string name="patches_marked_detail">Yamalı olarak işaretlediğiniz yüklü uygulamalar. Yardımcı, özgün paket adını koruyan sürümlerin yama durumunu okuyamaz.</string>
+    <string name="patches_marked_badge">Elle yamalı</string>
+    <string name="patches_mark_patched">Yamalı olarak işaretle</string>
+    <string name="patches_marked_chip">Yamalı olarak işaretlendi</string>
+    <string name="patches_mark_toast">Yamalı olarak işaretlendi.</string>
+    <string name="patches_unmark_toast">Yama işareti kaldırıldı.</string>
+    <string name="settings_backup_patched_apps">Elle işaretlenen yamalı uygulamaları yedekle</string>
+    <string name="settings_backup_patched_apps_detail">Yamalı olarak işaretlediğiniz uygulamaları dışa aktarılan yedeklere ve helper-settings.txt dosyasına ekle</string>
 </resources>

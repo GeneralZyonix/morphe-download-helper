@@ -296,6 +296,9 @@ final class PublicSettings {
                 AppSettings::setVirusTotalAbortOnQuota);
         applyBoolean(context, values, "appteka_snaptube_only",
                 AppSettings::setApptekaSnapTubeOnly);
+        applyBoolean(context, values, "backup_manual_patched_apps",
+                AppSettings::setBackupManualPatchedApps);
+        applyManualPatchedApps(context, values);
         UpdateManager.scheduleNextCheck(context);
     }
 
@@ -501,8 +504,12 @@ final class PublicSettings {
         text.append("# or start a download from Morphe to apply the changes.\n");
         text.append("# Download location and retention are included below.\n");
         text.append(includeSecrets
-                ? "# Includes the VirusTotal API key and manual link URLs in plain text.\n\n"
-                : "# Secrets such as the VirusTotal API key and manual link URLs are not included.\n\n");
+                ? "# Includes the VirusTotal API key and manual link URLs in plain text.\n"
+                : "# Secrets such as the VirusTotal API key and manual link URLs are not included.\n");
+        if (AppSettings.backupManualPatchedApps(context)) {
+            text.append("# Includes manually marked patched apps.\n");
+        }
+        text.append('\n');
 
         text.append("theme_mode=").append(AppSettings.themeMode(context)).append('\n');
         text.append("theme_accent=").append(AppSettings.themeAccent(context)).append('\n');
@@ -573,6 +580,11 @@ final class PublicSettings {
 
         text.append("appteka_snaptube_only=")
                 .append(AppSettings.apptekaSnapTubeOnly(context)).append('\n');
+        text.append("backup_manual_patched_apps=")
+                .append(AppSettings.backupManualPatchedApps(context)).append('\n');
+        if (AppSettings.backupManualPatchedApps(context)) {
+            appendManualPatchedApps(text, context);
+        }
 
         text.append("download_location=")
                 .append(AppSettings.location(context)).append('\n');
@@ -645,6 +657,23 @@ final class PublicSettings {
                     .append(entry.enabled).append('\n');
         }
         text.append('\n');
+    }
+
+    private static void appendManualPatchedApps(StringBuilder text, Context context) {
+        text.append("# Apps marked as patched manually.\n");
+        text.append("manual_patched_apps=")
+                .append(TextUtils.join(",", ManualPatchStore.marked(context)))
+                .append('\n');
+        text.append('\n');
+    }
+
+    private static void applyManualPatchedApps(Context context, Map<String, String> values) {
+        if (!values.containsKey("manual_patched_apps")) {
+            return;
+        }
+        String raw = values.get("manual_patched_apps");
+        ManualPatchStore.replaceAll(context,
+                ManualPatchStore.parseCommaSeparated(raw));
     }
 
     private static String singleLine(String value) {

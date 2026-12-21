@@ -1152,4 +1152,15 @@
     <string name="scan_scan_again">Analizar de nuevo</string>
     <string name="scan_cancel">Cancelar análisis</string>
     <string name="scan_cancelling">Cancelando análisis…</string>
+
+    <!-- Manual patched marks and backup. -->
+    <string name="patches_marked_title">Marcadas como parcheadas</string>
+    <string name="patches_marked_detail">Aplicaciones instaladas que marcaste como parcheadas. El helper no puede leer el estado de parcheo de las versiones que conservan el nombre de paquete original.</string>
+    <string name="patches_marked_badge">Parcheada a mano</string>
+    <string name="patches_mark_patched">Marcar como parcheada</string>
+    <string name="patches_marked_chip">Marcada como parcheada</string>
+    <string name="patches_mark_toast">Marcada como parcheada.</string>
+    <string name="patches_unmark_toast">Marca de parcheado eliminada.</string>
+    <string name="settings_backup_patched_apps">Incluir apps marcadas como parcheadas en la copia</string>
+    <string name="settings_backup_patched_apps_detail">Incluye las apps que marcaste como parcheadas en las copias exportadas y en helper-settings.txt</string>
 </resources>

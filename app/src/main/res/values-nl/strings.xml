@@ -1126,4 +1126,15 @@
     <string name="scan_scan_again">Opnieuw scannen</string>
     <string name="scan_cancel">Scan annuleren</string>
     <string name="scan_cancelling">Scan wordt geannuleerd…</string>
+
+    <!-- Manual patched marks and backup. -->
+    <string name="patches_marked_title">Gemarkeerd als gepatcht</string>
+    <string name="patches_marked_detail">Geïnstalleerde apps die u als gepatcht hebt gemarkeerd. De helper kan de patchstatus van versies met de oorspronkelijke pakketnaam niet lezen.</string>
+    <string name="patches_marked_badge">Handmatig gepatcht</string>
+    <string name="patches_mark_patched">Markeren als gepatcht</string>
+    <string name="patches_marked_chip">Gemarkeerd als gepatcht</string>
+    <string name="patches_mark_toast">Gemarkeerd als gepatcht.</string>
+    <string name="patches_unmark_toast">Patchmarkering verwijderd.</string>
+    <string name="settings_backup_patched_apps">Handmatig gepatchte apps back-uppen</string>
+    <string name="settings_backup_patched_apps_detail">Neem apps die u als gepatcht hebt gemarkeerd op in geëxporteerde back-ups en helper-settings.txt</string>
 </resources>

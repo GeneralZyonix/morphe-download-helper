@@ -180,6 +180,7 @@ public class MorphePreviewActivity extends Activity {
     private List<PatchSourceCatalog.App> patchInstalledApps;
     private String patchInstalledHash;
     private final Set<String> patchInstalledPatched = new HashSet<>();
+    private final Set<String> manualPatchedApps = new HashSet<>();
     private final Set<String> patchInstalledClones = new HashSet<>();
     private final Map<String, String> patchInstalledPackages = new LinkedHashMap<>();
     private final Map<String, String> patchInstalledVersions = new LinkedHashMap<>();
@@ -196,6 +197,7 @@ public class MorphePreviewActivity extends Activity {
         super.onCreate(savedInstanceState);
         ThemeManager.applyFirstRunDynamicColor(this);
         PublicSettings.apply(this);
+        reloadManualPatchedMarks();
         AppSettings.migrateLegacyDesign(this);
         AppSettings.ensureLauncherIconState(this);
         HelperLog.init(getApplicationContext());
@@ -359,11 +361,18 @@ public class MorphePreviewActivity extends Activity {
             recreate();
             return;
         }
+        boolean marksChanged = reloadManualPatchedMarks();
         if (!isTabAvailable(selectedTab)) {
             selectTab(TAB_HOME, false);
         } else if (selectedTab == TAB_DOWNLOADS || selectedTab == TAB_SOURCES) {
             selectTab(selectedTab, false);
         } else if (selectedTab == TAB_PATCHES) {
+            if (marksChanged && patchCatalog != null) {
+                if (patchDetailsIndex != null) {
+                    computePatchUpdates();
+                }
+                renderPatchResults(true);
+            }
             refreshPatchCatalog(false);
         }
         UpdateManager.showInAppUpdatePopupIfAvailable(this);
@@ -3238,6 +3247,8 @@ public class MorphePreviewActivity extends Activity {
             ensurePatchDetailsIndex();
             any |= addPatchBrowseSection(R.string.patches_patched,
                     R.string.patches_patched_detail, patchedPatchApps(), seen);
+            any |= addPatchBrowseSection(R.string.patches_marked_title,
+                    R.string.patches_marked_detail, manualPatchedPatchApps(), seen);
             any |= addPatchBrowseSection(R.string.patches_unpatched,
                     R.string.patches_unpatched_detail, unpatchedPatchApps(), seen);
             if (AppSettings.showUninstalledPatches(this)) {
@@ -3369,7 +3380,9 @@ public class MorphePreviewActivity extends Activity {
         int badgeRes = patchInstalledClones.contains(app.packageName)
                 ? R.string.patches_clone
                 : patchInstalledPatched.contains(app.packageName)
-                ? R.string.patches_installed_patched : 0;
+                ? R.string.patches_installed_patched
+                : manualPatchedApps.contains(app.packageName)
+                ? R.string.patches_marked_badge : 0;
         if (badgeRes != 0) {
             TextView chip = M3Ui.chip(this, palette,
                     getString(badgeRes), true);
@@ -3424,6 +3437,21 @@ public class MorphePreviewActivity extends Activity {
 
         row.setOnClickListener(v -> openPatchApp(app));
         return row;
+    }
+
+    private boolean reloadManualPatchedMarks() {
+        Set<String> marked = ManualPatchStore.marked(this);
+        if (manualPatchedApps.equals(marked)) {
+            return false;
+        }
+        manualPatchedApps.clear();
+        manualPatchedApps.addAll(marked);
+        return true;
+    }
+
+    private boolean isPatchPatched(String packageName) {
+        return patchInstalledPatched.contains(packageName)
+                || manualPatchedApps.contains(packageName);
     }
 
     /**
@@ -3497,8 +3525,8 @@ public class MorphePreviewActivity extends Activity {
             }
         }
         installed.sort((left, right) -> {
-            boolean leftPatched = patchInstalledPatched.contains(left.packageName);
-            boolean rightPatched = patchInstalledPatched.contains(right.packageName);
+            boolean leftPatched = isPatchPatched(left.packageName);
+            boolean rightPatched = isPatchPatched(right.packageName);
             if (leftPatched != rightPatched) {
                 return leftPatched ? -1 : 1;
             }
@@ -3529,10 +3557,20 @@ public class MorphePreviewActivity extends Activity {
         return patched;
     }
 
+    private List<PatchSourceCatalog.App> manualPatchedPatchApps() {
+        List<PatchSourceCatalog.App> marked = new ArrayList<>();
+        for (PatchSourceCatalog.App app : installedPatchApps()) {
+            if (manualPatchedApps.contains(app.packageName)) {
+                marked.add(app);
+            }
+        }
+        return marked;
+    }
+
     private List<PatchSourceCatalog.App> unpatchedPatchApps() {
         List<PatchSourceCatalog.App> unpatched = new ArrayList<>();
         for (PatchSourceCatalog.App app : installedPatchApps()) {
-            if (!patchInstalledPatched.contains(app.packageName)) {
+            if (!isPatchPatched(app.packageName)) {
                 unpatched.add(app);
             }
         }
@@ -3593,7 +3631,7 @@ public class MorphePreviewActivity extends Activity {
             return;
         }
         for (PatchSourceCatalog.App app : patchInstalledApps) {
-            if (!patchInstalledPatched.contains(app.packageName)) {
+            if (!isPatchPatched(app.packageName)) {
                 continue;
             }
             String installed = patchInstalledVersions.get(app.packageName);
@@ -3834,9 +3872,30 @@ public class MorphePreviewActivity extends Activity {
                                     PatchSourceCatalog.App app) {
         panel.removeAllViews();
 
+        if (AppSettings.scanInstalledPatches(this)) {
+            ensureInstalledPatchScan();
+        }
+        boolean installed = AppSettings.scanInstalledPatches(this)
+                && (patchInstalledPackages.containsKey(app.packageName)
+                || patchInstalledPatched.contains(app.packageName));
+        boolean autoPatched = patchInstalledPatched.contains(app.packageName);
+        boolean marked = manualPatchedApps.contains(app.packageName);
+
         LinearLayout controls = new LinearLayout(this);
         controls.setOrientation(LinearLayout.HORIZONTAL);
         controls.setGravity(Gravity.CENTER_VERTICAL);
+        if ((installed && !autoPatched) || marked) {
+            TextView markChip = patchControlChip(
+                    getString(marked ? R.string.patches_marked_chip
+                            : R.string.patches_mark_patched),
+                    marked, () -> toggleManualPatchedMark(app));
+            LinearLayout.LayoutParams markParams =
+                    new LinearLayout.LayoutParams(
+                            ViewGroup.LayoutParams.WRAP_CONTENT,
+                            ViewGroup.LayoutParams.WRAP_CONTENT);
+            markParams.setMarginEnd(dp(8));
+            controls.addView(markChip, markParams);
+        }
         if (app.sources.size() > 1) {
             TextView sortChip = patchControlChip(
                     getString(R.string.patches_sort_label, patchSortName())
@@ -3915,6 +3974,23 @@ public class MorphePreviewActivity extends Activity {
             cardParams.bottomMargin = dp(8);
             panel.addView(patchSourceCard(app, entry), cardParams);
         }
+    }
+
+    private void toggleManualPatchedMark(PatchSourceCatalog.App app) {
+        boolean marked = !manualPatchedApps.contains(app.packageName);
+        ManualPatchStore.setMarked(this, app.packageName, marked);
+        if (marked) {
+            manualPatchedApps.add(app.packageName);
+        } else {
+            manualPatchedApps.remove(app.packageName);
+        }
+        PublicSettings.write(this);
+        if (patchDetailsIndex != null) {
+            computePatchUpdates();
+        }
+        Toast.makeText(this, marked ? R.string.patches_mark_toast
+                : R.string.patches_unmark_toast, Toast.LENGTH_SHORT).show();
+        renderPatchResults(true);
     }
 
     private List<PatchSourceCatalog.SourceEntry> patchSourceEntries(

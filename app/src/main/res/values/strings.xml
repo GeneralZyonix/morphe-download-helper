@@ -332,6 +332,8 @@
     <string name="settings_import_success">Configuration imported.</string>
     <string name="settings_import_failed">Could not import the configuration.</string>
     <string name="settings_import_empty">The selected file is empty.</string>
+    <string name="settings_backup_patched_apps">Back up manual patched apps</string>
+    <string name="settings_backup_patched_apps_detail">Include apps you marked as patched in exported backups and helper-settings.txt</string>
     <string name="settings_create_file">Create settings file</string>
     <string name="settings_create_file_detail">Adds an editable helper-settings.txt to Downloads/Morphe Helper. It may appear in Downloads and recent files.</string>
     <string name="settings_create_file_confirm_title">Create settings file?</string>
@@ -1054,6 +1056,13 @@
     <string name="patches_scan_installed">Scan installed apps</string>
     <string name="patches_scan_installed_detail">Opt-in. The helper reads installed app packages on this device only; nothing is uploaded.</string>
     <string name="patches_installed_patched">Patched build</string>
+    <string name="patches_marked_title">Marked as patched</string>
+    <string name="patches_marked_detail">Installed apps you marked as patched. The helper cannot read the patch state of builds that keep the stock package name.</string>
+    <string name="patches_marked_badge">Marked patched</string>
+    <string name="patches_mark_patched">Mark as patched</string>
+    <string name="patches_marked_chip">Marked as patched</string>
+    <string name="patches_mark_toast">Marked as patched.</string>
+    <string name="patches_unmark_toast">Removed patched mark.</string>
     <string name="patches_clone">Clone</string>
     <string name="patches_update_available">Newer APK</string>
     <string name="patches_patched">Patched with a new package name</string>
