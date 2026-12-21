@@ -19,6 +19,38 @@ and your patches are not affected.
 The full steps are in [SIGNING.md](SIGNING.md). Include this notice in stable
 release notes until the migration is complete.
 
+## [3.6-rc.2] - 2026-12-21
+
+<!-- prerelease -->
+Second release candidate for 3.6. 3.5 remains the latest stable release. Adds
+manual patched marks with opt-in backup, more official app sources, and a
+desktop-helper link.
+
+### Added
+
+- **Manual patched marks**: in the Patches tab, installed apps whose patch state
+  cannot be read can be marked as patched. They appear in a **Marked as patched**
+  section with a badge and can be unmarked at any time.
+- **Opt-in backup for manual patched apps**: **Settings → Backup** has a **Back up
+  manual patched apps** switch, off by default. When enabled, exported
+  configuration files and `helper-settings.txt` include the marked packages; when
+  off, they are excluded.
+- Official app registry additions:
+  - **Qwen** (`com.tongyi.intl`, 2.9.1 / versionCode `2090100`, arm64-v8a)
+  - **Signal** (`org.thoughtcrime.securesms`, 8.39.5 / versionCode `179701`, universal)
+  - **Session** (`network.loki.messenger`, 1.33.12 / versionCode `4605`, universal)
+  - **Status** (`app.status.mobile`, build code `29889816`, arm64-v8a)
+- **Desktop version** button in the Home footer linking to the desktop helper's
+  GitHub repository, plus a matching note in the README.
+
+### Translations
+
+- Dutch, Turkish, and Spanish were auto-translated for the manual patched marks,
+  backup option, and desktop link. French, Polish, and Simplified Chinese fall
+  back to English until their contributors update them.
+
+Thanks to @nightznero for the official app suggestions in #69.
+
 ## [3.6-rc.1] - 2026-12-17
 
 <!-- prerelease -->
