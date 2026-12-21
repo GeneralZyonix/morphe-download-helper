@@ -139,7 +139,7 @@
     <string name="main_developer_role">Developer of Morphe Download Helper</string>
     <string name="main_developer_avatar">GeneralZyonix on GitHub</string>
     <string name="main_link_releases">Releases</string>
-    <string name="main_link_desktop">Desktop GitHub</string>
+    <string name="main_link_desktop">Desktop version</string>
 
     <!-- Material 3 Expressive section labels. -->
     <string name="guide_overline">Setup</string>

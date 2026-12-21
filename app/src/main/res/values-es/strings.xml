@@ -130,7 +130,7 @@
     <string name="main_developer_role">Desarrollador de Morphe Download Helper</string>
     <string name="main_developer_avatar">GeneralZyonix en GitHub</string>
     <string name="main_link_releases">Versiones</string>
-    <string name="main_link_desktop">GitHub de escritorio</string>
+    <string name="main_link_desktop">Versión de escritorio</string>
 
     <string name="guide_overline">Configuración</string>
     <string name="appearance_overline">Tema y color</string>
