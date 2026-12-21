@@ -2,7 +2,7 @@ name: Update patch source catalog
 
 on:
   schedule:
-    # Upstream syncs hourly around :17; build shortly after.
+    # Upstream syncs every 4 hours.
     - cron: "35 * * * *"
   workflow_dispatch:
 
