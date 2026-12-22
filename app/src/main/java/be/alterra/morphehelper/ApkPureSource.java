@@ -39,7 +39,8 @@ final class ApkPureSource {
 
     static ApkPureAssets.Asset resolveAsset(String pkg, String version,
                                             long[] versionCodes,
-                                            String fileType, Host host)
+                                            String fileType, String[] deviceAbis,
+                                            Host host)
             throws IOException {
         String url = API + "?package_name="
                 + URLEncoder.encode(pkg, "UTF-8") + "&hl=en";
@@ -77,12 +78,21 @@ final class ApkPureSource {
         }
 
         boolean splitRequested = host.isSplitType(fileType);
-        ApkPureAssets.Asset best = ApkPureAssets.pick(
-                list, version, versionCodes, splitRequested);
+        ApkPureAssets.Selection selection = ApkPureAssets.select(
+                list, version, versionCodes, splitRequested, deviceAbis);
+        ApkPureAssets.Asset best = selection.asset;
         if (best == null) {
-            throw new IOException(splitRequested
-                    ? "No split archive found for this version on APKPure"
-                    : "Requested version not found on APKPure");
+            if (!selection.sawMatchingVersion) {
+                throw new IOException(splitRequested
+                        ? "No split archive found for this version on APKPure"
+                        : "Requested version not found on APKPure");
+            }
+            if (splitRequested && !selection.sawSplitAsset) {
+                throw new IOException(
+                        "No split archive found for this version on APKPure");
+            }
+            throw new IOException(
+                    "No compatible ABI build found on APKPure for this version");
         }
         if (best.split() && !host.allowSplitArchive() && !splitRequested) {
             throw new IOException(
@@ -95,7 +105,8 @@ final class ApkPureSource {
 
         HelperLog.info("APKPure API asset: " + best.versionName
                 + " code=" + best.versionCode
-                + " type=" + best.type + " size=" + best.size);
+                + " type=" + best.type + " size=" + best.size
+                + (best.nativeCode.isEmpty() ? "" : " native=" + best.nativeCode));
         return best;
     }
 }

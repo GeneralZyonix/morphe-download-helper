@@ -3211,6 +3211,7 @@ public class DownloadActivity extends Activity {
                         return;
                     }
                     if ((e instanceof DownloadedFileValidator.IncompatibleSdkException
+                            || e instanceof DownloadedFileValidator.IncompatibleAbiException
                             || e instanceof DownloadedFileValidator.VersionMismatchException)
                             && ("uptodown".equals(source) || "apkmirror".equals(source))) {
                         rejectWebBuild(source, e.getMessage());
@@ -5991,6 +5992,7 @@ public class DownloadActivity extends Activity {
     /** True for a package/version/Android-version rejection rather than a network error. */
     private boolean isVerificationFailure(IOException error) {
         return error instanceof DownloadedFileValidator.VersionMismatchException
+                || error instanceof DownloadedFileValidator.IncompatibleAbiException
                 || error instanceof ApkMirrorSearch.IncompatibleVariantException;
     }
 
@@ -6235,7 +6237,7 @@ public class DownloadActivity extends Activity {
         if (cacheAllowed) {
             apkPurePrefetchStarted = false;
             startSourcePrefetch(pkg);
-            startApiSourceProbes(pkg, version, codes, fileType, false);
+            startApiSourceProbes(pkg, version, codes, fileType, false, abis);
         }
 
         List<SplitSearchPlan.Pass> passes = SplitSearchPlan.passes(fileType);
@@ -6318,7 +6320,7 @@ public class DownloadActivity extends Activity {
             }
             if (cacheAllowed && !apkPurePrefetchStarted
                     && !SourceSettings.FALLBACK.equals(source)) {
-                startApiSourceProbes(pkg, version, codes, fileType, true);
+                startApiSourceProbes(pkg, version, codes, fileType, true, abis);
             }
             if (!sourceAllowed(source)) {
                 continue;
@@ -6571,7 +6573,8 @@ public class DownloadActivity extends Activity {
         if (apiFuture == null || directFuture == null) {
             pool = Executors.newFixedThreadPool(2);
             apiFuture = pool.submit(
-                    () -> resolveApkPureApiAsset(pkg, version, codes, fileType));
+                    () -> resolveApkPureApiAsset(
+                            pkg, version, codes, fileType, abis));
             directFuture = pool.submit(
                     () -> probeApkPureDirectAsset(pkg, version, codes, fileType));
             ownsPool = true;
@@ -7036,7 +7039,8 @@ public class DownloadActivity extends Activity {
     }
 
     private void startApiSourceProbes(String pkg, String version, long[] codes,
-                                      String fileType, boolean includeApkPure) {
+                                      String fileType, boolean includeApkPure,
+                                      String[] abis) {
         if (!AppSettings.fastSourceChecks(this)) {
             return;
         }
@@ -7051,7 +7055,8 @@ public class DownloadActivity extends Activity {
                 && sourceAllowed(SourceSettings.APKPURE)) {
             apkPurePrefetchStarted = true;
             apkPureApiPrefetch = apiProbePool.submit(
-                    () -> resolveApkPureApiAsset(pkg, version, codes, fileType));
+                    () -> resolveApkPureApiAsset(
+                            pkg, version, codes, fileType, abis));
             apkPureDirectPrefetch = apiProbePool.submit(
                     () -> probeApkPureDirectAsset(pkg, version, codes, fileType));
         }
@@ -7266,7 +7271,8 @@ public class DownloadActivity extends Activity {
      */
     private static boolean shouldSkipUptodownWebFallback(Exception error) {
         return error instanceof DownloadedFileValidator.VersionMismatchException
-                || error instanceof DownloadedFileValidator.IncompatibleSdkException;
+                || error instanceof DownloadedFileValidator.IncompatibleSdkException
+                || error instanceof DownloadedFileValidator.IncompatibleAbiException;
     }
 
     /**
@@ -8123,17 +8129,26 @@ public class DownloadActivity extends Activity {
     private File downloadFromApkPureApi(String pkg, String version, long[] versionCodes,
                                         String fileType, String[] abis) throws IOException {
         ApkPureAssets.Asset best = resolveApkPureApiAsset(
-                pkg, version, versionCodes, fileType);
+                pkg, version, versionCodes, fileType, abis);
         return downloadApkPureAsset(best, pkg, version, "https://apkpure.com/");
     }
 
     /** Resolves APKPure's API metadata without starting the file download. */
     private ApkPureAssets.Asset resolveApkPureApiAsset(String pkg, String version,
                                                        long[] versionCodes,
-                                                       String fileType)
+                                                       String fileType,
+                                                       String[] abis)
             throws IOException {
         return ApkPureSource.resolveAsset(
-                pkg, version, versionCodes, fileType, apkPureHost);
+                pkg, version, versionCodes, fileType,
+                effectiveDeviceAbis(abis), apkPureHost);
+    }
+
+    private static String[] effectiveDeviceAbis(String[] abis) {
+        if (abis != null && abis.length > 0) {
+            return abis;
+        }
+        return Build.SUPPORTED_ABIS;
     }
 
     /** Downloads one resolved APKPure asset with the correct referer/type. */
@@ -8177,7 +8192,8 @@ public class DownloadActivity extends Activity {
             return downloadFile(url, null, pkg, version, fileType);
         } catch (IOException first) {
             HelperLog.error("APKPure URL failed: " + url, first);
-            if (first instanceof DownloadedFileValidator.VersionMismatchException) {
+            if (first instanceof DownloadedFileValidator.VersionMismatchException
+                    || first instanceof DownloadedFileValidator.IncompatibleAbiException) {
                 throw first;
             }
             if (isSplitType(fileType)) {

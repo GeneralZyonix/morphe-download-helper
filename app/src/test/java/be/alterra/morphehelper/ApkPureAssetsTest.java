@@ -22,6 +22,18 @@ public class ApkPureAssetsTest {
                 .put("asset", asset);
     }
 
+    private static JSONObject abiItem(String version, long code, String type,
+                                      String url, String... nativeCodes) throws Exception {
+        JSONObject item = item(version, code, type);
+        item.getJSONObject("asset").put("url", url);
+        JSONArray abis = new JSONArray();
+        for (String nativeCode : nativeCodes) {
+            abis.put(nativeCode);
+        }
+        item.put("native_code", abis);
+        return item;
+    }
+
     private static JSONArray instagram() throws Exception {
         JSONArray list = new JSONArray();
         // APKPure lists a newer build first, so the requested old build is not
@@ -78,5 +90,69 @@ public class ApkPureAssetsTest {
         ApkPureAssets.Asset asset = ApkPureAssets.pick(
                 instagram(), "", new long[]{385811006L}, true);
         assertEquals("XAPK", asset.type);
+    }
+
+    @Test
+    public void duplicateAbiAssetsPickTheDeviceArchitecture() throws Exception {
+        JSONArray list = new JSONArray();
+        list.put(abiItem("3.1.6988", 10488L, "XAPK",
+                "https://example.test/v7a.xapk", "armeabi-v7a"));
+        list.put(abiItem("3.1.6988", 10488L, "XAPK",
+                "https://example.test/arm64.xapk", "arm64-v8a"));
+
+        ApkPureAssets.Asset arm64 = ApkPureAssets.pick(
+                list, "3.1.6988", new long[]{10488L}, true,
+                new String[]{"arm64-v8a"});
+        assertEquals("https://example.test/arm64.xapk", arm64.url);
+        assertEquals("arm64-v8a", arm64.nativeCode);
+
+        ApkPureAssets.Asset v7a = ApkPureAssets.pick(
+                list, "3.1.6988", new long[]{10488L}, true,
+                new String[]{"armeabi-v7a"});
+        assertEquals("https://example.test/v7a.xapk", v7a.url);
+        assertEquals("armeabi-v7a", v7a.nativeCode);
+
+        assertNull(ApkPureAssets.pick(
+                list, "3.1.6988", new long[]{10488L}, true,
+                new String[]{"x86_64"}));
+    }
+
+    @Test
+    public void preferredDeviceAbiOrderWins() throws Exception {
+        JSONArray list = new JSONArray();
+        list.put(abiItem("3.1.6988", 10488L, "XAPK",
+                "https://example.test/v7a.xapk", "armeabi-v7a"));
+        list.put(abiItem("3.1.6988", 10488L, "XAPK",
+                "https://example.test/arm64.xapk", "arm64-v8a"));
+
+        assertEquals("https://example.test/arm64.xapk", ApkPureAssets.pick(
+                list, "3.1.6988", new long[]{10488L}, true,
+                new String[]{"arm64-v8a", "armeabi-v7a"}).url);
+        assertEquals("https://example.test/v7a.xapk", ApkPureAssets.pick(
+                list, "3.1.6988", new long[]{10488L}, true,
+                new String[]{"armeabi-v7a", "arm64-v8a"}).url);
+    }
+
+    @Test
+    public void missingNativeCodeStillMatchesAnyDeviceAbi() throws Exception {
+        ApkPureAssets.Asset asset = ApkPureAssets.pick(
+                instagram(), "452.1.0.53.64", new long[]{385811006L}, true,
+                new String[]{"arm64-v8a"});
+        assertEquals("XAPK", asset.type);
+        assertEquals("", asset.nativeCode);
+    }
+
+    @Test
+    public void selectionReportsMissingSplitVersusIncompatibleAbi() throws Exception {
+        JSONArray list = new JSONArray();
+        list.put(abiItem("3.1.6988", 10488L, "XAPK",
+                "https://example.test/v7a.xapk", "armeabi-v7a"));
+
+        ApkPureAssets.Selection selected = ApkPureAssets.select(
+                list, "3.1.6988", new long[]{10488L}, true,
+                new String[]{"arm64-v8a"});
+        assertNull(selected.asset);
+        assertTrue(selected.sawMatchingVersion);
+        assertTrue(selected.sawSplitAsset);
     }
 }

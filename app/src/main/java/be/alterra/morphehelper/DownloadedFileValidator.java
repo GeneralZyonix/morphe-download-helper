@@ -55,6 +55,13 @@ final class DownloadedFileValidator {
         }
     }
 
+    /** The downloaded APK/archive has native libraries for another architecture only. */
+    static final class IncompatibleAbiException extends IOException {
+        IncompatibleAbiException(String message) {
+            super(message);
+        }
+    }
+
     /** Collects the attributes of the root {@code <manifest>} element. */
     private static final class ManifestStreamer implements XmlStreamer {
         String packageName;
@@ -146,6 +153,7 @@ final class DownloadedFileValidator {
             throw new IOException("Downloaded file could not be read as an APK");
         }
         checkInfo(info, pkg, versionName, versionCodes, "APK");
+        checkNativeAbis(file, "APK");
     }
 
     private static void validateArchive(Context context, File file, String pkg,
@@ -233,6 +241,7 @@ final class DownloadedFileValidator {
                 if (manifest != null) {
                     crossCheckManifest(manifest, verified, pkg);
                 }
+                checkNativeAbis(file, "archive");
                 HelperLog.info("Validated split archive APK package="
                         + verified.packageName + " version=" + verified.versionName);
                 return;
@@ -253,6 +262,7 @@ final class DownloadedFileValidator {
                 if (matchesVersion(manifest.versionName, manifest.versionCode,
                         versionName, versionCodes)) {
                     checkMinSdk(manifest.minSdkVersion, "XAPK");
+                    checkNativeAbis(file, "archive");
                     HelperLog.info("Validated XAPK manifest fallback package="
                             + manifest.packageName + " version=" + manifest.versionName
                             + " code=" + manifest.versionCode
@@ -263,7 +273,8 @@ final class DownloadedFileValidator {
             }
         } catch (IOException error) {
             if (error instanceof VersionMismatchException
-                    || error instanceof IncompatibleSdkException) {
+                    || error instanceof IncompatibleSdkException
+                    || error instanceof IncompatibleAbiException) {
                 throw error;
             }
             throw new IOException("Downloaded archive could not be read", error);
@@ -410,6 +421,94 @@ final class DownloadedFileValidator {
             return info.applicationInfo.minSdkVersion;
         }
         return -1;
+    }
+
+    private static void checkNativeAbis(File file, String kind) throws IOException {
+        Set<String> nativeAbis = nativeAbis(file);
+        if (!AbiCompatibility.isCompatible(nativeAbis, Build.SUPPORTED_ABIS)) {
+            throw new IncompatibleAbiException("Downloaded " + kind
+                    + " only includes " + AbiCompatibility.summarize(nativeAbis)
+                    + " native libraries, which this device cannot run"
+                    + " (device supports "
+                    + AbiCompatibility.summarize(
+                    java.util.Arrays.asList(Build.SUPPORTED_ABIS)) + ")");
+        }
+    }
+
+    /**
+     * Reads the native ABI folders from a standalone APK or from the split
+     * components in an archive. Archive split names are checked first; when
+     * they do not identify an ABI, nested APK contents are scanned directly.
+     */
+    static Set<String> nativeAbis(File file) throws IOException {
+        Set<String> result = new java.util.LinkedHashSet<>();
+        try (ZipFile zip = new ZipFile(file)) {
+            if (zip.getEntry("AndroidManifest.xml") != null) {
+                collectLibAbis(zip, result);
+                return result;
+            }
+            List<ZipEntry> apkEntries = new ArrayList<>();
+            Enumeration<? extends ZipEntry> entries = zip.entries();
+            while (entries.hasMoreElements()) {
+                ZipEntry entry = entries.nextElement();
+                String name = entry.getName();
+                if (!name.toLowerCase(Locale.US).endsWith(".apk")) {
+                    continue;
+                }
+                apkEntries.add(entry);
+                String abi = AbiCompatibility.abiInName(name);
+                if (!abi.isEmpty()) {
+                    result.add(abi);
+                }
+            }
+            if (result.isEmpty()) {
+                for (ZipEntry entry : apkEntries) {
+                    collectNestedApkLibAbis(zip, entry, result);
+                }
+            }
+        }
+        return result;
+    }
+
+    private static void collectLibAbis(ZipFile zip, Set<String> result) {
+        Enumeration<? extends ZipEntry> entries = zip.entries();
+        while (entries.hasMoreElements()) {
+            ZipEntry entry = entries.nextElement();
+            String name = entry.getName();
+            if (!name.startsWith("lib/")) {
+                continue;
+            }
+            int slash = name.indexOf('/', 4);
+            if (slash > 4) {
+                String abi = AbiCompatibility.normalize(name.substring(4, slash));
+                if (!abi.isEmpty()) {
+                    result.add(abi);
+                }
+            }
+        }
+    }
+
+    private static void collectNestedApkLibAbis(ZipFile outer, ZipEntry entry,
+                                                Set<String> result) throws IOException {
+        try (InputStream input = outer.getInputStream(entry);
+             ZipInputStream nested = new ZipInputStream(
+                     new BufferedInputStream(input))) {
+            ZipEntry child;
+            while ((child = nested.getNextEntry()) != null) {
+                String name = child.getName();
+                if (name.startsWith("lib/")) {
+                    int slash = name.indexOf('/', 4);
+                    if (slash > 4) {
+                        String abi = AbiCompatibility.normalize(
+                                name.substring(4, slash));
+                        if (!abi.isEmpty()) {
+                            result.add(abi);
+                        }
+                    }
+                }
+                nested.closeEntry();
+            }
+        }
     }
 
     private static boolean matchesVersion(String actualName, long actualCode,
