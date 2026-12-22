@@ -19,6 +19,23 @@ and your patches are not affected.
 The full steps are in [SIGNING.md](SIGNING.md). Include this notice in stable
 release notes until the migration is complete.
 
+## [3.6-rc.3] - 2026-12-22
+
+<!-- prerelease -->
+Third release candidate for 3.6. 3.5 remains the latest stable release. Fixes
+APKPure selecting an incompatible CPU architecture for apps that publish
+multiple ABI-specific assets.
+
+### Fixed
+
+- APKPure now selects downloaded assets using `native_code` and the device's
+  supported ABI order, instead of taking the first asset with a matching
+  version and versionCode. For example, 17TRACK `3.1.6988` on an arm64-only phone
+  now gets the `arm64-v8a` bundle instead of the `armeabi-v7a` one.
+- Downloaded APKs and split archives are checked for native-library ABI
+  compatibility before hand-off. Incompatible cached files are dropped and the
+  request can continue with other sources or the correct asset.
+
 ## [3.6-rc.2] - 2026-12-21
 
 <!-- prerelease -->
