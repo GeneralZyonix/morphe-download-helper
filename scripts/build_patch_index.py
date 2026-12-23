@@ -3,7 +3,7 @@
 
 The upstream catalog is large. This script keeps only the source metadata and
 the source-to-app relation needed for app-first search. It fetches the catalog
-from the raw GitHub path so the index does not depend on the website domain.
+from the Awesome Morphe website.
 
 Run:
     python scripts/build_patch_index.py
@@ -20,10 +20,7 @@ import urllib.request
 from datetime import datetime, timezone
 from pathlib import Path
 
-UPSTREAM_URL = (
-    "https://raw.githubusercontent.com/nvbangg/awesome-morphe/"
-    "main/web/public/bundles.json"
-)
+UPSTREAM_URL = "https://awesome-morphe.pages.dev/bundles.json"
 DEFAULT_OUTPUT = Path("docs/data/patch-sources.json")
 DEFAULT_DETAILS_OUTPUT = Path("docs/data/patch-details.json")
 USER_AGENT = "Morphe-Download-Helper-Patch-Index/1.0"
@@ -110,7 +107,7 @@ def build_catalog(upstream: dict) -> dict:
         apps[package_name] = {
             "name": meta.get("name") or package_name,
             "icon": meta.get("iconUrl") or "",
-            "installs": int(meta.get("minInstalls") or 0),
+            "installs": int(meta.get("installs") or 0),
             "sources": source_list,
         }
 
