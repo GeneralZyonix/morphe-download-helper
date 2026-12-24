@@ -132,6 +132,7 @@ public class MorphePreviewActivity extends Activity {
     private int selectedTab = TAB_HOME;
     private String themeSignature;
     private String hotbarSignature;
+    private TextView homeMorpheChip;
 
     private int TEXT;
     private int MUTED;
@@ -377,6 +378,7 @@ public class MorphePreviewActivity extends Activity {
             }
             refreshPatchCatalog(false);
         }
+        updateHomeMorpheStatus();
         UpdateManager.showInAppUpdatePopupIfAvailable(this);
     }
 
@@ -678,7 +680,8 @@ public class MorphePreviewActivity extends Activity {
         String morpheLabel = morpheInstalled
                 ? getString(R.string.main_status_detected_version, morpheVersion)
                 : getString(R.string.main_status_missing_chip);
-        row.addView(statusChip(morpheLabel, morpheInstalled ? GREEN : RED));
+        homeMorpheChip = statusChip(morpheLabel, morpheInstalled ? GREEN : RED);
+        row.addView(homeMorpheChip);
 
         LinearLayout helperChip = new LinearLayout(this);
         helperChip.setOrientation(LinearLayout.HORIZONTAL);
@@ -704,6 +707,31 @@ public class MorphePreviewActivity extends Activity {
         helperParams.setMarginStart(dp(8));
         row.addView(helperChip, helperParams);
         return row;
+    }
+
+    /**
+     * Refreshes the Home status chip after returning from the installer or
+     * another app. The view is built once, so without this a just-installed
+     * Morphe would still show as missing until the activity was recreated.
+     */
+    private void updateHomeMorpheStatus() {
+        if (homeMorpheChip == null || palette == null) {
+            return;
+        }
+        String morpheVersion = morpheVersion();
+        boolean morpheInstalled = !morpheVersion.isEmpty();
+        String morpheLabel = morpheInstalled
+                ? getString(R.string.main_status_detected_version, morpheVersion)
+                : getString(R.string.main_status_missing_chip);
+        if (morpheLabel.contentEquals(homeMorpheChip.getText())) {
+            return;
+        }
+        int color = morpheInstalled ? GREEN : RED;
+        homeMorpheChip.setText(morpheLabel);
+        homeMorpheChip.setTextColor(color);
+        int fill = M3Ui.blend(color, CARD, palette.light ? 0.88f : 0.82f);
+        homeMorpheChip.setBackground(M3Ui.filled(this, fill, M3Ui.SHAPE_FULL,
+                Math.max(1, dp(1)), M3Ui.blend(color, CARD, 0.55f)));
     }
 
     private TextView statusChip(String label, int color) {
@@ -5004,6 +5032,11 @@ public class MorphePreviewActivity extends Activity {
                     dialog.dismiss();
                     shareLog();
                 }));
+        content.addView(logRow(R.drawable.ic_upload, R.string.main_share_log_dpaste,
+                TEXT, () -> {
+                    dialog.dismiss();
+                    confirmDpasteUpload();
+                }));
         content.addView(logRow(R.drawable.ic_copy, R.string.main_copy_log,
                 TEXT, () -> {
                     dialog.dismiss();
@@ -5256,6 +5289,159 @@ public class MorphePreviewActivity extends Activity {
             Toast.makeText(this, R.string.main_error_share_log,
                     Toast.LENGTH_SHORT).show();
         }
+    }
+
+    /** Confirms the public upload before sending the sanitized log to dpaste. */
+    private void confirmDpasteUpload() {
+        File log = HelperLog.getLogFile();
+        if (log == null || !log.isFile() || log.length() == 0) {
+            Toast.makeText(this, R.string.main_report_no_log,
+                    Toast.LENGTH_SHORT).show();
+            return;
+        }
+        ThemeManager.dialog(this)
+                .setTitle(R.string.main_dpaste_confirm_title)
+                .setMessage(R.string.main_dpaste_confirm_message)
+                .setNegativeButton(R.string.common_cancel, null)
+                .setPositiveButton(R.string.main_dpaste_upload,
+                        (dialog, which) -> uploadLogToDpaste())
+                .show();
+    }
+
+    private void uploadLogToDpaste() {
+        File log = HelperLog.getLogFile();
+        if (log == null || !log.isFile() || log.length() == 0) {
+            Toast.makeText(this, R.string.main_report_no_log,
+                    Toast.LENGTH_SHORT).show();
+            return;
+        }
+        AlertDialog progressDialog = ThemeManager.dialog(this)
+                .setTitle(R.string.main_dpaste_uploading_title)
+                .setMessage(R.string.main_dpaste_uploading_message)
+                .setCancelable(false)
+                .create();
+        progressDialog.show();
+        new Thread(() -> {
+            try {
+                String raw = readTail(log, 256_000);
+                String url = DpasteUploader.upload(raw);
+                HelperLog.info("Shared sanitized log via dpaste");
+                runOnUiThread(() -> {
+                    if (isFinishing() || isDestroyed()) {
+                        return;
+                    }
+                    progressDialog.dismiss();
+                    showDpasteResult(url);
+                });
+            } catch (Exception error) {
+                HelperLog.error("Could not share log via dpaste", error);
+                final String detail = error.getMessage();
+                runOnUiThread(() -> {
+                    if (isFinishing() || isDestroyed()) {
+                        return;
+                    }
+                    progressDialog.dismiss();
+                    String reason = TextUtils.isEmpty(detail)
+                            ? getString(R.string.main_dpaste_network_error)
+                            : detail;
+                    Toast.makeText(this, getString(
+                            R.string.main_dpaste_upload_failed, reason),
+                            Toast.LENGTH_LONG).show();
+                });
+            }
+        }, "dpaste-upload").start();
+    }
+
+    private void showDpasteResult(String url) {
+        if (copyText(url)) {
+            Toast.makeText(this, R.string.main_dpaste_link_copied,
+                    Toast.LENGTH_SHORT).show();
+        }
+
+        LinearLayout content = new LinearLayout(this);
+        content.setOrientation(LinearLayout.VERTICAL);
+        content.setPadding(dp(24), dp(4), dp(24), dp(4));
+
+        TextView message = M3Ui.text(this,
+                getString(R.string.main_dpaste_result_message), 13, MUTED, 400);
+        message.setLineSpacing(dp(2), 1f);
+        content.addView(message);
+
+        TextView link = M3Ui.text(this, url, 13, TEXT, 500);
+        link.setTypeface(Typeface.MONOSPACE);
+        link.setTextIsSelectable(true);
+        link.setPadding(dp(12), dp(10), dp(12), dp(10));
+        link.setBackground(M3Ui.filled(this,
+                M3Ui.surfaceContainerHigh(palette), 12, 1,
+                M3Ui.outlineVariant(palette)));
+        LinearLayout.LayoutParams linkParams = new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT,
+                ViewGroup.LayoutParams.WRAP_CONTENT);
+        linkParams.topMargin = dp(12);
+        content.addView(link, linkParams);
+
+        TextView copyLink = M3Ui.primaryButton(this, palette,
+                getString(R.string.main_dpaste_copy_link), R.drawable.ic_copy);
+        copyLink.setOnClickListener(v -> {
+            if (copyText(url)) {
+                Toast.makeText(this, R.string.main_dpaste_link_copied,
+                        Toast.LENGTH_SHORT).show();
+            } else {
+                Toast.makeText(this, R.string.main_dpaste_copy_failed,
+                        Toast.LENGTH_SHORT).show();
+            }
+        });
+        LinearLayout.LayoutParams copyParams = new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT,
+                ViewGroup.LayoutParams.WRAP_CONTENT);
+        copyParams.topMargin = dp(16);
+        content.addView(copyLink, copyParams);
+
+        TextView openLink = M3Ui.outlinedButton(this, palette,
+                getString(R.string.main_dpaste_open_link),
+                R.drawable.ic_external_link, TEXT);
+        openLink.setOnClickListener(v -> {
+            try {
+                startActivity(new Intent(Intent.ACTION_VIEW, Uri.parse(url)));
+            } catch (Exception error) {
+                Toast.makeText(this, R.string.main_dpaste_open_failed,
+                        Toast.LENGTH_SHORT).show();
+            }
+        });
+        LinearLayout.LayoutParams openParams = new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT,
+                ViewGroup.LayoutParams.WRAP_CONTENT);
+        openParams.topMargin = dp(8);
+        content.addView(openLink, openParams);
+
+        TextView shareLink = M3Ui.outlinedButton(this, palette,
+                getString(R.string.main_dpaste_share_link),
+                R.drawable.ic_share, TEXT);
+        shareLink.setOnClickListener(v -> {
+            Intent intent = new Intent(Intent.ACTION_SEND);
+            intent.setType("text/plain");
+            intent.putExtra(Intent.EXTRA_SUBJECT,
+                    getString(R.string.main_log_subject));
+            intent.putExtra(Intent.EXTRA_TEXT, url);
+            try {
+                startActivity(Intent.createChooser(intent,
+                        getString(R.string.main_dpaste_share_link_title)));
+            } catch (Exception error) {
+                Toast.makeText(this, R.string.main_dpaste_share_failed,
+                        Toast.LENGTH_SHORT).show();
+            }
+        });
+        LinearLayout.LayoutParams shareParams = new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT,
+                ViewGroup.LayoutParams.WRAP_CONTENT);
+        shareParams.topMargin = dp(8);
+        content.addView(shareLink, shareParams);
+
+        ThemeManager.dialog(this)
+                .setTitle(R.string.main_dpaste_result_title)
+                .setView(content)
+                .setPositiveButton(R.string.common_close, null)
+                .show();
     }
 
     private void copyLog() {

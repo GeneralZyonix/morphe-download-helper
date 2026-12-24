@@ -6252,6 +6252,9 @@ public class DownloadActivity extends Activity {
                 File found = walkConfiguredSources(
                         sequence, explicitSource, manualLink, userGitHub,
                         pkg, version, codes, hasCodes, fileType, abis);
+                if (cancelled) {
+                    throw new IOException("Cancelled");
+                }
                 if (found != null) {
                     return found;
                 }
@@ -6315,6 +6318,9 @@ public class DownloadActivity extends Activity {
                                        boolean hasCodes, String fileType,
                                        String[] abis) throws IOException {
         for (String source : sequence) {
+            if (cancelled) {
+                throw new IOException("Cancelled");
+            }
             if (pendingSwitchKey != null) {
                 throw new IOException("Switched source");
             }
@@ -6372,6 +6378,9 @@ public class DownloadActivity extends Activity {
                 file = customAppteka(pkg, version, codes, fileType);
             } else if (SourceSettings.GITHUB.equals(source)) {
                 file = tryGitHubFallback(pkg, version, fileType, abis);
+            }
+            if (cancelled) {
+                throw new IOException("Cancelled");
             }
             if (pendingSwitchKey != null) {
                 throw new IOException("Switched source");
@@ -6505,6 +6514,9 @@ public class DownloadActivity extends Activity {
      */
     private File customApkPureSplit(String pkg, String version, long[] codes,
                                     boolean hasCodes, String fileType, String[] abis) {
+        if (cancelled) {
+            return null;
+        }
         if (!hasCodes && AppSettings.fastSourceChecks(this)) {
             return customApkPureFast(pkg, version, codes, fileType, abis);
         }
@@ -6513,6 +6525,9 @@ public class DownloadActivity extends Activity {
             try {
                 return downloadApkPureXapk(pkg, version, codes, fileType);
             } catch (Exception failed) {
+                if (cancelled) {
+                    return null;
+                }
                 directError = failed;
                 HelperLog.error("APKPure direct XAPK failed", failed);
             }
@@ -6526,6 +6541,9 @@ public class DownloadActivity extends Activity {
                 markSource(SourceSettings.APKPURE, true, "API");
                 return file;
             } catch (Exception error) {
+                if (cancelled) {
+                    return null;
+                }
                 HelperLog.error("APKPure split prefetched API asset failed", error);
             }
         }
@@ -6536,6 +6554,9 @@ public class DownloadActivity extends Activity {
             markSource(SourceSettings.APKPURE, true, "API");
             return file;
         } catch (Exception apiError) {
+            if (cancelled) {
+                return null;
+            }
             HelperLog.error("APKPure split API failed", apiError);
             if (!hasCodes) {
                 try {

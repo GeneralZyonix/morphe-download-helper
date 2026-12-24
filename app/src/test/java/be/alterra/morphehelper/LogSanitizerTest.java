@@ -56,8 +56,21 @@ public class LogSanitizerTest {
         String sanitized = LogSanitizer.sanitize(log);
         assertTrue(sanitized.contains("com.instagram.android"));
         assertTrue(sanitized.contains("452.1.0.53.64"));
+        assertTrue(sanitized.contains("versionCodes=[385811006]"));
         assertTrue(sanitized.contains("Version 1.2.3.4"));
         assertTrue(sanitized.contains("Download timing"));
+    }
+
+    @Test
+    public void keepsBracketedNumericVersionCodes() {
+        String sanitized = LogSanitizer.sanitize(
+                "Request pkg=com.etsy.android version=8.6.0 versionCodes=[80600112]\n"
+                        + "route=host/[2606:4700:113::1]:443 and [::1]:8080");
+        assertTrue(sanitized.contains("versionCodes=[80600112]"));
+        assertFalse(sanitized.contains("[2606:4700:113::1]"));
+        assertFalse(sanitized.contains("[::1]"));
+        assertTrue(sanitized.contains("[<redacted-ip>]:443"));
+        assertTrue(sanitized.contains("[<redacted-ip>]:8080"));
     }
 
     @Test
