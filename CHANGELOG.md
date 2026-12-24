@@ -19,6 +19,36 @@ and your patches are not affected.
 The full steps are in [SIGNING.md](SIGNING.md). Include this notice in stable
 release notes until the migration is complete.
 
+## [3.6-rc.4] - 2026-12-24
+
+<!-- prerelease -->
+Fourth release candidate for 3.6. 3.5 remains the latest stable release. Adds
+safe sharing of the helper log through dpaste and fixes stale Morphe detection,
+log redaction, and cancelled download retries.
+
+### Added
+
+- **Share log via dpaste**: the Helper log sheet can upload the sanitized log
+  to dpaste.com as an unlisted paste that expires after 7 days. A confirmation
+  dialog is shown first, no account or API key is required, and the only
+  uploaded content is the already-sanitized export. After upload the link is
+  copied automatically and shown with **Copy link**, **Open link**, and
+  **Share link** actions.
+- The new log-sharing strings use the English fallback until community
+  translators add them to the other languages.
+
+### Fixed
+
+- Log exports no longer replace a single numeric build-code entry (for example
+  `versionCodes=[80600112]`) with `<redacted-ip>` while sanitizing. Bracketed
+  IPv6 addresses are still redacted.
+- The Home **Morphe** status chip now refreshes when returning to the helper,
+  so installing or removing Morphe no longer leaves a stale **Morphe not
+  installed** badge until the app is recreated.
+- Cancelling a download now stops immediately instead of retrying APKPure or
+  continuing to the plain-APK pass after the user has cancelled. This removes
+  misleading `Cancelled` and interrupted errors from the log.
+
 ## [3.6-rc.3] - 2026-12-22
 
 <!-- prerelease -->
