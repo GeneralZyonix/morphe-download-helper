@@ -433,13 +433,13 @@
     <string name="settings_group_downloads">Downloads</string>
     <string name="settings_group_storage">Storage</string>
     <string name="settings_download_folder">Download folder</string>
-    <string name="settings_folder_public">Downloads/Morphe Helper (default)</string>
-    <string name="settings_folder_internal">Internal app cache</string>
+    <string name="settings_folder_public">Downloads/Morphe Helper</string>
+    <string name="settings_folder_internal">Internal app cache (default)</string>
     <string name="settings_folder_external">App external storage</string>
     <string name="settings_folder_custom">Choose another folder…</string>
     <string name="settings_keep_downloads">Keep downloads</string>
     <string name="settings_retention_handoff">After hand-off</string>
-    <string name="settings_retention_1h">Delete after 1 hour</string>
+    <string name="settings_retention_1h">Delete after 1 hour (default)</string>
     <string name="settings_retention_24h">Delete after 24 hours</string>
     <string name="settings_retention_7d">Delete after 7 days</string>
     <string name="settings_keep_forever">Keep downloads</string>

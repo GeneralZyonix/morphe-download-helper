@@ -120,8 +120,9 @@ The in-app **Visual guide** and **Help** buttons repeat these steps with screens
    or `.apkm` bundles and are never replaced with a standalone `base.apk`.
 5. The downloaded file is checked against the request. GitHub releases additionally get a
    signature check when the app is installed.
-6. The helper returns a `content://` URI to Morphe and optionally saves a copy in
-   `Downloads/Morphe Helper`.
+6. The helper returns a `content://` URI to Morphe and keeps a temporary copy in
+   the app cache by default. **Settings → Storage** controls the download folder and
+   retention, including saving copies to `Downloads/Morphe Helper`.
 
 ## Sources
 

@@ -171,8 +171,8 @@ add manual links on startup.
 
 | Setting | What it does |
 | --- | --- |
-| **Download folder** | **Downloads/Morphe Helper** (default), **Internal app cache**, **App external storage**, or a custom folder. The hand-off to Morphe works regardless; this controls the convenience copy. |
-| **Keep downloads** | **Keep downloads**, **After hand-off**, **Delete after 1 hour**, **Delete after 24 hours**, or **Delete after 7 days**. Retention covers both the temporary cache and public copies. |
+| **Download folder** | **Internal app cache** (default for new installs), **Downloads/Morphe Helper**, **App external storage**, or a custom folder. The hand-off to Morphe works regardless; this controls the convenience copy. Existing installs keep their previous default unless changed. |
+| **Keep downloads** | **Delete after 1 hour** (default for new installs), **Keep downloads**, **After hand-off**, **Delete after 24 hours**, or **Delete after 7 days**. Retention covers both the temporary cache and public copies. Existing installs keep their previous default unless changed. |
 | **Faster multi-connection downloads** | Splits large files across multiple connections when the server supports HTTP Range. The maximum is set under Maximum connections. On by default for new installs. APKMirror stays single-stream; unsupported servers fall back automatically. |
 | **APK variant selection** | **Automatic** picks the best compatible variant. **Ask when variants are available** shows a picker with format, ABI, minimum Android, DPI, size, signer and build code before downloading. Currently APKMirror only; bundles are offered only when Morphe allows split archives. |
 | **Maximum connections** | 2, 4, 8, 16, or 32. The actual count is capped by file size and the 4 MiB chunk size. |

@@ -5,6 +5,7 @@ import android.content.ContentResolver;
 import android.content.ContentValues;
 import android.content.Context;
 import android.content.SharedPreferences;
+import android.content.pm.PackageInfo;
 import android.content.pm.PackageManager;
 import android.net.Uri;
 import android.os.Build;
@@ -53,6 +54,8 @@ final class AppSettings {
     private static final String KEY_LOCATION = "download_location";
     private static final String KEY_CUSTOM_TREE = "custom_tree_uri";
     private static final String KEY_RETENTION = "download_retention";
+    private static final String KEY_DOWNLOAD_DEFAULTS_VERSION = "download_defaults_version";
+    private static final int DOWNLOAD_DEFAULTS_VERSION = 2;
     private static final String KEY_PENDING_HANDOFF = "pending_handoff_cleanup";
     private static final String KEY_ORDER = "source_order";
     private static final String KEY_APKMIRROR_APP_PREFIX = "apkmirror_app_";
@@ -282,13 +285,61 @@ final class AppSettings {
     }
 
     static String location(Context context) {
-        String fallback = Build.VERSION.SDK_INT >= 29
-                ? LOCATION_PUBLIC : LOCATION_INTERNAL;
-        return prefs(context).getString(KEY_LOCATION, fallback);
+        migrateDownloadDefaults(context);
+        return prefs(context).getString(KEY_LOCATION, LOCATION_INTERNAL);
     }
 
     static void setLocation(Context context, String location) {
         prefs(context).edit().putString(KEY_LOCATION, location).apply();
+    }
+
+    /**
+     * New installs keep downloads in the private app cache and delete them
+     * after one hour. Existing installs keep their previous implicit defaults
+     * (public Downloads on Android 10+, internal cache on older releases, and
+     * keep downloads) unless the user already chose a value.
+     */
+    private static synchronized void migrateDownloadDefaults(Context context) {
+        SharedPreferences preferences = prefs(context);
+        if (preferences.getInt(KEY_DOWNLOAD_DEFAULTS_VERSION, 1)
+                >= DOWNLOAD_DEFAULTS_VERSION) {
+            return;
+        }
+        boolean existingInstall = isExistingInstall(context);
+        SharedPreferences.Editor editor = preferences.edit();
+        if (existingInstall) {
+            if (!preferences.contains(KEY_LOCATION)) {
+                editor.putString(KEY_LOCATION,
+                        defaultLocation(true, Build.VERSION.SDK_INT));
+            }
+            if (!preferences.contains(KEY_RETENTION)) {
+                editor.putString(KEY_RETENTION, defaultRetention(true));
+            }
+        }
+        editor.putInt(KEY_DOWNLOAD_DEFAULTS_VERSION, DOWNLOAD_DEFAULTS_VERSION)
+                .apply();
+    }
+
+    private static boolean isExistingInstall(Context context) {
+        try {
+            PackageInfo info = context.getPackageManager()
+                    .getPackageInfo(context.getPackageName(), 0);
+            return info.lastUpdateTime > info.firstInstallTime;
+        } catch (Exception ignored) {
+            // If install history cannot be read, preserve the old defaults.
+            return true;
+        }
+    }
+
+    static String defaultLocation(boolean existingInstall, int sdkInt) {
+        if (existingInstall) {
+            return sdkInt >= 29 ? LOCATION_PUBLIC : LOCATION_INTERNAL;
+        }
+        return LOCATION_INTERNAL;
+    }
+
+    static String defaultRetention(boolean existingInstall) {
+        return existingInstall ? KEEP : HOUR_1;
     }
 
     static boolean isLauncherIconShown(Context context) {
@@ -825,7 +876,8 @@ final class AppSettings {
     }
 
     static String retention(Context context) {
-        return prefs(context).getString(KEY_RETENTION, KEEP);
+        migrateDownloadDefaults(context);
+        return prefs(context).getString(KEY_RETENTION, HOUR_1);
     }
 
     static void setRetention(Context context, String retention) {
