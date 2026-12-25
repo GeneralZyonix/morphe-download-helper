@@ -19,6 +19,23 @@ and your patches are not affected.
 The full steps are in [SIGNING.md](SIGNING.md). Include this notice in stable
 release notes until the migration is complete.
 
+## [3.6-rc.5] - 2026-12-25
+
+<!-- prerelease -->
+Fifth release candidate for 3.6. 3.5 remains the latest stable release. Changes
+the default download location and cleanup for new installs.
+
+### Changed
+
+- New installs now save downloaded APKs in the in-app cache and delete them
+  after 1 hour by default, keeping APKs out of shared storage. Both defaults
+  remain configurable in **Settings → Storage**. Existing installs keep their
+  previous effective defaults (**Downloads/Morphe Helper** and **Keep
+  downloads** on Android 10+) unless the user already chose another option.
+
+Thanks to @StarDust-rs for the suggestion in
+[#94](https://github.com/GeneralZyonix/morphe-download-helper/issues/94).
+
 ## [3.6-rc.4] - 2026-12-24
 
 <!-- prerelease -->
