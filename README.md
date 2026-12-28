@@ -9,6 +9,7 @@
   <a href="https://github.com/GeneralZyonix/morphe-download-helper/blob/main/LICENSE"><img src="https://img.shields.io/badge/license-MIT-blue.svg" alt="MIT license"></a>
   <img src="https://img.shields.io/badge/Android-6.0%2B-3ddc84.svg" alt="Android 6.0+">
   <img src="https://img.shields.io/badge/analytics-none-22d3ee.svg" alt="No analytics">
+  <a href="https://github.com/GeneralZyonix/morphe-download-helper-desktop"><img src="https://img.shields.io/badge/Desktop-Windows%20%7C%20macOS%20%7C%20Linux-4f46e5.svg" alt="Desktop variant"></a>
 </p>
 
 **Morphe Download Helper** is an unofficial Android helper that finds the original APK
@@ -18,8 +19,7 @@ the requested package/version/build, and hands it back through Morphe's open
 
 It is a downloader, not a patcher. It never installs, modifies, or uploads an app on its own.
 
-Looking for the Windows, macOS, or Linux version? See
-**[Morphe Download Helper Desktop](https://github.com/GeneralZyonix/morphe-download-helper-desktop)**.
+> **Also available for desktop:** **[Morphe Download Helper Desktop](https://github.com/GeneralZyonix/morphe-download-helper-desktop)** is the Windows, macOS, and Linux variant for **Morphe Desktop v2.9.0 and newer**, where the download-helper API is built in.
 
 > **Unofficial:** this project is not affiliated with, endorsed by, or maintained by the
 > Morphe project. Morphe ships no helper of its own and does not endorse any helper.
@@ -84,6 +84,8 @@ shortcut if your launcher keeps it.
 > Release APKs are signed with the permanent **Morphe Download Helper** release key
 > (`SHA-256: 0048a4775b8a58326fcb0882e8f894e00f89000c76e7a0c8de4f5f9f45cdb947`) and are
 > non-debuggable.
+
+Using Windows, macOS, or Linux? Grab **[Morphe Download Helper Desktop](https://github.com/GeneralZyonix/morphe-download-helper-desktop/releases/latest)** instead.
 
 ## Screenshots
 
@@ -167,6 +169,7 @@ times out, the helper marks that source failed and continues with the next one.
   APKMirror stays single-stream.
 - Per-source status, reason, and timing in the final report.
 - Two launcher builds: icon and no-icon.
+- **Desktop variant** for Windows, macOS, and Linux, integrated with Morphe Desktop v2.9.0+.
 - Optional `helper-settings.txt`, created and deleted only from **Settings → Backup**.
 - Optional **VirusTotal** hash check before hand-off; uploads are separate opt-ins.
 - Theme options: Dark, AMOLED, Light, System, 11 color accents, a custom color scheme,
