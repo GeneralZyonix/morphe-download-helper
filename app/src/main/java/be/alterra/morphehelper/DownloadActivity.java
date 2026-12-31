@@ -6124,9 +6124,10 @@ public class DownloadActivity extends Activity {
                     getString(R.string.source_detail_manual_link_missing));
             return null;
         }
-        if (SplitSearchPlan.isPlainApkUrl(entry.url)
-                && skipPlainSource(fileType,
-                "Manual plain APK deferred until split sources are checked")) {
+        if (SplitSearchPlan.shouldDeferManualPlainLink(
+                fileType, splitPass, entry.preferFirst,
+                SplitSearchPlan.isPlainApkUrl(entry.url))) {
+            deferSource("Manual plain APK deferred until split sources are checked");
             return null;
         }
         pendingSourceKey = ManualLinkStore.SOURCE_KEY;

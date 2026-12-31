@@ -52,6 +52,17 @@ final class SplitSearchPlan {
     }
 
     /**
+     * A plain-APK manual link is deferred on the split pass only when the user
+     * did not mark it as preferred. A preferred manual link is an explicit
+     * override and is tried first even for split requests.
+     */
+    static boolean shouldDeferManualPlainLink(String fileType, Pass pass,
+                                              boolean preferFirst,
+                                              boolean plainApkUrl) {
+        return plainApkUrl && !preferFirst && !acceptPlain(fileType, pass);
+    }
+
+    /**
      * The asset kind a source should ask for on this pass. Split requests ask
      * for a plain APK only on the plain pass, so sources that filter by kind
      * (such as Uptodown) can still supply their standalone fallback.

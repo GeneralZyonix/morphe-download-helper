@@ -45,6 +45,20 @@ public class SplitSearchPlanTest {
     }
 
     @Test
+    public void preferredManualPlainLinkIsNotDeferredOnTheSplitPass() {
+        assertFalse(SplitSearchPlan.shouldDeferManualPlainLink(
+                "apks", SplitSearchPlan.Pass.SPLIT, true, true));
+        assertTrue(SplitSearchPlan.shouldDeferManualPlainLink(
+                "apks", SplitSearchPlan.Pass.SPLIT, false, true));
+        assertFalse(SplitSearchPlan.shouldDeferManualPlainLink(
+                "apks", SplitSearchPlan.Pass.PLAIN, false, true));
+        assertFalse(SplitSearchPlan.shouldDeferManualPlainLink(
+                "apks", SplitSearchPlan.Pass.SPLIT, false, false));
+        assertFalse(SplitSearchPlan.shouldDeferManualPlainLink(
+                "apk", SplitSearchPlan.Pass.SPLIT, false, true));
+    }
+
+    @Test
     public void deferredSourceIsNotAnAttempt() {
         Set<String> attempted = new HashSet<>();
         attempted.add("apkmirror");
