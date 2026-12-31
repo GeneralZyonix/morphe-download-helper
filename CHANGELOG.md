@@ -19,6 +19,23 @@ and your patches are not affected.
 The full steps are in [SIGNING.md](SIGNING.md). Include this notice in stable
 release notes until the migration is complete.
 
+## [3.6-rc.6] - 2026-12-31
+
+<!-- prerelease -->
+Sixth release candidate for 3.6. 3.5 remains the latest stable release. Fixes
+preferred manual links being deferred during split-archive requests.
+
+### Fixed
+
+- Manual links with **Try before other sources** enabled are now tried first
+  even when Morphe requests a split archive (`apks`/`apkm`) and the link points
+  to a plain APK. Previously such a link stayed queued while the helper tried
+  other split-capable sources first. Manual links with the preference off are
+  still tried after the enabled sources.
+
+Thanks to @nightznero for reporting this in
+[#69](https://github.com/GeneralZyonix/morphe-download-helper/issues/69).
+
 ## [3.6-rc.5] - 2026-12-25
 
 <!-- prerelease -->
